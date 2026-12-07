@@ -38,6 +38,8 @@ nav:
     url: /d6-audio-camera-weather.html
   - title: The game app
     url: /game-app.html
+  - title: Play in Game through REDnode
+    url: /play-through-rednode.html
   - title: Extension API
     url: /api.html
   - title: Tests

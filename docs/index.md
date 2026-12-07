@@ -12,6 +12,7 @@ EDGEdirector is a VS Code extension for directing Cyberpunk 2077's characters: d
 | [D5 Play in game](d5-play-in-game.html) | The fifth phase's plan, agreed 2026-11-17, and what is built of it: a scene's actors play on real people in the running game |
 | [D6 Audio, camera, weather](d6-audio-camera-weather.html) | The sixth phase's plan, agreed 2026-11-18: weather, sound and camera clips in the preview and the game |
 | [The game app](game-app.html) | The plan for EDGEdirector's app in the game, agreed 2026-11-18: open, play and adjust a scene inside the game; its own release file |
+| [Play in Game through REDnode](play-through-rednode.html) | A plan for the owner's review (2026-12-06, not agreed): Play in Game reaches the game app through REDnode's call for tools, with the player's Allow, in place of a folder of files |
 | [D3 Preview](d3-preview.html) | The third phase's plan, agreed 2026-11-16, and what is built of it: the 3D view of the actors playing their clips |
 | [Extension API](api.html) | What other EDGE tools can ask EDGEdirector: a search of the animation index |
 | [D2 Cast and clips](d2-cast-and-clips.html) | The second phase's plan, agreed 2026-11-16, and what is built of it: actors (V among them), the animation index, real clips |

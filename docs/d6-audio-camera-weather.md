@@ -75,6 +75,18 @@ Each part is a document rule, a piece of the editor, a kind of cue, and a step i
 | Moves | Not in D6: a shot is still. A move between two shots needs a tick on the game's thread (the design's route 2) |
 | The spike first | Before D6c is built, a short in-game spike with the player: does the camera cut cleanly, what does the field of view do at a cut, what does V see and do during a shot (V can still walk), and what is V's view when the package is ended with its camera on. If the last leaves V without a view, a REDnode request for the camera to be the host's to give back |
 
+### Asked by REDcode: moving shots (EDGEdirector #3, 2026-12-06)
+
+**Proposed, not agreed with the owner in this plan, nothing built.** REDcode's request, from the owner's word there that an author wants a cutscene: workspots playing, seen through a camera that moves. It widens the "Moves" row above.
+
+| Thing | Proposed |
+|---|---|
+| The clip | A shot may carry keys: `"shot": { "keys": [{ "at", "position", "target", "fov" }] }`, times from the clip's start. One key is a still shot. Between keys a smoothstep, as REDcode's Shot step has it |
+| From a made clip | **Shot from the Clip** on an actor's clip whose record has a Shot step (`edits` in `<clip>.edgefab.json`, which EDGEdirector already reads): a shot clip of the same time and length, its keys turned from the clip's axes (glTF's, Y up) into the scene's, from the actor's mark and turn |
+| In the preview | The view moves along the keys with **Through the Camera** on |
+| In the game | Needs a REDnode call that takes a camera path once and plays it frame by frame on the game's thread. To ask after Test J, whose answers shape it |
+| Order | Still shots and cuts first, as agreed; moving shots as the next part of D6c |
+
 ## The cue sheet and the player
 
 | Thing | Plan |
