@@ -68,6 +68,9 @@ export class Game {
   private readonly changed = new vscode.EventEmitter<void>();
   /** The state, the cast or the sets changed. */
   readonly onDidChange = this.changed.event;
+  private readonly madeChanged = new vscode.EventEmitter<void>();
+  /** The made animations were read again, or the open project changed: for the views that walk the Library and the project, which the game's own reading must not redraw at every page. */
+  readonly onDidChangeMade = this.madeChanged.event;
   private own: BridgeClient | undefined;
   private ownGame = "";
   private loading: Promise<void> | undefined;
@@ -139,10 +142,37 @@ export class Game {
     return this.madeList;
   }
 
+  /**
+   * Follows the open REDcode project: when one is opened, closed or changed, the made animations
+   * are read again and every view that listens is drawn again. REDcode may start after
+   * EDGEdirector, so its event is looked for again whenever the set of extensions changes, and
+   * until it is found the project is asked for every few seconds.
+   */
+  followProject(): vscode.Disposable {
+    let heard: vscode.Disposable | undefined;
+    let was = JSON.stringify(this.project() ?? null);
+    const look = () => {
+      const now = JSON.stringify(this.project() ?? null);
+      if (now === was) return;
+      was = now;
+      this.refreshMade();
+    };
+    const listen = () => {
+      if (heard) return;
+      heard = redcode()?.onDidChangeProject?.(() => look());
+      look();
+    };
+    listen();
+    const extensions = vscode.extensions.onDidChange(listen);
+    const timer = setInterval(() => (heard ? look() : listen()), 4000);
+    return { dispose: () => (heard?.dispose(), extensions.dispose(), clearInterval(timer)) };
+  }
+
   /** Reads the made animations again and draws the view again. */
   refreshMade(): void {
     this.made(true);
     this.changed.fire();
+    this.madeChanged.fire();
   }
 
   /** The game's folder, when one is set or was found; nothing is searched for. */

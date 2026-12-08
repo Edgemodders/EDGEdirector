@@ -178,6 +178,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   // The Library and Project views (docs/views.md): what each has for EDGEdirector.
   const libraryView = new ShelfView("library", game);
   const projectView = new ShelfView("project", game);
+  // The Project view, the Sets view and the made animations follow the open REDcode project.
+  context.subscriptions.push(game.followProject(), game.onDidChangeMade(() => setsView.refresh()));
   const readLinked = (doc: SceneDoc) => {
     const link = setOf(doc);
     const { library, project } = roots();

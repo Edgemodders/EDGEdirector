@@ -55,7 +55,7 @@ Kept on purpose:
 | EDGEdirector's own scenes and sequences kept in the Library or a project (kinds `act` and `sequence`), listed in these views | D7 |
 | Sound files and other kinds EDGEdirector could take from the Library | With the phase that uses them |
 | "Everything" for the Project view | Not asked for: the project's own tree is REDcode's |
-| The Project view as a convention for the other EDGE tools | The owner decides after trying it here |
+| The Project view as a convention for the other EDGE tools | Decided by the owner on 2026-12-07, as relayed by the EDGEweb session (not said in EDGEdirector's own session): it becomes the convention, and EDGEweb asked the other tools' sessions to build theirs. EDGEweb's words for it: a tree view named "Project", id `<tool>.project`, after Desk and before Library; only what the open REDcode project has for the tool; with no project open it says so, and it follows the project; a Refresh button; rows carry the tool's own commands, with Reveal in File Explorer |
 
 ## What is built
 
@@ -69,4 +69,6 @@ All of it, on 2026-12-07, as EDGEdirector 0.0.41. **Not run in VS Code:** tree v
 | The Animations view | `src/animationsView.ts` | The `madeGroup` rows are gone. A search or the fits filter still lists made animations, with where each is kept |
 | The manifest | `package.json` | The view `edgedirector.project`; the order Desk, Project, Library, Sets, Animations; commands `edgedirector.refreshLibrary`, `refreshProject`, `libraryEverything`, `libraryMine`; the row menus of **Add to Track**, **New Scene on This Set**, the copies and Reveal widened to the three views |
 
-**Unverified until it runs in VS Code:** that the Project view follows a project opened or closed in REDcode without its refresh button; the filter button's two icons; the row menus in the new views.
+Added the same day, still 0.0.41: the Project view, the Sets view and the made animations follow the open REDcode project (`followProject` in `src/game.ts`: REDcode's `onDidChangeProject`, looked for again when extensions change, and until it is found the project is asked for every 4 s; `onDidChangeMade` redraws the views that walk the Library and the project, so the game's own reading does not).
+
+**Unverified until it runs in VS Code:** that the Project view does follow a project opened or closed in REDcode; the filter button's two icons; the row menus in the new views.

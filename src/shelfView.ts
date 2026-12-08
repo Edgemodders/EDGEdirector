@@ -43,7 +43,7 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
     private readonly source: "library" | "project",
     private readonly game: Game,
   ) {
-    game.onDidChange(() => this.changed.fire());
+    game.onDidChangeMade(() => this.changed.fire());
   }
 
   refresh(): void {
