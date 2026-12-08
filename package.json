@@ -352,6 +352,16 @@
           "group": "navigation@3"
         },
         {
+          "command": "edgedirector.filterAnimations",
+          "when": "view == edgedirector.animations && edgedirector.state == ready",
+          "group": "navigation@0"
+        },
+        {
+          "command": "edgedirector.clearAnimationsFilter",
+          "when": "view == edgedirector.animations && edgedirector.animFiltered",
+          "group": "navigation@0"
+        },
+        {
           "command": "edgedirector.searchAnimations",
           "when": "view == edgedirector.animations && edgedirector.state == ready",
           "group": "navigation@1"
@@ -360,16 +370,6 @@
           "command": "edgedirector.clearAnimationSearch",
           "when": "view == edgedirector.animations && edgedirector.animSearch",
           "group": "navigation@2"
-        },
-        {
-          "command": "edgedirector.filterAnimations",
-          "when": "view == edgedirector.animations && edgedirector.state == ready",
-          "group": "navigation@3"
-        },
-        {
-          "command": "edgedirector.clearAnimationsFilter",
-          "when": "view == edgedirector.animations && edgedirector.animFiltered",
-          "group": "navigation@4"
         },
         {
           "command": "edgedirector.readGameAgain",

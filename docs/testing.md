@@ -371,7 +371,7 @@ EDGEdirector 0.0.42, built 2026-12-07 at the owner's ask: a **Filter** beside th
 
 | Step | Do | Expect |
 |---|---|---|
-| 1 | Look at the Animations view's title | A funnel, **Filter Animations**, after the magnifier |
+| 1 | Look at the Animations view's title | A funnel, **Filter Animations**, to the left of the magnifier, as in REDcode's Game Assets view |
 | 2 | Click it and type `walk*`, slowly | A box titled Filter Animations. About a third of a second after each key the tree changes. The view's own line reads Filter "walk*": so many files, so many animations. The **Game** row says so many of 14,016 files. Every file or animation shown has a name that starts with `walk` |
 | 3 | Press Enter | The box closes and the filter stays. A second button, **Clear the Animations Filter**, is in the title |
 | 4 | Open a folder, then a file kept for some of its animations | The file's row says how many of its animations are kept (such as 2 of 31), and only those are under it. The **+** on one adds it to the selected track |
