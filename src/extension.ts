@@ -10,6 +10,7 @@ import { deskDir, deskSequence, fileName, listDesk, newScene, newSequence, renam
 import { DeskView, type DeskItem } from "./deskView";
 import { pickActor } from "./actorPicker";
 import { AnimationsView, type AnimItem } from "./animationsView";
+import { filterWhy } from "./core/animFilter";
 import { addEventClip, addSoundClip, setSound, SoundEndings, soundOf } from "./sound";
 import { keepSound, soundPath } from "./soundFiles";
 import { addAnimClip, addSeqClip, EditError, findClip, findTrack, newDoc, refreshSeqs, linkState, replaceWithSeq, runOf, seqOf, setActor, unfit, type Actor, type SceneDoc, type SeqRef } from "./doc";
@@ -178,6 +179,21 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   // The Library and Project views (docs/views.md): what each has for EDGEdirector.
   const libraryView = new ShelfView("library", game);
   const projectView = new ShelfView("project", game);
+  // The Animations view is made as a tree view, so its filter can say what it keeps in the view's own line.
+  const animTree = vscode.window.createTreeView("edgedirector.animations", { treeDataProvider: animations });
+  /** Applies the Animations view's filter, or clears it with an empty pattern, and says what it keeps. */
+  const applyAnimFilter = (pattern: string) => {
+    const text = pattern.trim();
+    const why = text ? filterWhy(text) : undefined;
+    if (why) return void (animTree.message = why);
+    if (text && game.state !== "ready") return void (animTree.message = "The game's animations are not read yet: use Read the Game first.");
+    const kept = animations.setPattern(text);
+    animTree.message = !text
+      ? undefined
+      : !kept || !kept.sets.length
+        ? `No animation or animation file matches "${text}".`
+        : `Filter "${kept.pattern}": ${kept.sets.length.toLocaleString()} file${kept.sets.length === 1 ? "" : "s"}, ${kept.anims.toLocaleString()} animation${kept.anims === 1 ? "" : "s"}${game.index.complete ? "" : " so far (still reading the game)"}`;
+  };
   // The Project view, the Sets view and the made animations follow the open REDcode project.
   context.subscriptions.push(game.followProject(), game.onDidChangeMade(() => setsView.refresh()));
   const readLinked = (doc: SceneDoc) => {
@@ -789,7 +805,29 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     vscode.commands.registerCommand("edgedirector.refreshProject", () => (game.refreshMade(), projectView.refresh(), setsView.refresh())),
     vscode.commands.registerCommand("edgedirector.libraryEverything", () => libraryView.setEverything(true)),
     vscode.commands.registerCommand("edgedirector.libraryMine", () => libraryView.setEverything(false)),
-    vscode.window.registerTreeDataProvider("edgedirector.animations", animations),
+    animTree,
+    // The filter, as REDcode's Game Assets view has it: a pattern over each animation's path and
+    // name, applied while it is typed; the tree keeps what matches.
+    vscode.commands.registerCommand("edgedirector.filterAnimations", () => {
+      const input = vscode.window.createInputBox();
+      input.title = "Filter Animations";
+      input.placeholder = "Part of a path or a name: walk*, *_loop, judy sit, ep1\\*.anims (empty shows everything)";
+      input.prompt = "Matched against each animation file's path and each animation's name. Words must all match; * and ? are wildcards; case does not matter. Enter or click away keeps the filter.";
+      input.value = animations.pattern;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      input.onDidChangeValue((value) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => applyAnimFilter(value), 300);
+      });
+      input.onDidAccept(() => {
+        clearTimeout(timer);
+        applyAnimFilter(input.value);
+        input.hide();
+      });
+      input.onDidHide(() => input.dispose());
+      input.show();
+    }),
+    vscode.commands.registerCommand("edgedirector.clearAnimationsFilter", () => applyAnimFilter("")),
 
     vscode.commands.registerCommand("edgedirector.readGame", () => game.refresh()),
     vscode.commands.registerCommand("edgedirector.readGameAgain", () => game.refresh(true)),

@@ -14,12 +14,13 @@ Last updated 2026-12-02.
 
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
-| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 115 tests |
+| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 118 tests |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
 | [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-07 | Test A passed (2026-12-07, on 0.0.38). Test B passed (2026-12-07, on 0.0.38; S7 once its wording was cleared up). Test E partly run: E1, E2, E3 and E5 pass (2026-11-20). The rest not run |
 | [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | | Not run in VS Code. Seen in a plain browser with the page harness on 2026-12-07 |
 | [The Library and Project views](#the-library-and-project-views) | Hand, in VS Code, with the game's files, an EDGE Library and, for one step, a REDcode project | 0.0.41 | | Not run in VS Code. Only its unit tests have run |
+| [The Animations filter](#the-animations-filter) | Hand, in VS Code, with the game's files | 0.0.42 | | Not run in VS Code. Only its unit tests have run |
 | [Play in Game through REDnode](#play-in-game-through-rednode) | Hand, in VS Code, with a stand-in for the game and for REDnode's channel; no game | 0.0.40, the game app 0.8.0 | | Not run in VS Code. The stand-in's channel was called by hand on 2026-12-07; in the game it is the owner's (Test E, E12 and E14, after the new builds are installed) |
 | [D6a Weather](#d6a-weather) | Hand, in VS Code with the game's files, and a stand-in for the game | D6a | 2026-11-21 | By script: round 1, 8 of 11 (0.0.29); the fixes of 0.0.30 passed their rerun. 0.0.31's small changes and 0.0.32's fixes passed by script; the game path warning's own text was read on 2026-11-26 |
 | [DR3 Pins](#dr3-pins) | Hand, in a browser, with a stand-in for the game; no game | DR3, part 1 | 2026-11-21 | By script: round 1, 10 of 10 (0.0.29, the game app 0.6.0) |
@@ -63,6 +64,7 @@ Every hand test (D1, D2, D3) has passed a round run by script in another session
 - **The rename** (0.0.37 with the game app 0.7.3, 2026-12-02): its check, [The rename](#the-rename), ran by script the same day: ten of its 11 steps as expected, and a fault found and fixed in 0.0.38 (the game app was not told of unsaved scenes). Step 12, which checks the fix, and step 10 as reworded passed their rerun on 2026-12-03. Nothing of it is open.
 - **The owner's Tests A to D** (the spot tests S1 to S12): the owner began them on 2026-12-07, on 0.0.38. Test A passed. Test B passed: S3 to S6 work, and S7 once its words were cleared up (the Library group was hidden by the filter S5 leaves on). C and D not run yet.
 - **The Library and Project views** (0.0.41, from the owner's points in Test B): its 13 steps have not run in VS Code.
+- **The Animations filter** (0.0.42, at the owner's ask, to see whether it is redundant beside the search): its 11 steps have not run in VS Code.
 - **The clip tooltip** (0.0.39, asked for by the owner during Test B): its six steps have not run in VS Code; spot S16 in Test A is the owner's look at it.
 - **Play in Game through REDnode** (0.0.40 with the game app 0.8.0): its 14 steps with the stand-in have not run in VS Code. In the game it is Test E's E12 and E14 with the new builds, which are not on the owner's PC yet (it has 0.0.38 and 0.7.3, which use the folder and still work together).
 - The fix of 0.0.8 (a change the inspector refuses puts its box back) passed in D3's round.
@@ -345,7 +347,7 @@ EDGEdirector 0.0.41, built 2026-12-07 ([the plan](views.html), agreed that day f
 |---|---|---|
 | 1 | Open the EDGEdirector side bar | Five views in this order: Desk, Project, Library, Sets, Animations |
 | 2 | Look at the **Library** view | Two rows, open: **Animations** (1) with `Sample wave`, 2.40 s, `woman_base`, its file missing; and **EDGEbuilder scenes** (1) with `My Alley`, "2 people, 2 props". The `.bake` copy and `Old crate` are not listed |
-| 3 | Click the filter button in the Library view's title, then click it again | A third row **Mesh** (1), shut, with `Old crate` in it; its menu has only Reveal in File Explorer. The second click takes the row away |
+| 3 | Click the "everything" button in the Library view's title (an eye since 0.0.42), then click it again | A third row **Mesh** (1), shut, with `Old crate` in it; its menu has only Reveal in File Explorer. The second click takes the row away |
 | 4 | Look at the **Animations** view with no search and no filter | Only **Game**. No Library row and no Project row |
 | 5 | Open a scene with a woman on an actor track, select the track, and click the **+** on `Sample wave` in the Library view | A clip `sample_wave`, 2.4 s long, on the track, as from the Animations view before |
 | 6 | In the Animations view turn on **Only What Fits the Selected Actor** | `Sample wave` is in the flat list, above the game's animations, with "Library" in its row. With a man as the actor it is not. The Library view is unchanged by the filter |
@@ -356,6 +358,30 @@ EDGEdirector 0.0.41, built 2026-12-07 ([the plan](views.html), agreed that day f
 | 11 | Open a REDcode project that has a made clip (REDcode's **Add a Clip from GLB**) and an EDGEbuilder scene in `source/scenes`; click the Project view's refresh | **Animations** with the clip and **EDGEbuilder scenes** with the scene; the **+** on each works as in the Library view. With a project that has neither, the text says the project has nothing for EDGEdirector yet |
 | 12 | Right-click a made animation in the Library view | Add to Track, Copy Name, Copy Path, Reveal in File Explorer |
 | 13 | Run `node tools/made-anim-sample.mjs --remove`, then the Library view's refresh | `Sample wave` and the Animations row are gone from the Library view. The clip of step 5 stays on its track |
+
+| Round | Date | Steps | Result |
+|---|---|---|---|
+| 1 | | | Not run yet |
+
+## The Animations filter
+
+EDGEdirector 0.0.42, built 2026-12-07 at the owner's ask: a **Filter** beside the search, as REDcode's Game Assets view has one, so the owner can see how it behaves and whether it is redundant. The search (the magnifier) takes keywords and gives a flat list. The filter (the funnel) takes part of a path or a name, with `*` and `?`, is applied while it is typed, and keeps the tree: only the folders, files and animations that match. It matches each animation file's path, and each animation as the file's path with the animation's name after it. `src/core/animFilter.ts`, with REDcode's `treeFilter.ts` copied unchanged into `src/core/`; 3 unit tests (`test/animFilter.test.ts`). In the same build the Library view's "everything" button is an eye, since the funnel now means a typed filter. Not run in VS Code.
+
+**Before you start:** the game's files read to the end (the Animations view's **Game** row shows the count of animations with no "so far"). No search and no other filter on.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Look at the Animations view's title | A funnel, **Filter Animations**, after the magnifier |
+| 2 | Click it and type `walk*`, slowly | A box titled Filter Animations. About a third of a second after each key the tree changes. The view's own line reads Filter "walk*": so many files, so many animations. The **Game** row says so many of 14,016 files. Every file or animation shown has a name that starts with `walk` |
+| 3 | Press Enter | The box closes and the filter stays. A second button, **Clear the Animations Filter**, is in the title |
+| 4 | Open a folder, then a file kept for some of its animations | The file's row says how many of its animations are kept (such as 2 of 31), and only those are under it. The **+** on one adds it to the selected track |
+| 5 | Click the funnel again: the box has `walk*`. Change it to `*_loop` | Animations whose name ends in `_loop`, in their files and folders |
+| 6 | Type a pattern that keeps under 40 files, such as a rare word and `*.anims` | The folders open by themselves down to the files |
+| 7 | Type `a` alone, then `*a*` | The line says to give the filter at least two letters besides `*` and `?`; the tree does not change |
+| 8 | Type a pattern nothing has, such as `zzqq` | The line says no animation or animation file matches; **Game** has no children |
+| 9 | With a filter on, use **Search Animations...** with a word | The search's flat list shows, as before. **Clear the Search** goes back to the filtered tree |
+| 10 | **Clear the Animations Filter** | The whole tree again, the line gone, the clear button gone |
+| 11 | In the Library view's title | The "everything" button is an eye, not a funnel; it still shows and hides the Library's other kinds |
 
 | Round | Date | Steps | Result |
 |---|---|---|---|

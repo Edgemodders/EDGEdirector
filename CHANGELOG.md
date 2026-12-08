@@ -25,6 +25,8 @@ Needs: REDnode 0.70.0 or later with REDbridge and Codeware, and the game app's z
 
 **New**
 
+- **Filter Animations**, the funnel in the Animations view's title, as REDcode's Game Assets view has one: type part of a path or a name, with `*` and `?` as wildcards (`walk*`, `*_loop`, `ep1\*.anims`), and the tree keeps only the folders, files and animations that match, while you type. The search beside it still takes keywords and gives a flat list.
+
 - The **Library** view lists what your EDGE Library has for EDGEdirector: made animations, with **Add to Track**, and EDGEbuilder scenes, with **New Scene on This Set**. A button in its title shows everything else the Library holds. A new **Project** view lists the same for the open REDcode project. The **Sets** view now lists only the sets in use, each with the scenes that play on it, and the **Animations** view lists the game's animations; a search there still finds made animations too.
 
 - **Play in Game** asks in the game first: VS Code now reaches EDGEdirector's app through REDnode's own call for tools. The first time, REDnode's **Editor request** window in the game asks whether the tool EDGEdirector may call the mod EDGEdirector; after **Allow** the scene plays, and nothing is asked again until the game is restarted. When it cannot play, VS Code says why at once: the game is not running, REDnode is too old, no save is loaded, the app is switched off or older, or you chose Deny. It needs REDnode 0.70.0 or later and the game app 0.8.0.

@@ -5,7 +5,8 @@
 // here still finds them. docs/d2-cast-and-clips.md, "The animations".
 import * as vscode from "vscode";
 import type { ClipFacts, FoundClip } from "./core/animIndex";
-import { setName } from "./core/animSets";
+import { filterAnims, type AnimFilter } from "./core/animFilter";
+import { folderOf, setName } from "./core/animSets";
 import { rigName, sameRig } from "./core/entity";
 import type { MadeAnim } from "./core/made";
 import type { Actor } from "./doc";
@@ -22,6 +23,9 @@ export type AnimItem =
   | { kind: "made"; anim: MadeAnim };
 
 const Limit = 500;
+/** A filter that keeps this few files opens its folders; this few animations, its files too. */
+const OpenFolders = 40;
+const OpenClips = 200;
 
 export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
   private readonly changed = new vscode.EventEmitter<void>();
@@ -32,11 +36,30 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
   fits = false;
   /** Only animations in the sets the selected actor's entity lists. */
   carried = false;
+  /** The filter's pattern, as REDcode's Game Assets filter takes one: the tree keeps what matches. Empty for none. */
+  pattern = "";
+  private kept: { key: string; filter: AnimFilter | undefined } | undefined;
   /** Who acts on the track selected in the scene editor in front, if anyone. */
   private actor: Actor | undefined;
 
   constructor(private readonly game: Game) {
     game.onDidChange(() => this.changed.fire());
+  }
+
+  /** Sets the filter's pattern; an empty one shows every animation again. Answers what it keeps. */
+  setPattern(pattern: string): AnimFilter | undefined {
+    this.pattern = pattern.trim();
+    void vscode.commands.executeCommand("setContext", "edgedirector.animFiltered", !!this.pattern);
+    this.changed.fire();
+    return this.filter();
+  }
+
+  /** What the pattern keeps now. Worked out again when more of the game's animations have been read. */
+  filter(): AnimFilter | undefined {
+    if (!this.pattern || this.game.state !== "ready") return undefined;
+    const key = `${this.pattern}|${this.game.sets.sets.length}|${this.game.index.clips}`;
+    if (this.kept?.key !== key) this.kept = { key, filter: filterAnims(this.pattern, this.game.sets.sets, (set) => this.game.index.set(set)?.clips) };
+    return this.kept.filter;
   }
 
   setSearch(text: string): void {
@@ -117,13 +140,17 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
       return [{ kind: "group", name: "Game" }];
     }
     if (this.game.state !== "ready") return [];
+    // With a filter the tree keeps its shape and loses what does not match.
+    const filter = this.filter();
     if (item.kind === "group" || item.kind === "folder") {
-      const level = this.game.sets.folder(item.kind === "folder" ? item.path : "");
+      const at = item.kind === "folder" ? item.path : "";
+      const level = filter ? folderOf(filter.sets, at) : this.game.sets.folder(at);
       return [...level.folders.map((f): AnimItem => ({ kind: "folder", ...f })), ...level.sets.map((path): AnimItem => ({ kind: "set", path }))];
     }
     if (item.kind === "set") {
       const set = this.game.index.set(item.path);
-      return set ? set.clips.map((clip): AnimItem => ({ kind: "clip", set: set.path, rig: set.rig, clip })) : [];
+      const only = filter?.clips.get(item.path);
+      return set ? set.clips.filter((c) => !only || only.has(c.name)).map((clip): AnimItem => ({ kind: "clip", set: set.path, rig: set.rig, clip })) : [];
     }
     return [];
   }
@@ -140,23 +167,36 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
       case "group": {
         const t = new vscode.TreeItem(item.name, vscode.TreeItemCollapsibleState.Expanded);
         const index = this.game.index;
-        t.description = `${this.game.sets.sets.length.toLocaleString()} files${index.setsRead ? `, ${index.clips.toLocaleString()} animations${index.complete ? "" : " so far"}` : ""}`;
-        t.tooltip = `Read from ${this.game.where}.\n${this.game.clipsNote}`;
+        const filter = this.filter();
+        t.description = filter
+          ? `${filter.sets.length.toLocaleString()} of ${this.game.sets.sets.length.toLocaleString()} files, ${filter.anims.toLocaleString()} animations`
+          : `${this.game.sets.sets.length.toLocaleString()} files${index.setsRead ? `, ${index.clips.toLocaleString()} animations${index.complete ? "" : " so far"}` : ""}`;
+        t.tooltip = `Read from ${this.game.where}.\n${this.game.clipsNote}${filter ? `\nFiltered by "${filter.pattern}"` : ""}`;
         t.iconPath = new vscode.ThemeIcon("game");
         return t;
       }
       case "folder": {
-        const t = new vscode.TreeItem(item.name, vscode.TreeItemCollapsibleState.Collapsed);
+        // A filter that keeps little opens the tree down to what it kept. A row with another id is a new row to VS Code, so it takes the new state.
+        const filter = this.filter();
+        const open = !!filter && filter.sets.length <= OpenFolders;
+        const t = new vscode.TreeItem(item.name, open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
         t.description = item.sets.toLocaleString();
         t.tooltip = item.path;
         t.iconPath = vscode.ThemeIcon.Folder;
+        if (filter) t.id = `folder|${item.path}|${filter.pattern}`;
         return t;
       }
       case "set": {
         const set = this.game.index.set(item.path);
-        const t = new vscode.TreeItem(setName(item.path), set?.clips.length ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None);
+        const filter = this.search || this.fits || this.carried ? undefined : this.filter();
+        const only = filter?.clips.get(item.path);
+        const shown = set ? (only ? only.size : set.clips.length) : 0;
+        // A file kept for some of its animations opens to them, when the filter keeps few.
+        const open = !!filter && !!only && filter.anims <= OpenClips;
+        const t = new vscode.TreeItem(setName(item.path), shown ? (open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed) : vscode.TreeItemCollapsibleState.None);
+        if (filter) t.id = `set|${item.path}|${filter.pattern}`;
         // In a search the folder tells two sets of one name apart.
-        t.description = [set ? `${set.clips.length}${set.rig ? ` · ${rigName(set.rig)}` : ""}` : "", this.search ? item.path.slice(0, item.path.lastIndexOf("\\")) : ""].filter(Boolean).join("  ");
+        t.description = [set ? `${only ? `${only.size} of ${set.clips.length}` : set.clips.length}${set.rig ? ` · ${rigName(set.rig)}` : ""}` : "", this.search ? item.path.slice(0, item.path.lastIndexOf("\\")) : ""].filter(Boolean).join("  ");
         t.tooltip = set ? `${item.path}\nRig: ${set.rig || "none named"}` : `${item.path}\nIts animations are not read yet`;
         t.iconPath = new vscode.ThemeIcon("symbol-event");
         t.contextValue = "animSet";

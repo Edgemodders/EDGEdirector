@@ -2,7 +2,7 @@
   "name": "edgedirector",
   "displayName": "EDGEdirector: Cyberpunk 2077 Animation Director",
   "description": "A director's tool for the video game Cyberpunk 2077: design and stitch animations and acting sequences for the game's characters, and play them in the running game. A game modding tool.",
-  "version": "0.0.41",
+  "version": "0.0.42",
   "publisher": "edgemodders",
   "preview": true,
   "pricing": "Free",
@@ -313,13 +313,25 @@
         "command": "edgedirector.libraryEverything",
         "title": "Show Everything in the Library",
         "category": "EDGEdirector",
-        "icon": "$(filter-filled)"
+        "icon": "$(eye)"
       },
       {
         "command": "edgedirector.libraryMine",
         "title": "Show Only What EDGEdirector Uses",
         "category": "EDGEdirector",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "edgedirector.filterAnimations",
+        "title": "Filter Animations",
+        "category": "EDGEdirector",
         "icon": "$(filter)"
+      },
+      {
+        "command": "edgedirector.clearAnimationsFilter",
+        "title": "Clear the Animations Filter",
+        "category": "EDGEdirector",
+        "icon": "$(clear-all)"
       }
     ],
     "menus": {
@@ -350,6 +362,16 @@
           "group": "navigation@2"
         },
         {
+          "command": "edgedirector.filterAnimations",
+          "when": "view == edgedirector.animations && edgedirector.state == ready",
+          "group": "navigation@3"
+        },
+        {
+          "command": "edgedirector.clearAnimationsFilter",
+          "when": "view == edgedirector.animations && edgedirector.animFiltered",
+          "group": "navigation@4"
+        },
+        {
           "command": "edgedirector.readGameAgain",
           "when": "view == edgedirector.animations && edgedirector.state != loading",
           "group": "overflow@1"
@@ -362,12 +384,12 @@
         {
           "command": "edgedirector.animFitsOn",
           "when": "view == edgedirector.animations && edgedirector.state == ready && !edgedirector.animFits",
-          "group": "navigation@3"
+          "group": "navigation@5"
         },
         {
           "command": "edgedirector.animFitsOff",
           "when": "view == edgedirector.animations && edgedirector.state == ready && edgedirector.animFits",
-          "group": "navigation@3"
+          "group": "navigation@5"
         },
         {
           "command": "edgedirector.animCarriedOn",
@@ -382,7 +404,7 @@
         {
           "command": "edgedirector.refreshAnimations",
           "when": "view == edgedirector.animations",
-          "group": "navigation@4"
+          "group": "navigation@6"
         },
         {
           "command": "edgedirector.readGame",
