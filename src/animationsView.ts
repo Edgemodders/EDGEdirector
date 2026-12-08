@@ -1,7 +1,8 @@
 // The Animations view: the game's animation files (sets) by folder, the animations inside each
 // (D2.5, read with REDbridge's anims.info), a search by name, and two filters for the actor of the
-// track selected in the scene editor. The Library's and the open project's made animations come
-// with D2.7. docs/d2-cast-and-clips.md, "The animations".
+// track selected in the scene editor. The Library's and the open project's made animations (D2.7)
+// are listed in their own views (src/shelfView.ts, docs/views.md); a search or the fits filter
+// here still finds them. docs/d2-cast-and-clips.md, "The animations".
 import * as vscode from "vscode";
 import type { ClipFacts, FoundClip } from "./core/animIndex";
 import { setName } from "./core/animSets";
@@ -9,6 +10,7 @@ import { rigName, sameRig } from "./core/entity";
 import type { MadeAnim } from "./core/made";
 import type { Actor } from "./doc";
 import type { Game } from "./game";
+import { madeRow } from "./shelfView";
 
 export type AnimItem =
   | { kind: "note"; text: string; detail?: string; icon?: string }
@@ -16,8 +18,7 @@ export type AnimItem =
   | { kind: "folder"; path: string; name: string; sets: number }
   | { kind: "set"; path: string }
   | { kind: "clip"; set: string; rig: string; clip: ClipFacts; flat?: boolean }
-  /** The open project's or the Library's made animations (D2.7). */
-  | { kind: "madeGroup"; source: "project" | "library" }
+  /** A made animation from the open project or the Library (D2.7), found by a search or a filter. */
   | { kind: "made"; anim: MadeAnim };
 
 const Limit = 500;
@@ -107,18 +108,13 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
   }
 
   getChildren(item?: AnimItem): AnimItem[] | Promise<AnimItem[]> {
-    if (item?.kind === "madeGroup") return this.game.made()[item.source].map((anim): AnimItem => ({ kind: "made", anim }));
     if (!item) {
-      const made = this.game.made();
-      const groups: AnimItem[] = [];
-      // The Project group shows while a REDcode project is open; the Library group once it has an animation.
-      if (this.game.project()) groups.push({ kind: "madeGroup", source: "project" });
-      if (made.library.length) groups.push({ kind: "madeGroup", source: "library" });
-      // Until the game is read, the view's welcome text says why (package.json, viewsWelcome): it
-      // shows only while the view is empty, so made animations alone still list.
-      if (this.game.state !== "ready") return made.project.length + made.library.length ? [{ kind: "note", text: "The game's animations are not read", detail: "Use Read the Game in the view's menu", icon: "info" }, ...groups] : [];
+      // Until the game is read, the view's welcome text says why (package.json, viewsWelcome).
+      // Made animations are listed in the Library and Project views (docs/views.md); here a search
+      // or the fits filter still finds them, so one search covers every animation.
+      if (this.game.state !== "ready") return [];
       if (this.search || this.fits || this.carried) return this.found();
-      return [...groups, { kind: "group", name: "Game" }];
+      return [{ kind: "group", name: "Game" }];
     }
     if (this.game.state !== "ready") return [];
     if (item.kind === "group" || item.kind === "folder") {
@@ -166,26 +162,9 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
         t.contextValue = "animSet";
         return t;
       }
-      case "madeGroup": {
-        const list = this.game.made()[item.source];
-        const project = this.game.project();
-        const t = new vscode.TreeItem(item.source === "project" ? "Project" : "Library", list.length ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.None);
-        t.description = item.source === "project" ? `${project?.name ?? ""}${list.length ? `, ${list.length}` : ": no made animations"}` : String(list.length);
-        t.tooltip = item.source === "project" ? "Animations made in REDcode in the open REDcode project" : "Made animations kept in the EDGE Library";
-        t.iconPath = new vscode.ThemeIcon(item.source === "project" ? "project" : "library");
-        return t;
-      }
-      case "made": {
-        const a = item.anim;
-        const t = new vscode.TreeItem(a.title);
-        t.description = [`${a.seconds.toFixed(2)} s`, a.rig ? rigName(a.rig) : "", a.loop ? "loops" : "", a.rootMotion ? "moves" : "", a.file ? "" : "its file is missing"].filter(Boolean).join(" · ");
-        t.tooltip = new vscode.MarkdownString(
-          [`**${a.title}**${a.name !== a.title ? ` (${a.name})` : ""}`, `A made animation, ${a.source === "project" ? "in the open project" : "in the Library"}`, `${a.seconds.toFixed(3)} s at ${Math.round(a.fps)} frames a second`, `Rig: ${a.rig ? rigName(a.rig) : "not given"}`, `\`${a.where}\``, "EDGEdirector does not play made animations in the game yet."].join("\n\n"),
-        );
-        t.iconPath = new vscode.ThemeIcon(a.file ? "wand" : "warning");
-        t.contextValue = "animClip";
-        return t;
-      }
+      case "made":
+        // Only in a search or a filter's flat list: where it is kept is said on the row.
+        return madeRow(item.anim, true);
       case "clip": {
         const c = item.clip;
         const t = new vscode.TreeItem(c.name);

@@ -14,11 +14,12 @@ Last updated 2026-12-02.
 
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
-| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 113 tests |
+| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 115 tests |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
-| [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-07 | Test A passed (2026-12-07, on 0.0.38). Test B partly run: S3 to S6 pass, S7 open. Test E partly run: E1, E2, E3 and E5 pass (2026-11-20). The rest not run |
+| [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-07 | Test A passed (2026-12-07, on 0.0.38). Test B passed (2026-12-07, on 0.0.38; S7 once its wording was cleared up). Test E partly run: E1, E2, E3 and E5 pass (2026-11-20). The rest not run |
 | [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | | Not run in VS Code. Seen in a plain browser with the page harness on 2026-12-07 |
+| [The Library and Project views](#the-library-and-project-views) | Hand, in VS Code, with the game's files, an EDGE Library and, for one step, a REDcode project | 0.0.41 | | Not run in VS Code. Only its unit tests have run |
 | [Play in Game through REDnode](#play-in-game-through-rednode) | Hand, in VS Code, with a stand-in for the game and for REDnode's channel; no game | 0.0.40, the game app 0.8.0 | | Not run in VS Code. The stand-in's channel was called by hand on 2026-12-07; in the game it is the owner's (Test E, E12 and E14, after the new builds are installed) |
 | [D6a Weather](#d6a-weather) | Hand, in VS Code with the game's files, and a stand-in for the game | D6a | 2026-11-21 | By script: round 1, 8 of 11 (0.0.29); the fixes of 0.0.30 passed their rerun. 0.0.31's small changes and 0.0.32's fixes passed by script; the game path warning's own text was read on 2026-11-26 |
 | [DR3 Pins](#dr3-pins) | Hand, in a browser, with a stand-in for the game; no game | DR3, part 1 | 2026-11-21 | By script: round 1, 10 of 10 (0.0.29, the game app 0.6.0) |
@@ -60,7 +61,8 @@ Every hand test (D1, D2, D3) has passed a round run by script in another session
 - **0.0.31's three small changes** ran by script on 2026-11-25: the last weather clip's sentence passes; the warning for an `edgedirector.gamePath` that is no game folder passes with its path misprinted; the weather list coming by itself missed. 0.0.32's fix for the list passed its rerun. The corrected warning's own text was read in the Notifications centre on 2026-11-26, backslashes in place.
 - **D6b Audio** passed its round by script on 2026-11-26 (14 of 14 on 0.0.33; nobody listened, so that sound is heard is the owner's to say). The four small fixes of 0.0.34 with the game app 0.7.1 from its notes passed their rerun the same day. The owner's Test I (9 steps, in the editor and the game) has not run.
 - **The rename** (0.0.37 with the game app 0.7.3, 2026-12-02): its check, [The rename](#the-rename), ran by script the same day: ten of its 11 steps as expected, and a fault found and fixed in 0.0.38 (the game app was not told of unsaved scenes). Step 12, which checks the fix, and step 10 as reworded passed their rerun on 2026-12-03. Nothing of it is open.
-- **The owner's Tests A to D** (the spot tests S1 to S12): the owner began them on 2026-12-07, on 0.0.38. Test A passed. Test B: S3 to S6 pass; S7 is open (its words did not say where the Library group is; reworded). C and D not run yet.
+- **The owner's Tests A to D** (the spot tests S1 to S12): the owner began them on 2026-12-07, on 0.0.38. Test A passed. Test B passed: S3 to S6 work, and S7 once its words were cleared up (the Library group was hidden by the filter S5 leaves on). C and D not run yet.
+- **The Library and Project views** (0.0.41, from the owner's points in Test B): its 13 steps have not run in VS Code.
 - **The clip tooltip** (0.0.39, asked for by the owner during Test B): its six steps have not run in VS Code; spot S16 in Test A is the owner's look at it.
 - **Play in Game through REDnode** (0.0.40 with the game app 0.8.0): its 14 steps with the stand-in have not run in VS Code. In the game it is Test E's E12 and E14 with the new builds, which are not on the owner's PC yet (it has 0.0.38 and 0.7.3, which use the folder and still work together).
 - The fix of 0.0.8 (a change the inspector refuses puts its box back) passed in D3's round.
@@ -72,7 +74,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | Test | What | Needs | About | Result |
 |---|---|---|---|---|
 | [A](#test-a-the-editor) | The editor: the timeline, play, save, the Desk | VS Code | 10 minutes | Passed 2026-12-07 (S1, S2, on 0.0.38). S16, new in 0.0.39, not run |
-| [B](#test-b-cast-and-animations) | Actors and animations | VS Code, the game's files | 15 minutes, after the first read of the game | Partly run 2026-12-07: S3 to S6 pass; S7 open |
+| [B](#test-b-cast-and-animations) | Actors and animations | VS Code, the game's files | 15 minutes, after the first read of the game | Passed 2026-12-07 (on 0.0.38) |
 | [C](#test-c-preview-transitions-and-sequences) | The 3D preview, transitions, sequences | As B | 10 minutes | Not run yet |
 | [D](#test-d-sets-and-what-the-game-will-not-match) | Sets, what the game will not match, and pins in the editor (its last spot, S15, is best done after Test G) | As B, and an EDGEbuilder scene in the Library | 10 minutes | Not run yet |
 | [E](#test-e-edgedirector-in-the-game-play) | EDGEdirector in the game: open and play a scene | The game running, REDnode, EDGEdirector | 30 minutes | Partly run 2026-11-20: E1, E2, E3, E5 pass |
@@ -106,11 +108,11 @@ Tests A to D are the spot tests S1 to S12 and S15, one short test for each major
 | S4 | The actor picker | Click the Actor lane's head, **Choose Actor...**, type `judy`, pick Judy Álvarez and an appearance. On a second Actor track choose **V (the player), feminine body** | The track takes the actor's name and the inspector shows Record, Appearance and Rig (`woman_base`). V needs no appearance; V is not offered on the other track | Part 1, 6, 7, 10, 11 |
 | S5 | Animations on a track | Select Judy's track, turn on **Only What Fits the Selected Actor**, click the **+** on an animation. On the clip set Speed to 2, then Loops to 3. Add a second clip right after it, then set the first one's Loops to 9 | The clip lands at the playhead, as long as the animation, and is selected. It gets half as long, then three times that, with marks where it starts again. Loops 9 is refused with a message and the box goes back to 3 | Part 2, 4, 5, 9; the fix of 0.0.8 |
 | S6 | The rig rule | **Change Actor...** on Judy's track to a man. Then save, close and reopen the scene | Every clip is hatched red and the inspector says Unfit and why; nothing is removed. Reopened, it is the same | Part 2, 13, 16 |
-| S7 | A made animation | Run `node tools/made-anim-sample.mjs`, click **Refresh** in the Animations view, click the **+** on `Sample wave`. Then run it with `--remove` | In the **Animations** view, above **Game**, a row named **Library** with `Sample wave`, 2.40 s, under it (this is not the separate **Library** view, which is empty until scenes can be kept in the Library, a later phase; and with a search or a filter on, the view is a flat list with no such row). The clip `sample_wave` lands on the track as a made animation. After the remove and a Refresh the row is gone and the clip stays | Part 3, 1 to 3, 6 |
+| S7 | A made animation | Run `node tools/made-anim-sample.mjs`, click **Refresh** in the Animations view, click the **+** on `Sample wave`. Then run it with `--remove` | In the **Animations** view, above **Game**, a row named **Library** with `Sample wave`, 2.40 s, under it (this is not the separate **Library** view, which is empty until scenes can be kept in the Library, a later phase; and with a search or a filter on, the view is a flat list with no such row). The clip `sample_wave` lands on the track as a made animation. After the remove and a Refresh the row is gone and the clip stays. (From 0.0.41 `Sample wave` is in the **Library** view, under **Animations**, and the Animations view has no Library row) | Part 3, 1 to 3, 6 |
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | 2026-12-07 | The owner, on 0.0.38: S3 to S6 all work. S7 open: `Sample wave` showed in the Animations view; the owner looked for it in the **Library** view, which is not built, and did not see where "a Library group" is. S7's words were at fault (they did not say the group is a row in the Animations view); reworded the same day. Whether the row was there, the **+** and the remove are still to say |
+| 1 | 2026-12-07 | The owner, on 0.0.38: S3 to S6 all work. S7 open: `Sample wave` showed in the Animations view; the owner looked for it in the **Library** view, which is not built, and did not see where "a Library group" is. S7's words were at fault (they did not say the group is a row in the Animations view); reworded the same day. **Later that day the owner: "I see the Library row now ... So it works."** It had been hidden because S5 leaves **Only What Fits the Selected Actor** on, and a filter makes the view a flat list. S7 counts as passed; the **+** and the remove were not named one by one. From it: the owner questions a Library row and a Project row inside Animations when there is a Library view (see CLAUDE.md, 2026-12-07) |
 
 ### Test C: Preview, transitions and sequences
 
@@ -129,7 +131,7 @@ Tests A to D are the spot tests S1 to S12 and S15, one short test for each major
 | Spot | Feature | Do | Expect | From |
 |---|---|---|---|---|
 | S11 | What the game will not match | Select one of Judy's clips and type 1 in **In (s)** | **In the game** appears in the inspector and says the game starts the clip from its beginning. | [D5b](#d5b-the-cue-sheet) |
-| S12 | Sets | With an EDGEbuilder scene that has people saved in your EDGE Library: open the **Sets** view and click the **+** on it | A scene opens with a track for each person, their bodies standing in the preview as the set has them, and grey boxes for its props. | [D5a](#d5a-sets) |
+| S12 | Sets | With an EDGEbuilder scene that has people saved in your EDGE Library: open the **Sets** view and click the **+** on it (on 0.0.38, as installed; from 0.0.41 the EDGEbuilder scene is in the **Library** view under **EDGEbuilder scenes**, and the Sets view lists it once the new scene plays on it) | A scene opens with a track for each person, their bodies standing in the preview as the set has them, and grey boxes for its props. | [D5a](#d5a-sets) |
 | S15 | Pins in the editor | After Test G (the scene then has pins), or with a pin set of yours from the game: open the scene in VS Code, click an empty part of the timeline, and under **Pins** click **Choose Pins...** and pick a file. Set **The scene's place** to a pin. Select an actor's track and set **At pin** to another | The Pins section lists the pins. The pins stand in the 3D preview as yellow posts with their names, and the actor's body stands at its pin. The inspector's Right and Forward are the pin's place from the scene's origin | [DR3 Pins in the editor](#dr3-pins-in-the-editor) |
 
 | Round | Date | Result |
@@ -332,6 +334,32 @@ What round 1 found, and what was done:
 | Step 10 as written met the message about REDnode first | The step's words changed: the scratch folder gets an empty `red4ext\plugins\REDnode` |
 | Step 4 named the Desk item's folder `Renamed`; step 1 named the Extensions view; step 9 did not say the question about the game's match may come first | The steps' words changed |
 | Step 5: the log and the view say "through REDcode's REDbridge" though `edgedirector.bridgePath` was set, to the same program | Not a finding: in both rounds REDcode's bridge setting and `edgedirector.bridgePath` named the same copy. A separate folder was not tried |
+
+## The Library and Project views
+
+EDGEdirector 0.0.41, built 2026-12-07 ([the plan](views.html), agreed that day from the owner's points in Test B). The **Library** view is filled, a **Project** view is new, the **Sets** view lists only the sets in use, and the Animations view lists the game's animations only. **It changes where older steps look:** in "D2 Made animations, part 3" the Library and Project groups are no longer in the Animations view (steps 2, 5 and 6 are done in the Library and Project views; step 4's flat list still has `Sample wave`, now marked Library); in "D5a Sets" step 1's row is in the Library view under **EDGEbuilder scenes**, the **+** of step 2 is there, and the Sets view lists `My Alley` only once a scene plays on it. The owner's S7 and S12 read as written on the installed 0.0.38, and as here from 0.0.41. Not run in VS Code: tree views cannot be seen in the page harness, so only its unit tests (2, `test/shelf.test.ts`) and the type check have run.
+
+**Before you start:** as for D5a Sets (a scratch EDGE Library with the EDGEbuilder scene `My Alley`, and a copy of it in a `.bake` folder) and D2 part 3's sample (`node tools/made-anim-sample.mjs`). Add one item of another kind to the Library: a folder `Crate.mesh.asset` with an `asset.json` of `{ "name": "Old crate", "kind": "mesh" }`. The game's files read. No REDcode project open at first.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Open the EDGEdirector side bar | Five views in this order: Desk, Project, Library, Sets, Animations |
+| 2 | Look at the **Library** view | Two rows, open: **Animations** (1) with `Sample wave`, 2.40 s, `woman_base`, its file missing; and **EDGEbuilder scenes** (1) with `My Alley`, "2 people, 2 props". The `.bake` copy and `Old crate` are not listed |
+| 3 | Click the filter button in the Library view's title, then click it again | A third row **Mesh** (1), shut, with `Old crate` in it; its menu has only Reveal in File Explorer. The second click takes the row away |
+| 4 | Look at the **Animations** view with no search and no filter | Only **Game**. No Library row and no Project row |
+| 5 | Open a scene with a woman on an actor track, select the track, and click the **+** on `Sample wave` in the Library view | A clip `sample_wave`, 2.4 s long, on the track, as from the Animations view before |
+| 6 | In the Animations view turn on **Only What Fits the Selected Actor** | `Sample wave` is in the flat list, above the game's animations, with "Library" in its row. With a man as the actor it is not. The Library view is unchanged by the filter |
+| 7 | Look at the **Sets** view with no scene on a set yet | Its text says no scene plays on a set yet and where to find an EDGEbuilder scene, with **New Scene on a Set** |
+| 8 | In the Library view click the **+** on `My Alley`, accept the name | A scene `My Alley` opens with a track for each of the set's two people. The Sets view now lists `My Alley`, "2 people, 2 props · Library", open, with the scene under it. The Library view still lists `My Alley` |
+| 9 | Delete that scene from the Desk | The Sets view goes back to its text |
+| 10 | Look at the **Project** view with no REDcode project open | Its text says no REDcode project is open in this window |
+| 11 | Open a REDcode project that has a made clip (REDcode's **Add a Clip from GLB**) and an EDGEbuilder scene in `source/scenes`; click the Project view's refresh | **Animations** with the clip and **EDGEbuilder scenes** with the scene; the **+** on each works as in the Library view. With a project that has neither, the text says the project has nothing for EDGEdirector yet |
+| 12 | Right-click a made animation in the Library view | Add to Track, Copy Name, Copy Path, Reveal in File Explorer |
+| 13 | Run `node tools/made-anim-sample.mjs --remove`, then the Library view's refresh | `Sample wave` and the Animations row are gone from the Library view. The clip of step 5 stays on its track |
+
+| Round | Date | Steps | Result |
+|---|---|---|---|
+| 1 | | | Not run yet |
 
 ## Play in Game through REDnode
 

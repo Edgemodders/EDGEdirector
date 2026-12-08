@@ -28,17 +28,9 @@ import { libraryRoot } from "./core/made";
 import { addSetPeople, chooseSet, freshPeople, linkTo, parseSet, removeSet, setOf, stageOf, syncSet, type SetPerson } from "./set";
 import { fileOf, hashOf, readSet, type SetFile } from "./setFiles";
 import { SetsView, type SetItem } from "./setsView";
+import { ShelfView, type ShelfRow } from "./shelfView";
 
 /** An empty tree, so a view shows its welcome text until its phase fills it. */
-class Empty implements vscode.TreeDataProvider<never> {
-  getTreeItem(element: never): vscode.TreeItem {
-    return element;
-  }
-  getChildren(): never[] {
-    return [];
-  }
-}
-
 const openScene = (uri: vscode.Uri) => vscode.commands.executeCommand("vscode.openWith", uri, ViewType);
 
 /** The editor tabs showing a file, in any group. */
@@ -183,6 +175,9 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   // Sets (D5a): EDGEbuilder's scenes, read only, from the Library and the open project.
   const roots = () => ({ library: libraryRoot(), project: game.project() });
   const setsView = new SetsView(roots);
+  // The Library and Project views (docs/views.md): what each has for EDGEdirector.
+  const libraryView = new ShelfView("library", game);
+  const projectView = new ShelfView("project", game);
   const readLinked = (doc: SceneDoc) => {
     const link = setOf(doc);
     const { library, project } = roots();
@@ -212,7 +207,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   const pickSet = async (title: string): Promise<SetFile | undefined> => {
     const all = setsView.sets().filter((s) => !s.error);
     if (!all.length) {
-      void vscode.window.showInformationMessage("EDGEdirector: no sets were found. A set is an EDGEbuilder scene (a .scene.json file) in the EDGE Library or in the open REDcode project's source/scenes.");
+      void vscode.window.showInformationMessage("EDGEdirector: no EDGEbuilder scene was found to use as a set (a .scene.json file in the EDGE Library or in the open REDcode project's source/scenes).");
       return undefined;
     }
     const row = await vscode.window.showQuickPick(
@@ -784,8 +779,14 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       webviewOptions: { retainContextWhenHidden: true },
     }),
     vscode.window.registerTreeDataProvider("edgedirector.desk", desk),
-    vscode.window.registerTreeDataProvider("edgedirector.library", new Empty()),
+    vscode.window.registerTreeDataProvider("edgedirector.project", projectView),
+    vscode.window.registerTreeDataProvider("edgedirector.library", libraryView),
     vscode.window.registerTreeDataProvider("edgedirector.sets", setsView),
+    // Look Again in either view reads the made animations and EDGEbuilder's scenes from disk once more.
+    vscode.commands.registerCommand("edgedirector.refreshLibrary", () => (game.refreshMade(), libraryView.refresh(), setsView.refresh())),
+    vscode.commands.registerCommand("edgedirector.refreshProject", () => (game.refreshMade(), projectView.refresh(), setsView.refresh())),
+    vscode.commands.registerCommand("edgedirector.libraryEverything", () => libraryView.setEverything(true)),
+    vscode.commands.registerCommand("edgedirector.libraryMine", () => libraryView.setEverything(false)),
     vscode.window.registerTreeDataProvider("edgedirector.animations", animations),
 
     vscode.commands.registerCommand("edgedirector.readGame", () => game.refresh()),
@@ -874,8 +875,10 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     }),
 
     vscode.commands.registerCommand("edgedirector.refreshSets", () => setsView.refresh()),
-    vscode.commands.registerCommand("edgedirector.revealSet", (item: SetItem | undefined) => {
-      if (item?.kind === "set") return vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(item.set.file));
+    // A set's file, or in the Library and Project views a made animation's or another item's folder.
+    vscode.commands.registerCommand("edgedirector.revealSet", (item: SetItem | ShelfRow | undefined) => {
+      const where = item?.kind === "set" ? item.set.file : item?.kind === "made" ? item.anim.file || item.anim.where : item?.kind === "other" ? item.item.folder : undefined;
+      if (where) return vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(where));
     }),
     // A new scene on the Desk that plays on a set, with a track for each of its people.
     vscode.commands.registerCommand("edgedirector.newSceneOnSet", async (item: SetItem | undefined) => {

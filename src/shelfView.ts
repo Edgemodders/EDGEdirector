@@ -1,0 +1,123 @@
+// The Library view and the Project view (docs/views.md): what the EDGE Library, or the open
+// REDcode project, has for EDGEdirector. Made animations, with Add to Track; EDGEbuilder's scenes,
+// with New Scene on This Set. The Library view can also show everything else the Library holds,
+// to look at. The rows are the Animations view's and the Sets view's own (`made`, `set`), so the
+// same commands take them.
+import * as vscode from "vscode";
+import { rigName } from "./core/entity";
+import { libraryRoot, type MadeAnim } from "./core/made";
+import type { Game } from "./game";
+import { findSets, type SetFile } from "./setFiles";
+import { kindTitle, otherItems, type OtherItem } from "./shelf";
+
+export type ShelfRow =
+  | { kind: "heading"; what: "anims" | "sets" | "other"; type?: string; count: number }
+  | { kind: "made"; anim: MadeAnim }
+  | { kind: "set"; set: SetFile }
+  | { kind: "other"; item: OtherItem };
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** A made animation's row, as every view that lists one draws it. `from` adds where it is kept, for a flat list. */
+export function madeRow(a: MadeAnim, from = false): vscode.TreeItem {
+  const t = new vscode.TreeItem(a.title);
+  t.description = [`${a.seconds.toFixed(2)} s`, a.rig ? rigName(a.rig) : "", a.loop ? "loops" : "", a.rootMotion ? "moves" : "", from ? (a.source === "project" ? "Project" : "Library") : "", a.file ? "" : "its file is missing"].filter(Boolean).join(" · ");
+  t.tooltip = new vscode.MarkdownString(
+    [`**${a.title}**${a.name !== a.title ? ` (${a.name})` : ""}`, `A made animation, ${a.source === "project" ? "in the open project" : "in the Library"}`, `${a.seconds.toFixed(3)} s at ${Math.round(a.fps)} frames a second`, `Rig: ${a.rig ? rigName(a.rig) : "not given"}`, `\`${a.where}\``, "EDGEdirector does not play made animations in the game yet."].join("\n\n"),
+  );
+  t.iconPath = new vscode.ThemeIcon(a.file ? "wand" : "warning");
+  t.contextValue = "animClip";
+  return t;
+}
+
+export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
+  private readonly changed = new vscode.EventEmitter<void>();
+  readonly onDidChangeTreeData = this.changed.event;
+  /** The Library view only: its items of every kind, not just what EDGEdirector uses. */
+  everything = false;
+  private anims: MadeAnim[] = [];
+  private sets: SetFile[] = [];
+  private others: OtherItem[] = [];
+
+  constructor(
+    private readonly source: "library" | "project",
+    private readonly game: Game,
+  ) {
+    game.onDidChange(() => this.changed.fire());
+  }
+
+  refresh(): void {
+    this.changed.fire();
+  }
+
+  setEverything(on: boolean): void {
+    this.everything = on;
+    void vscode.commands.executeCommand("setContext", "edgedirector.libraryAll", on);
+    this.changed.fire();
+  }
+
+  private read(): void {
+    const project = this.game.project();
+    const library = libraryRoot();
+    const mine = this.source === "library";
+    const there = mine ? !!library : !!project;
+    this.anims = there ? this.game.made()[this.source] : [];
+    this.sets = there ? findSets(mine ? library : undefined, mine ? undefined : project?.dir) : [];
+    this.others = mine && this.everything ? otherItems(library) : [];
+    // The welcome text says which: no Library or no project, nothing for EDGEdirector in it, or rows.
+    const state = !there ? "none" : this.anims.length + this.sets.length + this.others.length ? "some" : "empty";
+    void vscode.commands.executeCommand("setContext", mine ? "edgedirector.library" : "edgedirector.project", state);
+  }
+
+  getChildren(row?: ShelfRow): ShelfRow[] {
+    if (row?.kind === "heading") {
+      if (row.what === "anims") return this.anims.map((anim) => ({ kind: "made", anim }));
+      if (row.what === "sets") return this.sets.map((set) => ({ kind: "set", set }));
+      return this.others.filter((o) => o.type === row.type).map((item) => ({ kind: "other", item }));
+    }
+    if (row) return [];
+    this.read();
+    const out: ShelfRow[] = [];
+    if (this.anims.length) out.push({ kind: "heading", what: "anims", count: this.anims.length });
+    if (this.sets.length) out.push({ kind: "heading", what: "sets", count: this.sets.length });
+    for (const type of [...new Set(this.others.map((o) => o.type))]) out.push({ kind: "heading", what: "other", type, count: this.others.filter((o) => o.type === type).length });
+    return out;
+  }
+
+  getTreeItem(row: ShelfRow): vscode.TreeItem {
+    switch (row.kind) {
+      case "heading": {
+        const mine = row.what !== "other";
+        const t = new vscode.TreeItem(row.what === "anims" ? "Animations" : row.what === "sets" ? "EDGEbuilder scenes" : kindTitle(row.type ?? ""), mine ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
+        t.description = String(row.count);
+        t.tooltip =
+          row.what === "anims"
+            ? "Made animations: Add to Track puts one on the selected actor track"
+            : row.what === "sets"
+              ? "Scenes made in EDGEbuilder: props, people and vehicles in the world. A scene of yours can play on one as its set: New Scene on This Set"
+              : "Kept in the Library by another EDGE tool. EDGEdirector does not use this kind";
+        t.iconPath = new vscode.ThemeIcon(row.what === "anims" ? "run" : row.what === "sets" ? "symbol-structure" : "package");
+        t.id = `${this.source}|${row.what}|${row.type ?? ""}`;
+        return t;
+      }
+      case "made":
+        return madeRow(row.anim);
+      case "set": {
+        const s = row.set;
+        const t = new vscode.TreeItem(s.name);
+        t.iconPath = new vscode.ThemeIcon(s.error ? "warning" : "symbol-structure");
+        t.description = s.error ? "cannot be read" : `${count(s.people, "person", "people")}${s.vehicles ? `, ${count(s.vehicles, "vehicle")}` : ""}, ${count(s.props, "prop")}`;
+        t.tooltip = s.error ? `${s.file}\n${s.error}` : `${s.file}\nAn EDGEbuilder scene. New Scene on This Set makes a scene that plays on it, with a track for each of its people`;
+        t.contextValue = s.error ? "setBroken" : "set";
+        return t;
+      }
+      case "other": {
+        const t = new vscode.TreeItem(row.item.name);
+        t.tooltip = `${row.item.folder}\nEDGEdirector does not use this kind of item`;
+        t.iconPath = new vscode.ThemeIcon("circle-outline");
+        t.contextValue = "shelfOther";
+        return t;
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "name": "edgedirector",
   "displayName": "EDGEdirector: Cyberpunk 2077 Animation Director",
   "description": "A director's tool for the video game Cyberpunk 2077: design and stitch animations and acting sequences for the game's characters, and play them in the running game. A game modding tool.",
-  "version": "0.0.40",
+  "version": "0.0.41",
   "publisher": "edgemodders",
   "preview": true,
   "pricing": "Free",
@@ -56,12 +56,16 @@
           "name": "Desk"
         },
         {
-          "id": "edgedirector.sets",
-          "name": "Sets"
+          "id": "edgedirector.project",
+          "name": "Project"
         },
         {
           "id": "edgedirector.library",
           "name": "Library"
+        },
+        {
+          "id": "edgedirector.sets",
+          "name": "Sets"
         },
         {
           "id": "edgedirector.animations",
@@ -76,17 +80,27 @@
       },
       {
         "view": "edgedirector.sets",
-        "when": "edgedirector.sets == noRoot",
-        "contents": "A set is the stage a scene plays on: an EDGEbuilder scene with its props and people. Sets are listed from the EDGE Library and the open REDcode project. Neither was found on this PC.\n[About sets](https://edgemodders.github.io/EDGEdirector/design.html#sets-the-stage-from-edgebuilder)"
-      },
-      {
-        "view": "edgedirector.sets",
-        "when": "edgedirector.sets != noRoot",
-        "contents": "A set is the stage a scene plays on: an EDGEbuilder scene with its props and people. No EDGEbuilder scene (.scene.json) was found in the EDGE Library or the open REDcode project.\n[Look Again](command:edgedirector.refreshSets)\n[About sets](https://edgemodders.github.io/EDGEdirector/design.html#sets-the-stage-from-edgebuilder)"
+        "contents": "A set is what a scene plays on: an EDGEbuilder scene, with its props and people. The sets your scenes play on are listed here, each with its scenes. None yet: find an EDGEbuilder scene in the Library or Project view and use New Scene on This Set.\n[New Scene on a Set](command:edgedirector.newSceneOnSet)\n[About sets](https://edgemodders.github.io/EDGEdirector/design.html#sets-the-stage-from-edgebuilder)"
       },
       {
         "view": "edgedirector.library",
-        "contents": "Scenes and sequences you keep for good will wait here, in the EDGE Library: one folder of your own that every EDGE tool shares. Not built yet.\n[About the EDGE Library](https://edgemodders.ai/wiki/library.html)"
+        "when": "edgedirector.library == none",
+        "contents": "The EDGE Library is one folder of your own that every EDGE tool shares. What it has for EDGEdirector is listed here: made animations and EDGEbuilder scenes. No Library was found on this PC: set one up in REDcode, EDGEbuilder or EDGEfab.\n[Look Again](command:edgedirector.refreshLibrary)\n[About the EDGE Library](https://edgemodders.ai/wiki/library.html)"
+      },
+      {
+        "view": "edgedirector.library",
+        "when": "edgedirector.library != none",
+        "contents": "The EDGE Library has nothing for EDGEdirector yet. It lists made animations (from REDcode's Add to Library) and EDGEbuilder scenes, which a scene of yours can play on as its set. The button above shows everything in the Library.\n[Look Again](command:edgedirector.refreshLibrary)\n[About the EDGE Library](https://edgemodders.ai/wiki/library.html)"
+      },
+      {
+        "view": "edgedirector.project",
+        "when": "edgedirector.project == none",
+        "contents": "What the open REDcode project has for EDGEdirector is listed here: its made animations and its EDGEbuilder scenes. No REDcode project is open in this window.\n[Look Again](command:edgedirector.refreshProject)"
+      },
+      {
+        "view": "edgedirector.project",
+        "when": "edgedirector.project != none",
+        "contents": "The open project has nothing for EDGEdirector yet. It lists the project's made animations (REDcode's Add a Clip) and its EDGEbuilder scenes (source/scenes).\n[Look Again](command:edgedirector.refreshProject)"
       },
       {
         "view": "edgedirector.animations",
@@ -282,6 +296,30 @@
         "command": "edgedirector.revealSet",
         "title": "Reveal in File Explorer",
         "category": "EDGEdirector"
+      },
+      {
+        "command": "edgedirector.refreshLibrary",
+        "title": "Refresh the Library View",
+        "category": "EDGEdirector",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "edgedirector.refreshProject",
+        "title": "Refresh the Project View",
+        "category": "EDGEdirector",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "edgedirector.libraryEverything",
+        "title": "Show Everything in the Library",
+        "category": "EDGEdirector",
+        "icon": "$(filter-filled)"
+      },
+      {
+        "command": "edgedirector.libraryMine",
+        "title": "Show Only What EDGEdirector Uses",
+        "category": "EDGEdirector",
+        "icon": "$(filter)"
       }
     ],
     "menus": {
@@ -355,6 +393,26 @@
           "command": "edgedirector.refreshSets",
           "when": "view == edgedirector.sets",
           "group": "navigation@1"
+        },
+        {
+          "command": "edgedirector.libraryEverything",
+          "when": "view == edgedirector.library && !edgedirector.libraryAll",
+          "group": "navigation@1"
+        },
+        {
+          "command": "edgedirector.libraryMine",
+          "when": "view == edgedirector.library && edgedirector.libraryAll",
+          "group": "navigation@1"
+        },
+        {
+          "command": "edgedirector.refreshLibrary",
+          "when": "view == edgedirector.library",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgedirector.refreshProject",
+          "when": "view == edgedirector.project",
+          "group": "navigation@1"
         }
       ],
       "view/item/context": [
@@ -390,37 +448,37 @@
         },
         {
           "command": "edgedirector.copyAnimPath",
-          "when": "view == edgedirector.animations && (viewItem == animSet || viewItem == animClip)",
+          "when": "view =~ /^edgedirector\\.(animations|library|project)$/ && (viewItem == animSet || viewItem == animClip)",
           "group": "copy@2"
         },
         {
           "command": "edgedirector.addToTrack",
-          "when": "view == edgedirector.animations && viewItem == animClip",
+          "when": "view =~ /^edgedirector\\.(animations|library|project)$/ && viewItem == animClip",
           "group": "inline"
         },
         {
           "command": "edgedirector.addToTrack",
-          "when": "view == edgedirector.animations && viewItem == animClip",
+          "when": "view =~ /^edgedirector\\.(animations|library|project)$/ && viewItem == animClip",
           "group": "add@1"
         },
         {
           "command": "edgedirector.copyAnimName",
-          "when": "view == edgedirector.animations && viewItem == animClip",
+          "when": "view =~ /^edgedirector\\.(animations|library|project)$/ && viewItem == animClip",
           "group": "copy@1"
         },
         {
           "command": "edgedirector.newSceneOnSet",
-          "when": "view == edgedirector.sets && viewItem == set",
+          "when": "view =~ /^edgedirector\\.(sets|library|project)$/ && viewItem == set",
           "group": "inline"
         },
         {
           "command": "edgedirector.newSceneOnSet",
-          "when": "view == edgedirector.sets && viewItem == set",
+          "when": "view =~ /^edgedirector\\.(sets|library|project)$/ && viewItem == set",
           "group": "0@1"
         },
         {
           "command": "edgedirector.revealSet",
-          "when": "view == edgedirector.sets && viewItem =~ /^set(Broken)?$/",
+          "when": "view =~ /^edgedirector\\.(sets|library|project)$/ && viewItem =~ /^(set(Broken)?|animClip|shelfOther)$/",
           "group": "1@1"
         }
       ],

@@ -40,6 +40,8 @@ nav:
     url: /game-app.html
   - title: Play in Game through REDnode
     url: /play-through-rednode.html
+  - title: Library and Project views
+    url: /views.html
   - title: Extension API
     url: /api.html
   - title: Tests
