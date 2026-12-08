@@ -142,7 +142,7 @@ export class Game {
       if (!info.gameLoaded) await b.load(game.path);
       this.log(`REDbridge ${info.version}, WolvenKit ${info.wolvenKit}`);
     } catch (e) {
-      this.log(`REDbridge could not read ${game.path}: ${e instanceof Error ? e.message : String(e)}. It is stopped`);
+      this.log(`REDbridge could not read ${game.path}: ${(e instanceof Error ? e.message : String(e)).replace(/\.+\s*$/, "")}. It is stopped`);
       b.stop();
       throw e;
     }
