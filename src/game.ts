@@ -150,13 +150,33 @@ export class Game {
    */
   followProject(): vscode.Disposable {
     let heard: vscode.Disposable | undefined;
-    let was = JSON.stringify(this.project() ?? null);
-    const look = () => {
-      const now = JSON.stringify(this.project() ?? null);
-      if (now === was) return;
-      was = now;
-      this.refreshMade();
+    let was = "";
+    // The project's own files: a made animation's record or an EDGEbuilder scene added, changed or
+    // removed redraws the views a moment later (REDcode's advice for tools, its docs/api.md).
+    let files: vscode.FileSystemWatcher | undefined;
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const changed = () => {
+      clearTimeout(soon);
+      soon = setTimeout(() => this.refreshMade(), 400);
     };
+    const watch = () => {
+      files?.dispose();
+      const dir = this.project()?.dir;
+      if (!dir) return void (files = undefined);
+      files = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(dir, "source/**/*.{edgefab.json,scene.json}"));
+      files.onDidCreate(changed);
+      files.onDidChange(changed);
+      files.onDidDelete(changed);
+    };
+    const look = () => {
+      const now = JSON.stringify(this.project() ?? null).toLowerCase();
+      if (now === was) return;
+      const first = was === "";
+      was = now;
+      watch();
+      if (!first) this.refreshMade();
+    };
+    look();
     const listen = () => {
       if (heard) return;
       heard = redcode()?.onDidChangeProject?.(() => look());
@@ -165,7 +185,7 @@ export class Game {
     listen();
     const extensions = vscode.extensions.onDidChange(listen);
     const timer = setInterval(() => (heard ? look() : listen()), 4000);
-    return { dispose: () => (heard?.dispose(), extensions.dispose(), clearInterval(timer)) };
+    return { dispose: () => (heard?.dispose(), files?.dispose(), extensions.dispose(), clearInterval(timer), clearTimeout(soon)) };
   }
 
   /** Reads the made animations again and draws the view again. */
