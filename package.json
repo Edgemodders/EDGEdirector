@@ -2,7 +2,7 @@
   "name": "edgedirector",
   "displayName": "EDGEdirector: Cyberpunk 2077 Animation Director",
   "description": "A director's tool for the video game Cyberpunk 2077: design and stitch animations and acting sequences for the game's characters, and play them in the running game. A game modding tool.",
-  "version": "0.0.42",
+  "version": "0.0.43",
   "publisher": "edgemodders",
   "preview": true,
   "pricing": "Free",
@@ -295,7 +295,8 @@
       {
         "command": "edgedirector.revealSet",
         "title": "Reveal in File Explorer",
-        "category": "EDGEdirector"
+        "category": "EDGEdirector",
+        "icon": "$(folder-opened)"
       },
       {
         "command": "edgedirector.refreshLibrary",
@@ -502,6 +503,11 @@
           "command": "edgedirector.revealSet",
           "when": "view =~ /^edgedirector\\.(sets|library|project)$/ && viewItem =~ /^(set(Broken)?|animClip|shelfOther)$/",
           "group": "1@1"
+        },
+        {
+          "command": "edgedirector.revealSet",
+          "when": "view =~ /^edgedirector\\.(library|project)$/ && viewItem == shelfOther",
+          "group": "inline"
         }
       ],
       "commandPalette": [

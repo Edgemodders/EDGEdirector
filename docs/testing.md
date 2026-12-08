@@ -18,10 +18,10 @@ Last updated 2026-12-02.
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
 | [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-07 | Test A passed (2026-12-07, on 0.0.38). Test B passed (2026-12-07, on 0.0.38; S7 once its wording was cleared up). Test C passed (2026-12-07, on 0.0.38; S9's last part once its step was reworded). Test E partly run: E1, E2, E3 and E5 pass (2026-11-20). The rest not run |
-| [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | | Not run in VS Code. Seen in a plain browser with the page harness on 2026-12-07 |
-| [The Library and Project views](#the-library-and-project-views) | Hand, in VS Code, with the game's files, an EDGE Library and, for one step, a REDcode project | 0.0.41 | | Not run in VS Code. Only its unit tests have run |
-| [The Animations filter](#the-animations-filter) | Hand, in VS Code, with the game's files | 0.0.42 | | Not run in VS Code. Only its unit tests have run |
-| [Play in Game through REDnode](#play-in-game-through-rednode) | Hand, in VS Code, with a stand-in for the game and for REDnode's channel; no game | 0.0.40, the game app 0.8.0 | | Not run in VS Code. The stand-in's channel was called by hand on 2026-12-07; in the game it is the owner's (Test E, E12 and E14, after the new builds are installed) |
+| [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | 2026-12-08 | Passed by script: 6 of 6 (on 0.0.42). The owner's look at it is S16 in Test A |
+| [The Library and Project views](#the-library-and-project-views) | Hand, in VS Code, with the game's files, an EDGE Library and, for one step, a REDcode project | 0.0.41 | 2026-12-08 | Passed by script: 13 of 13 (on 0.0.42). 0.0.43's Reveal button on a row of another kind is not run |
+| [The Animations filter](#the-animations-filter) | Hand, in VS Code, with the game's files | 0.0.42 | 2026-12-08 | Passed by script: 11 of 11. 0.0.43's line for a search over a filter is not run |
+| [Play in Game through REDnode](#play-in-game-through-rednode) | Hand, in VS Code, with a stand-in for the game and for REDnode's channel; no game | 0.0.40, the game app 0.8.0 | 2026-12-08 | By script on 0.0.42: 12 of 14 as expected; steps 1 and 12 each had one fault, fixed in 0.0.43, whose rerun is not run. In the game it is the owner's (Test E, E12 and E14, after the new builds are installed) |
 | [D6a Weather](#d6a-weather) | Hand, in VS Code with the game's files, and a stand-in for the game | D6a | 2026-11-21 | By script: round 1, 8 of 11 (0.0.29); the fixes of 0.0.30 passed their rerun. 0.0.31's small changes and 0.0.32's fixes passed by script; the game path warning's own text was read on 2026-11-26 |
 | [DR3 Pins](#dr3-pins) | Hand, in a browser, with a stand-in for the game; no game | DR3, part 1 | 2026-11-21 | By script: round 1, 10 of 10 (0.0.29, the game app 0.6.0) |
 | [DR3 Pins in the editor](#dr3-pins-in-the-editor) | Hand, in VS Code; no game | DR3, part 2 | 2026-11-21 | By script: round 1, 10 of 10 (0.0.29); round 2, 10 of 10 with 0.0.30's change |
@@ -63,10 +63,10 @@ Every hand test (D1, D2, D3) has passed a round run by script in another session
 - **D6b Audio** passed its round by script on 2026-11-26 (14 of 14 on 0.0.33; nobody listened, so that sound is heard is the owner's to say). The four small fixes of 0.0.34 with the game app 0.7.1 from its notes passed their rerun the same day. The owner's Test I (9 steps, in the editor and the game) has not run.
 - **The rename** (0.0.37 with the game app 0.7.3, 2026-12-02): its check, [The rename](#the-rename), ran by script the same day: ten of its 11 steps as expected, and a fault found and fixed in 0.0.38 (the game app was not told of unsaved scenes). Step 12, which checks the fix, and step 10 as reworded passed their rerun on 2026-12-03. Nothing of it is open.
 - **The owner's Tests A to D** (the spot tests S1 to S12): the owner began them on 2026-12-07, on 0.0.38. Test A passed. Test B passed: S3 to S6 work, and S7 once its words were cleared up (the Library group was hidden by the filter S5 leaves on). Test C passed: S8 to S10, S9's yellow bar once its step was reworded. D not run yet.
-- **The Library and Project views** (0.0.41, from the owner's points in Test B): its 13 steps have not run in VS Code.
-- **The Animations filter** (0.0.42, at the owner's ask, to see whether it is redundant beside the search): its 11 steps have not run in VS Code.
-- **The clip tooltip** (0.0.39, asked for by the owner during Test B): its six steps have not run in VS Code; spot S16 in Test A is the owner's look at it.
-- **Play in Game through REDnode** (0.0.40 with the game app 0.8.0): its 14 steps with the stand-in have not run in VS Code. In the game it is Test E's E12 and E14 with the new builds, which are not on the owner's PC yet (it has 0.0.38 and 0.7.3, which use the folder and still work together).
+- **0.0.43's fixes** (from the rounds by script of 2026-12-08): a rerun of Play in Game through REDnode's steps 1, 9 and 12, the Library and Project views' step 3, and the Animations filter's step 9, asked of EDGEweb.
+- **The Animations filter** (0.0.42): its round passed; whether the filter and the search both stay is the owner's to say after trying it.
+- **The clip tooltip** (0.0.39): its round passed; spot S16 in Test A is the owner's look at it.
+- **Play in Game through REDnode** (0.0.40 with the game app 0.8.0): in the game it is Test E's E12 and E14 with the new builds, which are not on the owner's PC yet (it has 0.0.38 and 0.7.3, which use the folder and still work together).
 - The fix of 0.0.8 (a change the inspector refuses puts its box back) passed in D3's round.
 
 ## The owner's tests
@@ -347,7 +347,7 @@ EDGEdirector 0.0.41, built 2026-12-07 ([the plan](views.html), agreed that day f
 |---|---|---|
 | 1 | Open the EDGEdirector side bar | Five views in this order: Desk, Project, Library, Sets, Animations |
 | 2 | Look at the **Library** view | Two rows, open: **Animations** (1) with `Sample wave`, 2.40 s, `woman_base`, its file missing; and **EDGEbuilder scenes** (1) with `My Alley`, "2 people, 2 props". The `.bake` copy and `Old crate` are not listed |
-| 3 | Click the "everything" button in the Library view's title (an eye since 0.0.42), then click it again | A third row **Mesh** (1), shut, with `Old crate` in it; its menu has only Reveal in File Explorer. The second click takes the row away |
+| 3 | Click the "everything" button in the Library view's title (an eye since 0.0.42), then click it again | A third row **Mesh** (1), shut, with `Old crate` in it; its menu has only Reveal in File Explorer, which from 0.0.43 is also a button on the row. The second click takes the row away |
 | 4 | Look at the **Animations** view with no search and no filter | Only **Game**. No Library row and no Project row |
 | 5 | Open a scene with a woman on an actor track, select the track, and click the **+** on `Sample wave` in the Library view | A clip `sample_wave`, 2.4 s long, on the track, as from the Animations view before |
 | 6 | In the Animations view turn on **Only What Fits the Selected Actor** | `Sample wave` is in the flat list, above the game's animations, with "Library" in its row. With a man as the actor it is not. The Library view is unchanged by the filter |
@@ -356,12 +356,14 @@ EDGEdirector 0.0.41, built 2026-12-07 ([the plan](views.html), agreed that day f
 | 9 | Delete that scene from the Desk | The Sets view goes back to its text |
 | 10 | Look at the **Project** view with no REDcode project open | Its text says no REDcode project is open in this window |
 | 11 | Open a REDcode project that has a made clip (REDcode's **Add a Clip from GLB**) and an EDGEbuilder scene in `source/scenes`; click the Project view's refresh | **Animations** with the clip and **EDGEbuilder scenes** with the scene; the **+** on each works as in the Library view. With a project that has neither, the text says the project has nothing for EDGEdirector yet |
-| 12 | Right-click a made animation in the Library view | Add to Track, Copy Name, Copy Path, Reveal in File Explorer |
+| 12 | Right-click a made animation in the Library view | Reveal in File Explorer, Add to Track, Copy Animation Name, Copy Path |
 | 13 | Run `node tools/made-anim-sample.mjs --remove`, then the Library view's refresh | `Sample wave` and the Animations row are gone from the Library view. The clip of step 5 stays on its track |
 
 | Round | Date | Steps | Result |
 |---|---|---|---|
-| 1 | | | Not run yet |
+| 1 | 2026-12-08, by script (EDGEweb's nightly; 0.0.42 at `65d36f3`, a fresh clone, 118 unit tests pass; a scratch EDGE Library and `LOCALAPPDATA`, REDbridge 0.23.0, the released REDcode 0.10.18) | 1 to 13 | **13 of 13 as expected.** Step 12's words were wrong, not the build: the menu reads Reveal in File Explorer, Add to Track, Copy Animation Name, Copy Path (reworded above). Step 3: the row read "Mesh 1". Step 9: on a drive with no Recycle Bin the delete first asks **Delete for Good**. Step 11: the view filled without Refresh; an empty project reads "The open project has nothing for EDGEdirector yet…" |
+
+From the round's notes, in **0.0.43** (not run): Reveal in File Explorer is also a button on a row of another kind (`Old crate`), whose row had no button. Left as they are: an EDGEbuilder scene's row has no Copy Path, and group rows have no menu.
 
 ## The Animations filter
 
@@ -379,13 +381,15 @@ EDGEdirector 0.0.42, built 2026-12-07 at the owner's ask: a **Filter** beside th
 | 6 | Type a pattern that keeps under 40 files, such as a rare word and `*.anims` | The folders open by themselves down to the files |
 | 7 | Type `a` alone, then `*a*` | The line says to give the filter at least two letters besides `*` and `?`; the tree does not change |
 | 8 | Type a pattern nothing has, such as `zzqq` | The line says no animation or animation file matches; **Game** has no children |
-| 9 | With a filter on, use **Search Animations...** with a word | The search's flat list shows, as before. **Clear the Search** goes back to the filtered tree |
+| 9 | With a filter on, use **Search Animations...** with a word | The search's flat list shows, as before. From 0.0.43 the view's line says the filter is set aside while the search is on (in 0.0.42 it still read Filter "walk*" with its counts). **Clear the Search** goes back to the filtered tree and the filter's line |
 | 10 | **Clear the Animations Filter** | The whole tree again, the line gone, the clear button gone |
 | 11 | In the Library view's title | The "everything" button is an eye, not a funnel; it still shows and hides the Library's other kinds |
 
 | Round | Date | Steps | Result |
 |---|---|---|---|
-| 1 | | | Not run yet |
+| 1 | 2026-12-08, by script (EDGEweb's nightly; 0.0.42 at `65d36f3`; the game's files through REDbridge 0.23.0) | 1 to 11 | **11 of 11 as expected.** Step 2: `w` gives the two-letter line; `wa` keeps 2,560 files, `wal` 1,186, `walk` 990, `walk*` 408 files and 3,419 animations, each change 150 to 650 ms after the key; **Game** reads "408 of 14,016 files". Step 4: a file read "1 of 3" with one animation under it, and its **+** added it. Step 6: `wheelchair *.anims`, 17 files, the folders opened by themselves. Step 8: "No animation or animation file matches "zzqq"." **Seen once, not explained:** 1.2 s after `*_loop` was typed the tree was still whole with no line; right after Enter it was right |
+
+From the round's notes, in **0.0.43** (not run): with a search on over a filter, the view's line says the filter is set aside while the search is on (step 9); it read Filter "walk*" with its counts above a list the filter does not narrow. The round's view for the owner's question: the filter is not redundant (wildcards, and the tree with counts), but its box and the search's look alike. With both on, the title has seven buttons in a narrow view.
 
 ## Play in Game through REDnode
 
@@ -395,7 +399,7 @@ EDGEdirector 0.0.40 with the game app 0.8.0, built 2026-12-07 ([the plan](play-t
 
 | Step | Do | Expect |
 |---|---|---|
-| 1 | With no stand-in running, click **Play in Game**, then **Play Anyway** | At once (no wait of 8 s): the message that Play in Game needs EDGEdirector's app in the game, naming `EDGEdirector-app-0.8.0.zip`, with **Open the Download**. **Cancel**: the button reads Play in Game and the line is empty |
+| 1 | With no stand-in running, click **Play in Game**, then **Play Anyway** | At once (no wait of 8 s): the message that Play in Game needs EDGEdirector's app in the game, naming `EDGEdirector-app-0.8.0.zip`, with **Open the Download**. While the message is up the tab's line stays empty (from 0.0.43; in 0.0.42 the waiting line of step 6 came up under it). **Cancel**: the button reads Play in Game and the line is empty |
 | 2 | Run **Copy the Development Game App into the Game** (the scratch folder) and click **Play in Game** again | A warning: the game is not running, or REDnode in it is not, with what to do (start the game, switch EDGEdirector on) |
 | 3 | Start the stand-in with `--channel --unlinked`. **Play in Game** | A warning: REDnode runs, and the game is not linked to it yet; load a save |
 | 4 | Stop it, start it with `--channel --no-app`. **Play in Game** | A warning: EDGEdirector's app is in the game's folder and is not running, with what to do |
@@ -406,13 +410,15 @@ EDGEdirector 0.0.40 with the game app 0.8.0, built 2026-12-07 ([the plan](play-t
 | 9 | While the scene plays, click **Play in Game** in the second scene's tab | The second tab plays. The first tab's button reads Play in Game and its line says another scene plays in the game now |
 | 10 | While a scene plays from VS Code, open the stand-in's page (http://127.0.0.1:4173/), open another scene there and press **Play** | In VS Code, within a second or so, the tab's line says another scene plays in the game now, not in red, and its button reads Play in Game |
 | 11 | Stop the stand-in, start it with `--channel --fail spawn`, **Play in Game** | The line turns red: Not played, Judy could not be spawned, with the stand-in's reason. The button reads Play in Game |
-| 12 | Start the stand-in again with `--channel`, play the scene, and stop the stand-in with Ctrl+C while it plays | Within about 2 s, with no click, the line turns red: the player stopped and its people are gone from the game. The button reads Play in Game. A click on **Stop in Game** in any tab then says the player is not running |
-| 13 | With the stand-in running and a scene playing from VS Code, look at the stand-in's page | The status line ends "(from VS Code)" and the list marks the scene In the game |
+| 12 | Start the stand-in again with `--channel`, play the first scene, then the second scene from its tab, and stop the stand-in (Ctrl+C or a kill) while it plays | Within about 2 s, with no click, the playing tab's line turns red: the player stopped and its people are gone from the game. Its button reads Play in Game. From 0.0.43 the first tab's line "Another scene plays in the game now" is gone too |
+| 13 | With the stand-in running and a scene from the Desk playing from VS Code, look at the stand-in's page | The status line ends "(from VS Code)" and the list marks the scene In the game |
 | 14 | Look in the scratch `LOCALAPPDATA\EDGEdirector\play` after the plays | `alive.json`, `state.json`, `roots.json` and `editor.json`; no `request.json` |
 
 | Round | Date | Steps | Result |
 |---|---|---|---|
-| 1 | | | Not run yet |
+| 1 | 2026-12-08, by script (EDGEweb's nightly; 0.0.42 at `65d36f3` with the stand-in at the game app 0.8.0; one scratch `LOCALAPPDATA` for both) | 1 to 14 | **12 of 14 as expected; steps 1 and 12 each with one fault.** Step 1: the message came 0.1 s after Play Anyway, and 1.6 s later the line under it read "Waiting for the game: if REDnode asks there, answer its question" (the wait was still counted while the message was up). Step 12: the red line came about 1.5 s after the stand-in was killed; the step's last sentence could not be done (no tab has **Stop in Game** then: the step's fault), and the other tab kept its stale "Another scene plays in the game now". Steps 2 to 11, 13 and 14 as expected: the refusals' words, `editor-request "EDGEdirector" "edgedirector" "Deny"`, the waiting line at 1.6 s and the play going on at 5.1 s, one `remove`, the second play with no wait, the end and Stopped, the taken-over tab, "Not played: Judy Álvarez could not be spawned: the stand-in was told to fail spawn", "Playing (from VS Code)", and the four files with no `request.json`. "Spawning 1 person" passed between two looks; it is in the stand-in's log. Each scene asks its own "will not match" question the first time |
+
+**0.0.43** has the fixes, not run: the wait ends with the game's answer, so the waiting line does not come up under a message; a tab told that another scene plays is told when that play is over or its player is gone, and its line is cleared. Steps 12 and 13 are reworded (nothing is left to click after the player is gone; step 13 needs a scene from the Desk). A rerun of steps 1, 9 and 12 is asked of EDGEweb.
 
 ## The clip tooltip
 
@@ -426,12 +432,12 @@ EDGEdirector 0.0.39, built 2026-12-07 at the owner's ask during Test B: a quick 
 | 2 | Zoom out until the clip is too narrow for its name, and rest on it | The box now starts with **Animation** and the animation's name |
 | 3 | Set the clip's In to 0.5, Speed to 2 and Loops to 2, and rest on it | **Plays** (the part of the animation) and **How** (speed 2, 2 loops) are added, and a line that says how many notes on the game the inspector has |
 | 4 | Change the actor to one of another rig and rest on the clip | A line starting **Unfit:** with the two rigs |
-| 5 | Rest on the transition | **Transition: Blend, smooth**, When, and **Joins** with the two clips' names |
+| 5 | Rest on the transition. Then change the actor back to one the clips fit, and rest on it again | With the unfit actor: **Transition: Blend, smooth**, When, and "It joins no two clips yet" (no clip fits, so the game plays none). With the fitting actor: **Joins** with the two clips' names |
 | 6 | With a tooltip up: move to the next clip; move off the clips; come back, wait, and press the mouse button | It changes to the next clip's at once; it goes; it goes at the press, and the clip is selected and drags as before |
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-08, by script (EDGEweb's nightly; 0.0.42 at `65d36f3`, in VS Code) | **6 of 6 as expected.** Step 1: nothing at 350 ms or while the pointer moved; at 550 ms "Animation, When 0:00.00 to 0:02.87 (2.87 s), From wa_mantisblade_finisher.anims". Step 3 added "Plays 0.5 to 2.87 s of 2.87 s", "How speed 2, 2 loops" and "In the game: 2 notes in the inspector". Step 4: "Unfit: This animation is made for the rig woman_base; Takemura's rig is man_base". Step 5 read "It joins no two clips yet" straight after step 4's unfit actor, and **Joins** with both names once a fitting actor was back: the step's order was at fault, reworded above. Step 6: the next clip's box within 60 ms. Pictures of the box on a wide and a narrow clip were taken for the owner's look (S16) |
 
 ## D1 Timeline
 

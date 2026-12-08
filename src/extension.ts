@@ -182,17 +182,24 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   // The Animations view is made as a tree view, so its filter can say what it keeps in the view's own line.
   const animTree = vscode.window.createTreeView("edgedirector.animations", { treeDataProvider: animations });
   /** Applies the Animations view's filter, or clears it with an empty pattern, and says what it keeps. */
+  /** The filter's line as it reads with no search on. */
+  let filterLine: string | undefined;
+  /** A search shows its own flat list, which the filter does not narrow: the line says so, not the filter's counts. */
+  const drawFilterLine = () => {
+    animTree.message = filterLine && animations.pattern && animations.search ? `Filter "${animations.pattern}" is set aside while the search is on: Clear the Search goes back to the filtered tree.` : filterLine;
+  };
   const applyAnimFilter = (pattern: string) => {
     const text = pattern.trim();
     const why = text ? filterWhy(text) : undefined;
     if (why) return void (animTree.message = why);
     if (text && game.state !== "ready") return void (animTree.message = "The game's animations are not read yet: use Read the Game first.");
     const kept = animations.setPattern(text);
-    animTree.message = !text
+    filterLine = !text
       ? undefined
       : !kept || !kept.sets.length
         ? `No animation or animation file matches "${text}".`
         : `Filter "${kept.pattern}": ${kept.sets.length.toLocaleString()} file${kept.sets.length === 1 ? "" : "s"}, ${kept.anims.toLocaleString()} animation${kept.anims === 1 ? "" : "s"}${game.index.complete ? "" : " so far (still reading the game)"}`;
+    drawFilterLine();
   };
   // The Project view, the Sets view and the made animations follow the open REDcode project.
   context.subscriptions.push(game.followProject(), game.onDidChangeMade(() => setsView.refresh()));
@@ -307,7 +314,15 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     clearInterval(watching);
     followed++;
     telling = undefined;
+    // A tab told "Another scene plays in the game now" is told when that is no longer so.
+    const told = [...aside.values()];
+    aside.clear();
+    for (const tell of told) tell({ text: "", bad: false, active: false });
   };
+  /** The scenes whose play was taken over by the play followed now, by their document. */
+  const aside = new Map<string, (news: PlayNews) => void>();
+  /** The document of the scene `telling` belongs to. */
+  let tellingFor = "";
   /** A play's state as the tab is told it. */
   const newsOf = (s: PlayState): PlayNews => {
     const active = !["failed", "stopped", "idle"].includes(s.state);
@@ -363,8 +378,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
    * the app is older, or the player said no, says which; a missing or older app is offered its
    * download: EDGEdirector copies nothing into the game's folder.
    */
-  const playerReady = async (): Promise<boolean> => {
-    const state = await ready();
+  const playerReady = async (answered?: () => void): Promise<boolean> => {
+    const state = await ready().finally(() => answered?.());
     if (state.ok) return true;
     const get = async (text: string, detail: string) => {
       const go = await vscode.window.showInformationMessage(text, { modal: true, detail }, "Open the Download");
@@ -481,15 +496,21 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         const waiting = setTimeout(() => tell({ text: "Waiting for the game: if REDnode asks there, answer its question", bad: false, active: false }), 1500);
         let there = false;
         try {
-          there = await playerReady();
+          // The wait ends with the game's answer, not with the message that says what is missing.
+          there = await playerReady(() => (clearTimeout(waiting), tell({ text: "", bad: false, active: false })));
         } finally {
           clearTimeout(waiting);
         }
         if (!there) return tell({ text: "", bad: false, active: false });
         tellRoots();
         // The player plays one scene at a time: the tab whose scene was playing hears that it was taken over.
-        telling?.({ text: "Another scene plays in the game now", bad: false, active: false });
+        const mineDoc = document.uri.toString();
+        const taken = telling && tellingFor !== mineDoc ? { tell: telling, doc: tellingFor } : undefined;
+        taken?.tell({ text: "Another scene plays in the game now", bad: false, active: false });
+        aside.delete(mineDoc);
         over();
+        if (taken) aside.set(taken.doc, taken.tell);
+        tellingFor = mineDoc;
         tell({ text: "Sent to the game", bad: false, active: true });
         // D6b: the scene's sound files are named to the Director by where they are on this PC.
         // One that is not in the scene's folder is said, and the rest of the scene plays.
@@ -840,8 +861,9 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         value: animations.search,
       });
       if (text !== undefined) animations.setSearch(text);
+      drawFilterLine();
     }),
-    vscode.commands.registerCommand("edgedirector.clearAnimationSearch", () => animations.setSearch("")),
+    vscode.commands.registerCommand("edgedirector.clearAnimationSearch", () => (animations.setSearch(""), drawFilterLine())),
     vscode.commands.registerCommand("edgedirector.copyAnimPath", (item: AnimItem | undefined) => {
       if (item?.kind === "set") return vscode.env.clipboard.writeText(item.path);
       if (item?.kind === "clip") return vscode.env.clipboard.writeText(item.set);
