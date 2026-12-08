@@ -872,3 +872,44 @@ export function pasteClips(doc: SceneDoc, trackId: string, clips: Clip[], at: nu
   }
   return { doc: changeTrack(doc, trackId, () => work), ids };
 }
+
+/** What Copy holds: clips of one kind of track, or a whole track. It goes from one scene's tab to another's. */
+export type Held = { kind: TrackKind; clips: Clip[] } | { track: Track };
+
+/** Whether something is what Copy holds, as far as Paste needs it. */
+export function isHeld(v: unknown): v is Held {
+  const h = v as { kind?: unknown; clips?: unknown; track?: { kind?: unknown; name?: unknown; clips?: unknown } } | undefined;
+  if (!h || typeof h !== "object") return false;
+  if (h.track) return (TrackKinds as readonly unknown[]).includes(h.track.kind) && typeof h.track.name === "string" && Array.isArray(h.track.clips);
+  return (TrackKinds as readonly unknown[]).includes(h.kind) && Array.isArray(h.clips) && h.clips.length > 0;
+}
+
+/**
+ * A copy of a track, from this scene or another, added at the end with its actor, its mark and its
+ * clips. It does not stay a person of a set, and its mark keeps following a pin only where this
+ * scene has a pin of that name and a place of its own. Gives the new track's id.
+ */
+export function pasteTrack(doc: SceneDoc, track: Track): { doc: SceneDoc; id: string } {
+  if (track.kind === "weather" && doc.tracks.some((t) => t.kind === "weather")) throw new EditError("A scene has one weather track: the game has one weather at a time");
+  const v = playerTrack(doc);
+  if (track.actor?.player && v) throw new EditError(`V is already in this scene, on the track "${v.name}"`);
+  let name = track.name;
+  for (let n = 2; doc.tracks.some((t) => t.name === name); n++) name = `${track.name} ${n}`;
+  const taken = new Set<string>();
+  const clips = sorted(track.clips).map((c) => {
+    const id = nextId(doc, "c", taken);
+    taken.add(id);
+    return { ...c, id };
+  });
+  const next: Track = { ...track, id: nextTrackId(doc), name, clips };
+  delete next.from;
+  const at = next.actor?.at as (Mark & { pin?: unknown }) | undefined;
+  if (next.actor && at && at.pin !== undefined) {
+    const titles = ((doc.pins as { pins?: { title?: unknown }[] } | undefined)?.pins ?? []).map((p) => p.title);
+    if (doc.anchor.mode === "player" || !titles.includes(at.pin)) {
+      const { pin: _pin, ...mark } = at;
+      next.actor = { ...next.actor, at: mark };
+    }
+  }
+  return { doc: withTracks(doc, [...doc.tracks, next]), id: next.id };
+}

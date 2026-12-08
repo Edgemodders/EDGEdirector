@@ -17,6 +17,8 @@ import {
   moveClips,
   moveTrack,
   pasteClips,
+  pasteTrack,
+  type Held,
   removeClips,
   removeTrack,
   renameClip,
@@ -56,7 +58,7 @@ import { mountSound } from "./sound";
 interface ViewState {
   scratch?: { base: string; doc: string };
   view?: { start: number; spp: number; preview: number; snap: boolean; loop: boolean };
-  clipboard?: { kind: TrackKind; clips: Clip[] };
+  clipboard?: Held;
 }
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): ViewState | undefined; setState(s: ViewState): void };
 
@@ -157,6 +159,13 @@ window.addEventListener("message", (e) => {
     applyPendingSelect();
     return;
   }
+  if (m.type === "clipboard") {
+    // Another scene's tab copied something: Paste here takes it.
+    vscode.setState({ ...(vscode.getState() ?? {}), clipboard: m.held });
+    heldFiles = !!m.files;
+    return;
+  }
+  if (m.type === "paste") return void (m.held && pasteHeld(m.held));
   if (m.type === "got") return preview.got(m);
   if (m.type === "game") return onGame(m);
   if (m.type === "measure") {
@@ -926,7 +935,8 @@ function drawInspector() {
         box.append(action(a ? "Change Actor..." : "Choose Actor...", "Pick one of the game's characters, or V, for this track. Its clips stay", () => vscode.postMessage({ type: "chooseActor", track: track.id })));
       }
       if (!seqMode) box.append(
-        action("Remove Track", "Take this track and its clips out of the scene. Undo brings it back", () => {
+        action("Copy Track", "Copy this track with its actor, its place and its clips (Ctrl+C with no clip selected). Ctrl+V pastes it as a new track, here or in another scene's tab", () => void copyTrack()),
+        action("Remove Track","Take this track and its clips out of the scene. Undo brings it back", () => {
           sel = new Set();
           change((x) => removeTrack(x, track.id));
         }),
@@ -1472,22 +1482,59 @@ function removeSelected() {
 }
 $("remove").addEventListener("click", removeSelected);
 
-function copySelected(): boolean {
-  if (!doc || !sel.size) return false;
+/** What Copy holds is of another scene and has sound files: Paste asks the host, which copies the files over first. */
+let heldFiles = false;
+
+/** Keeps what was copied, here and, through the host, in every other scene's tab. */
+function hold(held: Held) {
+  vscode.setState({ ...(vscode.getState() ?? {}), clipboard: held });
+  heldFiles = false;
+  send({ type: "copy", held });
+}
+
+/** The selected clips' own copy, or undefined with a line said when they cannot be copied together. */
+function selectedClips(): Held | undefined {
+  if (!doc || !sel.size) return undefined;
   const found = [...sel].map((id) => findClip(doc!, id)!).filter(Boolean);
+  if (!found.length) return undefined;
   const kinds = new Set(found.map((f) => f.track.kind));
-  if (kinds.size > 1) {
-    say("Clips from tracks of different kinds cannot be copied together", true);
-    return false;
-  }
-  vscode.setState({ ...(vscode.getState() ?? {}), clipboard: { kind: found[0].track.kind, clips: found.map((f) => f.clip) } });
-  say(`${found.length} clip${found.length === 1 ? "" : "s"} copied`);
+  if (kinds.size > 1) return void say("Clips from tracks of different kinds cannot be copied together", true);
+  return { kind: found[0].track.kind, clips: found.map((f) => f.clip) };
+}
+
+function copySelected(): boolean {
+  const held = selectedClips();
+  if (!held || "track" in held) return false;
+  hold(held);
+  say(`${held.clips.length} clip${held.clips.length === 1 ? "" : "s"} copied. Paste here or in another scene's tab`);
+  return true;
+}
+
+/** Copies the selected track whole: its actor, its mark and its clips. */
+function copyTrack(): boolean {
+  const track = doc && findTrack(doc, selTrack);
+  if (!track) return false;
+  hold({ track });
+  say(`The track "${track.name}" is copied with ${count(track.clips.length, "clip")}. Paste here or in another scene's tab`);
   return true;
 }
 
 function paste() {
-  const held = vscode.getState()?.clipboard;
-  if (!doc || !held) return;
+  if (!doc || !vscode.getState()?.clipboard) return;
+  if (heldFiles) return send({ type: "paste" });
+  pasteHeld(vscode.getState()!.clipboard!);
+}
+
+function pasteHeld(held: Held) {
+  if (!doc) return;
+  if ("track" in held) {
+    if (seqMode) return say("A sequence has one track: copy the track's clips and paste those", true);
+    const made = attempt((d) => pasteTrack(d, held.track));
+    if (!made) return;
+    sel = new Set();
+    selTrack = made.id;
+    return commit(made.doc);
+  }
   // Onto the selected track when it is of the clips' kind, else the first track that is.
   const target = findTrack(doc, selTrack)?.kind === held.kind ? findTrack(doc, selTrack) : doc.tracks.find((t) => t.kind === held.kind && !t.lock);
   if (!target) return say(`There is no ${TrackKindNames[held.kind].toLowerCase()} track to paste onto`, true);
@@ -1669,12 +1716,15 @@ document.addEventListener("keydown", (ev) => {
     sel = new Set(doc.tracks.flatMap((t) => t.clips.map((c) => c.id)));
     return render();
   }
-  if (mod && key === "c") return done(), void copySelected();
+  // Copy takes the selected clips, or the selected track when no clip is.
+  if (mod && key === "c") return done(), void (sel.size ? copySelected() : copyTrack());
   if (mod && key === "x") return done(), void (copySelected() && removeSelected());
   if (mod && key === "v") return done(), paste();
   if (mod && key === "d") {
+    // Duplicate leaves what Copy holds alone.
     done();
-    if (copySelected()) paste();
+    const own = selectedClips();
+    if (own) pasteHeld(own);
     return;
   }
   if (key === "+" || key === "=") return zoom(1 / 1.4);

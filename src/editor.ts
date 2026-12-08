@@ -7,9 +7,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { soundFiles, SoundFolder } from "./sound";
-import { soundPath } from "./soundFiles";
+import { keepSound, soundPath } from "./soundFiles";
 import type { PreviewFile } from "./core/preview";
-import type { SceneDoc } from "./doc";
+import { isHeld, type Clip, type Held, type SceneDoc } from "./doc";
 import { isSeqFile, readScene, writeScene } from "./seq";
 import type { BodyWant, ClipWant } from "./pose";
 
@@ -51,7 +51,11 @@ type FromPage =
   | { type: "sound"; do: "pick"; clip: string }
   | { type: "sound"; do: "hear"; event: string }
   /** The page's answer to `measure`: how long a sound file is, or why it could not be read. */
-  | { type: "measured"; key: string; seconds?: number; error?: string };
+  | { type: "measured"; key: string; seconds?: number; error?: string }
+  /** Copy: what the page holds now goes to every scene's tab, so it can be pasted in another scene. */
+  | { type: "copy"; held: unknown }
+  /** Paste of what another scene copied, with sound files: the host copies the files over first and answers `paste`. */
+  | { type: "paste" };
 
 /** A scene open in the editor, with where its page's cursor is. */
 /** What the editor asks of the Desk's sequences (D4b). */
@@ -145,6 +149,36 @@ export async function applyEdit(document: vscode.TextDocument, change: (doc: Sce
 
 export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
   private readonly scenes = new Map<vscode.WebviewPanel, OpenScene>();
+  /** What Copy holds, for every scene's tab, and the scene it was copied in. */
+  private held: { held: Held; source: vscode.Uri } | undefined;
+
+  /** Tells a tab what Copy holds. `foreign` with `files`: sound files of another scene, to be copied over at Paste. */
+  private tellHeld(panel: vscode.WebviewPanel, document: vscode.TextDocument): void {
+    if (!this.held) return;
+    const foreign = this.held.source.toString() !== document.uri.toString();
+    const clips = "track" in this.held.held ? this.held.held.track.clips : this.held.held.clips;
+    const files = foreign && clips.some((c) => typeof (c.sound as { file?: unknown } | undefined)?.file === "string");
+    void panel.webview.postMessage({ type: "clipboard", held: this.held.held, files });
+  }
+
+  /** What Copy holds, with its sound files copied into a scene's own audio folder and named as they are there. */
+  private heldFor(document: vscode.TextDocument): Held | undefined {
+    if (!this.held) return undefined;
+    const { held, source } = this.held;
+    if (source.scheme !== "file" || document.uri.scheme !== "file" || source.toString() === document.uri.toString()) return held;
+    const over = (c: Clip): Clip => {
+      const s = c.sound as { file?: unknown } | undefined;
+      if (typeof s?.file !== "string") return c;
+      try {
+        const full = soundPath(source.fsPath, s.file);
+        return full ? { ...c, sound: { ...s, file: keepSound(full, document.uri.fsPath) } } : c;
+      } catch {
+        // The clip is pasted all the same; it says its file is missing.
+        return c;
+      }
+    };
+    return "track" in held ? { track: { ...held.track, clips: held.track.clips.map(over) } } : { ...held, clips: held.clips.map(over) };
+  }
   private last: vscode.WebviewPanel | undefined;
   private readonly moved = new vscode.EventEmitter<void>();
   /** The scene in front, its selected track or its playhead changed. */
@@ -290,11 +324,19 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
         case "ready":
           this.senders.set(panel, sendDoc);
           sendDoc();
+          this.tellHeld(panel, document);
           // Blocks that link a sequence take what the Desk has now, and people of the set stand where it has them now.
           await this.sequences.sync(document);
           await this.sets.sync(document);
           watchPins();
           return this.pins.sync(document);
+        case "copy":
+          if (!isHeld(m.held)) return;
+          this.held = { held: m.held, source: document.uri };
+          for (const [p, s] of this.scenes) if (p !== panel) this.tellHeld(p, s.document);
+          return;
+        case "paste":
+          return post({ type: "paste", held: this.heldFor(document) });
         case "saveSeq":
           return this.sequences.saveAs(document, m.clips);
         case "openSeq":

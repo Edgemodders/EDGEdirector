@@ -14,10 +14,11 @@ Last updated 2026-12-02.
 
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
-| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 118 tests |
+| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 119 tests |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
-| [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-07 | Test A passed (2026-12-07, on 0.0.38). Test B passed (2026-12-07, on 0.0.38; S7 once its wording was cleared up). Test C passed (2026-12-07, on 0.0.38; S9's last part once its step was reworded). Test E partly run: E1, E2, E3 and E5 pass (2026-11-20). The rest not run |
+| [Copy and paste across scenes](#copy-and-paste-across-scenes) | Hand, in VS Code | 0.0.46 | | Not run yet |
+| [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-08 | Test A passed (2026-12-07, on 0.0.38). Test B passed (2026-12-07, on 0.0.38; S7 once its wording was cleared up). Test C passed (2026-12-07, on 0.0.38; S9's last part once its step was reworded). Test D passed (2026-12-08, in the F5 window on 0.0.44 and 0.0.45). Test E partly run: E1, E2, E3 and E5 pass (2026-11-20). The rest not run |
 | [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | 2026-12-08 | Passed by script: 6 of 6 (on 0.0.42). The owner's look at it is S16 in Test A |
 | [The Library and Project views](#the-library-and-project-views) | Hand, in VS Code, with the game's files, an EDGE Library and, for one step, a REDcode project | 0.0.41 | 2026-12-08 | Passed by script: 13 of 13 (on 0.0.42), and 0.0.43's Reveal button on a row of another kind |
 | [The Animations filter](#the-animations-filter) | Hand, in VS Code, with the game's files | 0.0.42 | 2026-12-08 | Passed by script: 11 of 11, and 0.0.43's line for a search over a filter |
@@ -62,7 +63,8 @@ Every hand test (D1, D2, D3) has passed a round run by script in another session
 - **0.0.31's three small changes** ran by script on 2026-11-25: the last weather clip's sentence passes; the warning for an `edgedirector.gamePath` that is no game folder passes with its path misprinted; the weather list coming by itself missed. 0.0.32's fix for the list passed its rerun. The corrected warning's own text was read in the Notifications centre on 2026-11-26, backslashes in place.
 - **D6b Audio** passed its round by script on 2026-11-26 (14 of 14 on 0.0.33; nobody listened, so that sound is heard is the owner's to say). The four small fixes of 0.0.34 with the game app 0.7.1 from its notes passed their rerun the same day. The owner's Test I (9 steps, in the editor and the game) has not run.
 - **The rename** (0.0.37 with the game app 0.7.3, 2026-12-02): its check, [The rename](#the-rename), ran by script the same day: ten of its 11 steps as expected, and a fault found and fixed in 0.0.38 (the game app was not told of unsaved scenes). Step 12, which checks the fix, and step 10 as reworded passed their rerun on 2026-12-03. Nothing of it is open.
-- **The owner's Tests A to D** (the spot tests S1 to S12): the owner began them on 2026-12-07, on 0.0.38. Test A passed. Test B passed: S3 to S6 work, and S7 once its words were cleared up (the Library group was hidden by the filter S5 leaves on). Test C passed: S8 to S10, S9's yellow bar once its step was reworded. D not run yet.
+- **The owner's Tests A to D** (the spot tests S1 to S12): the owner began them on 2026-12-07, on 0.0.38. Test A passed. Test B passed: S3 to S6 work, and S7 once its words were cleared up (the Library group was hidden by the filter S5 leaves on). Test C passed: S8 to S10, S9's yellow bar once its step was reworded. Test D passed on 2026-12-08 (S11, S12, S15, in the F5 window on 0.0.44 and 0.0.45; S11 and S15 once their steps were reworded).
+- **Copy and paste across scenes** (0.0.46, asked for by the owner in Test D): not run in VS Code; its round by script is to ask of EDGEweb.
 - **The Animations filter** (0.0.42): its round passed; whether the filter and the search both stay is the owner's to say after trying it.
 - **The clip tooltip** (0.0.39): its round passed; spot S16 in Test A is the owner's look at it.
 - **Play in Game through REDnode** (0.0.40 with the game app 0.8.0): in the game it is Test E's E12 and E14 with the new builds, which are not on the owner's PC yet (it has 0.0.38 and 0.7.3, which use the folder and still work together).
@@ -77,7 +79,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [A](#test-a-the-editor) | The editor: the timeline, play, save, the Desk | VS Code | 10 minutes | Passed 2026-12-07 (S1, S2, on 0.0.38). S16, new in 0.0.39, not run |
 | [B](#test-b-cast-and-animations) | Actors and animations | VS Code, the game's files | 15 minutes, after the first read of the game | Passed 2026-12-07 (on 0.0.38) |
 | [C](#test-c-preview-transitions-and-sequences) | The 3D preview, transitions, sequences | As B | 10 minutes | Passed 2026-12-07 (on 0.0.38) |
-| [D](#test-d-sets-and-what-the-game-will-not-match) | Sets, what the game will not match, and pins in the editor (its last spot, S15, is best done after Test G) | As B, and an EDGEbuilder scene in the Library | 10 minutes | Not run yet |
+| [D](#test-d-sets-and-what-the-game-will-not-match) | Sets, what the game will not match, and pins in the editor (its last spot, S15, is best done after Test G) | As B, and an EDGEbuilder scene in the Library | 10 minutes | Passed 2026-12-08 (in the F5 window, 0.0.44 and 0.0.45) |
 | [E](#test-e-edgedirector-in-the-game-play) | EDGEdirector in the game: open and play a scene | The game running, REDnode, EDGEdirector | 30 minutes | Partly run 2026-11-20: E1, E2, E3, E5 pass |
 | [F](#test-f-edgedirector-in-the-game-adjust) | EDGEdirector in the game: adjust a scene | As E | 15 minutes | Not run yet |
 | [G](#test-g-edgedirector-in-the-game-pins) | EDGEdirector in the game: pins | As E | 10 minutes | Not run yet |
@@ -137,7 +139,7 @@ Tests A to D are the spot tests S1 to S12 and S15, one short test for each major
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | 2026-12-08 | The owner, on 0.0.38, begun. S11: typing 1 in In (s) gave the tooltip "Please enter a valid value" (the browser's: the box's step was one frame, 1/30 s, and 1 is not a whole count of it as the browser reckons; the value is taken all the same); whether In the game appeared is not said yet. S15: the owner did not see where The scene's place is set to a pin (the box comes only after pins are chosen, and never in a scene on a set; the step did not say either). Both steps reworded; 0.0.45 takes the tooltip away and says, in a scene on a set, why there is no place box. S11, S12 and S15 open |
+| 1 | 2026-12-08 | The owner, in the F5 window (the repo's build: 0.0.44, then 0.0.45 after a reload; not the installed 0.0.38). S11: typing 1 in In (s) gave the tooltip "Please enter a valid value" (the browser's: the box's step was one frame, 1/30 s, and 1 is not a whole count of it as the browser reckons; the value is taken all the same); 0.0.45 takes it away. S15: the owner did not see The scene's place (the scene with pins, "Person Scene", was on a set, which has no place box; 0.0.45 says so there), then did not see At pin (it is in a track's inspector under Turn, and a person placed by a set has none); done in the scene "Spot", with no set. The owner had not expected the **+** on an EDGEbuilder scene to fix where the scene plays. Both steps reworded. **The owner: "Test D all pass now."** From it the owner asked for copy and paste across scenes' tabs: [Copy and paste across scenes](#copy-and-paste-across-scenes), 0.0.46 |
 
 ### Test E: EDGEdirector in the game: play
 
@@ -428,6 +430,28 @@ EDGEdirector 0.0.40 with the game app 0.8.0, built 2026-12-07 ([the plan](play-t
 **Found in round 2, a fault older than this test:** with `edgedirector.gamePath` at a scratch game folder that has no archives, REDbridge processes piled up under the editor: 25 after about ten minutes of these steps (2 with the real game's folder), 68 at the end of round 1. The cause, by reading: a bridge EDGEdirector started that then could not load the game was never stopped, and every body and clip the preview asked for started another. **0.0.44** stops such a bridge, lets every caller wait for one start, and does not start another for the same folder for 30 s (**Read the Game** tries at once).
 
 **The count on 0.0.44 (2026-12-08, by script, EDGEweb, at `911a109`): the pile-up is gone.** The same scratch folder, about ten minutes, two scenes open, 56 Play in Game and Stop in Game, 56 Frame clicks and scrubbing; REDbridge.exe counted every 20 s, 29 times: 1 at 26 of them and 2 at 3. The constant one is REDcode's own bridge, so EDGEdirector's own was 0 or, for a moment, 1. The log had one line about every 34 s: "REDbridge could not read … It is stopped" (with two full stops before "It is stopped", since taken out; the log line only, no new version). With the real game's folder: 2 at each of six counts, as before. One slip of the script, for the record: with the real game's folder set it pressed **Play in Game** once; EDGEdirector answered that the app in the game's folder is older than it needs (0.8.0), and Cancel was pressed. Nothing was written to the game's folder; only the installed app's version was read.
+
+## Copy and paste across scenes
+
+EDGEdirector 0.0.46, built 2026-12-08 at the owner's ask during Test D: what is copied in one scene's tab can be pasted in another's, and a whole track can be copied. Until then Copy was kept in each tab by itself. The extension now holds what was copied and tells every open scene's tab (`held`, `tellHeld`, `heldFor` in `src/editor.ts`; page messages `copy`, `clipboard`, `paste`); `pasteTrack` and `isHeld` in `src/doc.ts` (1 unit test). Sound files of a copied clip are copied into the other scene's `audio` folder at Paste. Not run in VS Code or in a browser.
+
+**Before you start:** as for D2 Clips, part 2. Two scenes on the Desk, both open in tabs: scene 1 with an actor track for Judy holding two animation clips, with a mark typed in (Right 1), and an audio track with a sound file clip; scene 2 with one empty actor track for Judy. No game running.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | In scene 1 select one of Judy's clips and press Ctrl+C. Go to scene 2's tab, select Judy's track, put the playhead at 2 s and press Ctrl+V | The line says the clip is copied and can be pasted in another scene's tab. In scene 2 the clip lands on Judy's track at 2 s, selected, with its In, Out, Speed and Loops as they were. Scene 1 is unchanged. Ctrl+Z in scene 2 takes it back |
+| 2 | In scene 1 select both clips (Ctrl+click), Ctrl+C; in scene 2 Ctrl+V at 0 | Both land, keeping their distance from each other |
+| 3 | In scene 1 click the name of Judy's track, so that no clip is selected, and press Ctrl+C (or click **Copy Track** in the inspector). In scene 2 press Ctrl+V | The line says the track is copied with 2 clips. Scene 2 gets a new track at the bottom, named "Judy Álvarez 2" (the name was taken), with Judy as its actor, Right 1, and both clips. It is selected |
+| 4 | In scene 1, Ctrl+V straight after step 3 | The track is pasted in its own scene too, as another new track |
+| 5 | In scene 1 select the sound file clip, Ctrl+C. In scene 2 add an audio track, select it, Ctrl+V | The clip lands with its waveform drawn. Scene 2's folder on the Desk has an `audio` folder with the file in it |
+| 6 | Give a track in scene 1 the actor V and copy the track. Paste it in scene 2 twice | The first paste adds V's track. The second is refused: V is already in this scene |
+| 7 | In scene 1 select a clip and press Ctrl+D. Then in scene 2 press Ctrl+V | Ctrl+D makes a copy after the clip in scene 1. Scene 2's paste is still what was last copied with Ctrl+C (V's track of step 6), not the duplicated clip |
+| 8 | Open a sequence's tab and press Ctrl+V with a track copied; then copy an animation clip in a scene and paste it in the sequence | The track is refused: a sequence has one track. The clip lands on the sequence's lane |
+| 9 | Close scene 2's tab and open it again; press Ctrl+V | What was last copied is still pasted: a tab opened later is told too |
+
+| Round | Date | Result |
+|---|---|---|
+| 1 | | Not run yet |
 
 ## The clip tooltip
 

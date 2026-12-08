@@ -14,7 +14,9 @@ import {
   moveTrack,
   newDoc,
   parseDoc,
+  isHeld,
   pasteClips,
+  pasteTrack,
   removeClips,
   removeTrack,
   renameClip,
@@ -197,6 +199,31 @@ test("paste: copies with new ids, keeping their spacing where there is room", ()
   // Pasted where clips are: each copy goes to the first free time.
   assert.deepEqual(starts(pasteClips(doc, "t1", [copied[0]], 0).doc, "t1").map((c) => c[1]), [0, 3, 5]);
   assert.throws(() => pasteClips(doc, "t2", copied, 0), /do not hold anim clips/);
+});
+
+test("paste a track: a copy from another scene, with new ids, its actor and its clips", () => {
+  const from = scene();
+  const judy = { ...from.tracks[0], name: "Judy", from: "judy", actor: { record: "Character.Judy", name: "Judy", at: { x: 1, y: 2, yaw: 90, pin: "Door" } } };
+  const to = addClip(addTrack(newDoc("Other"), "actor", "Judy"), "t1", { start: 0, length: 1 }).doc;
+  const p = pasteTrack(to, judy);
+  assert.equal(p.id, "t2");
+  const made = p.doc.tracks[1];
+  // The name is taken, the clip id c1 too; the person is no longer the set's, and the pin is not this scene's.
+  assert.equal(made.name, "Judy 2");
+  assert.deepEqual(made.clips.map((c) => [c.id, c.start, c.name]), [["c2", 0, "walk"], ["c3", 3, "sit"]]);
+  assert.equal(made.from, undefined);
+  assert.deepEqual(made.actor, { record: "Character.Judy", name: "Judy", at: { x: 1, y: 2, yaw: 90 } });
+  assert.deepEqual(parseDoc(formatDoc(p.doc)), p.doc);
+  // A scene with a place and a pin of that name keeps the mark at the pin.
+  const pinned = { ...to, anchor: { mode: "world" as const, at: [0, 0, 0], yaw: 0 }, pins: { path: "p", name: "P", pins: [{ title: "Door", at: [1, 2, 0] }] } };
+  assert.equal((pasteTrack(pinned, judy).doc.tracks[1].actor!.at as { pin?: string }).pin, "Door");
+  // One V, one weather track.
+  const v = { ...from.tracks[0], actor: { player: "wa" as const } };
+  assert.throws(() => pasteTrack(pasteTrack(to, v).doc, v), /V is already in this scene/);
+  const weather = addTrack(newDoc("W"), "weather");
+  assert.throws(() => pasteTrack(weather, weather.tracks[0]), /one weather track/);
+  assert.ok(isHeld({ track: judy }) && isHeld({ kind: "actor", clips: judy.clips }));
+  assert.ok(!isHeld({ kind: "actor", clips: [] }) && !isHeld({ track: { kind: "nope", name: "x", clips: [] } }) && !isHeld(undefined));
 });
 
 test("a locked track refuses changes to its clips", () => {

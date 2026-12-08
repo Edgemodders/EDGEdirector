@@ -25,6 +25,8 @@ Needs: REDnode 0.70.0 or later with REDbridge and Codeware, and the game app's z
 
 **New**
 
+- Copy and paste between scenes: clips copied in one scene's tab (Ctrl+C) can be pasted in another's (Ctrl+V). A whole track can be copied too, with its actor, its place and its clips: select the track with no clip selected and press Ctrl+C, or click **Copy Track**; Ctrl+V adds it as a new track. A copied sound clip takes its file along into the other scene.
+
 - **Filter Animations**, the funnel in the Animations view's title, as REDcode's Game Assets view has one: type part of a path or a name, with `*` and `?` as wildcards (`walk*`, `*_loop`, `ep1\*.anims`), and the tree keeps only the folders, files and animations that match, while you type. The search beside it still takes keywords and gives a flat list.
 
 - The **Library** view lists what your EDGE Library has for EDGEdirector: made animations, with **Add to Track**, and EDGEbuilder scenes, with **New Scene on This Set**. A button in its title shows everything else the Library holds. A new **Project** view lists the same for the open REDcode project. The **Sets** view now lists only the sets in use, each with the scenes that play on it, and the **Animations** view lists the game's animations; a search there still finds made animations too.
