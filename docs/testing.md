@@ -104,6 +104,37 @@ Tests A to D are the spot tests S1 to S12 and S15, one short test for each major
 |---|---|---|
 | 1 | 2026-12-07 | The owner, on 0.0.38: "Everything passed" (S1 and S2). S16 did not exist yet: the owner asked for the tooltip in this sitting, and it is built in 0.0.39, not run |
 
+#### Test A, part 2: what was built since (the editor only)
+
+Given to the owner in chat on 2026-12-08, when the game's update to 2.51 stopped the in-game tests; the step names are the ones used there. In the F5 window, after Reload Window (0.0.49). No game running. The editor halves of Test H (H1 to H3) and Test I (I1 to I5) can be run the same way, from their own tables below.
+
+| Step | Feature | Do | Expect |
+|---|---|---|---|
+| V1 | The viewpoint | In a scene in front of V (no set, no place at a pin) with an actor, click an empty part of the timeline | The inspector has **Viewpoint** under Set: Right 0, Forward -3, Turn 0. The preview has a pink mark 3 m behind the actors, pointing at them |
+| V2 | | Type Forward 2, then Turn 180 | The mark moves in front of the actors and points back at them. Ctrl+Z takes each back |
+| V3 | | Click **Look from Viewpoint** | The preview looks from the mark at eye height. Orbit away and the pink mark shows again |
+| V4 | | Click **Frame**, orbit to a view you like, click **Viewpoint from View** | The three numbers change to where the view is and the way it looks |
+| V5 | | Add an actor track and choose an actor | The new actor's Turn is the viewpoint's Turn plus 180, so they face V. Older actors keep their Turn |
+| V6 | | Open a scene that is on a set, then a sequence's tab | Neither has a Viewpoint section or a pink mark |
+| C1 | Copy and paste across scenes | Two scenes open in tabs: scene 1 with Judy's track holding clips, scene 2 with an empty Judy track. In scene 1 select a clip, Ctrl+C. In scene 2 select Judy's track, put the playhead at 2 s, Ctrl+V | The clip lands at 2 s with its In, Out, Speed and Loops. Scene 1 is unchanged |
+| C2 | | In scene 1 Ctrl+click two clips, Ctrl+C. In scene 2 Ctrl+V at 0 | Both land, keeping their distance from each other |
+| C3 | | In scene 1 click the track's name so that no clip is selected, Ctrl+C (or **Copy Track** in the inspector). In scene 2 Ctrl+V | A new track at the bottom with Judy, her place and her clips. Its name gets a number if the name was taken |
+| C4 | | Copy a sound file clip; add an audio track in scene 2, select it, Ctrl+V | The clip lands with its waveform drawn |
+| C5 | | Select a clip in scene 1 and press Ctrl+D; then Ctrl+V in scene 2 | Ctrl+D duplicates in scene 1. Scene 2 still pastes what Ctrl+C last copied |
+| T1 | The clip tooltip (S16, with 0.0.47's changes) | Rest the pointer on a clip for half a second | A small box: what the clip is, when it plays, where it is from |
+| T2 | | Give a clip Loops 2 and Speed 1.5, rest on it | **Speed** and **Loops** each on their own line |
+| T3 | | Rest on a clip near the window's right edge | The text stays inside the box's frame |
+| T4 | | Rest on a very narrow clip, then on a transition | The narrow clip's box also has its name. The box goes when the pointer leaves or presses |
+| N1 | Number boxes (0.0.45, from S11) | Select a clip and type 1 into **In (s)** | It is taken, with no "Please enter a valid value" tooltip |
+| N2 | | With the box focused, press the up and down arrow keys | The value steps by a frame |
+| P1 | The + on an EDGEbuilder scene (0.0.49) | Rest the pointer on an EDGEbuilder scene's row in the Library or Project view | The tooltip says the + makes a scene that plays where this EDGEbuilder scene is in the world, and that Remove Set frees it |
+| P2 | | Click the **+** and read the name box | It says this fixes where the scene plays, not in front of V or at a pin |
+| P3 | | Make the scene, click an empty part of the timeline, read **Set** in the inspector | The note says the scene has no place of its own and no viewpoint, and that Remove Set frees it |
+
+| Round | Date | Result |
+|---|---|---|
+| 1 | 2026-12-08 | The owner, in the F5 window on 0.0.48: "V1-V6 all pass." C1 to C5, T1 to T4, N1, N2, P1 to P3 not run |
+
 ### Test B: Cast and animations
 
 | Spot | Feature | Do | Expect | From |
