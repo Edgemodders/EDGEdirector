@@ -433,4 +433,5 @@ export const PageBody = `<header>
   </div>
   <aside id="inspector" aria-label="Inspector"></aside>
 </main>
-<div class="menu" id="kindMenu" hidden></div>`;
+<div class="menu" id="kindMenu" hidden></div>
+<div id="tip" role="tooltip" hidden></div>`;

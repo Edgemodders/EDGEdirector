@@ -14,10 +14,11 @@ Last updated 2026-12-02.
 
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
-| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-11-26 | Pass, 97 tests |
+| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 105 tests |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
-| [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-11-20 | Test E partly run: E1, E2, E3 and E5 pass, in the game for the first time. The rest not run |
+| [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-07 | Test A passed (2026-12-07, on 0.0.38). Test B partly run: S3 to S6 pass, S7 open. Test E partly run: E1, E2, E3 and E5 pass (2026-11-20). The rest not run |
+| [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | | Not run in VS Code. Seen in a plain browser with the page harness on 2026-12-07 |
 | [D6a Weather](#d6a-weather) | Hand, in VS Code with the game's files, and a stand-in for the game | D6a | 2026-11-21 | By script: round 1, 8 of 11 (0.0.29); the fixes of 0.0.30 passed their rerun. 0.0.31's small changes and 0.0.32's fixes passed by script; the game path warning's own text was read on 2026-11-26 |
 | [DR3 Pins](#dr3-pins) | Hand, in a browser, with a stand-in for the game; no game | DR3, part 1 | 2026-11-21 | By script: round 1, 10 of 10 (0.0.29, the game app 0.6.0) |
 | [DR3 Pins in the editor](#dr3-pins-in-the-editor) | Hand, in VS Code; no game | DR3, part 2 | 2026-11-21 | By script: round 1, 10 of 10 (0.0.29); round 2, 10 of 10 with 0.0.30's change |
@@ -58,7 +59,8 @@ Every hand test (D1, D2, D3) has passed a round run by script in another session
 - **0.0.31's three small changes** ran by script on 2026-11-25: the last weather clip's sentence passes; the warning for an `edgedirector.gamePath` that is no game folder passes with its path misprinted; the weather list coming by itself missed. 0.0.32's fix for the list passed its rerun. The corrected warning's own text was read in the Notifications centre on 2026-11-26, backslashes in place.
 - **D6b Audio** passed its round by script on 2026-11-26 (14 of 14 on 0.0.33; nobody listened, so that sound is heard is the owner's to say). The four small fixes of 0.0.34 with the game app 0.7.1 from its notes passed their rerun the same day. The owner's Test I (9 steps, in the editor and the game) has not run.
 - **The rename** (0.0.37 with the game app 0.7.3, 2026-12-02): its check, [The rename](#the-rename), ran by script the same day: ten of its 11 steps as expected, and a fault found and fixed in 0.0.38 (the game app was not told of unsaved scenes). Step 12, which checks the fix, and step 10 as reworded passed their rerun on 2026-12-03. Nothing of it is open.
-- **The owner's Tests A to D** (the spot tests S1 to S12): none run yet.
+- **The owner's Tests A to D** (the spot tests S1 to S12): the owner began them on 2026-12-07, on 0.0.38. Test A passed. Test B: S3 to S6 pass; S7 is open (its words did not say where the Library group is; reworded). C and D not run yet.
+- **The clip tooltip** (0.0.39, asked for by the owner during Test B): its six steps have not run in VS Code; spot S16 in Test A is the owner's look at it.
 - The fix of 0.0.8 (a change the inspector refuses puts its box back) passed in D3's round.
 
 ## The owner's tests
@@ -67,8 +69,8 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 
 | Test | What | Needs | About | Result |
 |---|---|---|---|---|
-| [A](#test-a-the-editor) | The editor: the timeline, play, save, the Desk | VS Code | 10 minutes | Not run yet |
-| [B](#test-b-cast-and-animations) | Actors and animations | VS Code, the game's files | 15 minutes, after the first read of the game | Not run yet |
+| [A](#test-a-the-editor) | The editor: the timeline, play, save, the Desk | VS Code | 10 minutes | Passed 2026-12-07 (S1, S2, on 0.0.38). S16, new in 0.0.39, not run |
+| [B](#test-b-cast-and-animations) | Actors and animations | VS Code, the game's files | 15 minutes, after the first read of the game | Partly run 2026-12-07: S3 to S6 pass; S7 open |
 | [C](#test-c-preview-transitions-and-sequences) | The 3D preview, transitions, sequences | As B | 10 minutes | Not run yet |
 | [D](#test-d-sets-and-what-the-game-will-not-match) | Sets, what the game will not match, and pins in the editor (its last spot, S15, is best done after Test G) | As B, and an EDGEbuilder scene in the Library | 10 minutes | Not run yet |
 | [E](#test-e-edgedirector-in-the-game-play) | EDGEdirector in the game: open and play a scene | The game running, REDnode, EDGEdirector | 30 minutes | Partly run 2026-11-20: E1, E2, E3, E5 pass |
@@ -88,10 +90,11 @@ Tests A to D are the spot tests S1 to S12 and S15, one short test for each major
 |---|---|---|---|---|
 | S1 | The timeline | In the Desk, **New Scene** `Spot`. **Add Track**: Actor, then Audio. Add two clips to the Actor lane. Drag one, drag an edge, put the playhead in one and press **S**. Press Ctrl+Z three times | Clips move, snap and never overlap; the edge trims by frames; S cuts in two; each Ctrl+Z takes one change back | D1, 1 to 7, 14 |
 | S2 | Play, save, the Desk | Press Space, then Space again. Ctrl+S, close the tab, click `Spot` in the Desk | The playhead runs in real time and stops. The scene opens as it was left | D1, 11, 15 |
+| S16 | A clip's tooltip (new in 0.0.39) | Rest the pointer on a clip for half a second. Then on a clip too narrow to show its name, and on a transition | A small box by the pointer: what the clip is, when it plays, and where it is from. A narrow clip's box also has its name. It goes when the pointer leaves or presses | [The clip tooltip](#the-clip-tooltip), 1, 2, 5 |
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-07 | The owner, on 0.0.38: "Everything passed" (S1 and S2). S16 did not exist yet: the owner asked for the tooltip in this sitting, and it is built in 0.0.39, not run |
 
 ### Test B: Cast and animations
 
@@ -101,11 +104,11 @@ Tests A to D are the spot tests S1 to S12 and S15, one short test for each major
 | S4 | The actor picker | Click the Actor lane's head, **Choose Actor...**, type `judy`, pick Judy Álvarez and an appearance. On a second Actor track choose **V (the player), feminine body** | The track takes the actor's name and the inspector shows Record, Appearance and Rig (`woman_base`). V needs no appearance; V is not offered on the other track | Part 1, 6, 7, 10, 11 |
 | S5 | Animations on a track | Select Judy's track, turn on **Only What Fits the Selected Actor**, click the **+** on an animation. On the clip set Speed to 2, then Loops to 3. Add a second clip right after it, then set the first one's Loops to 9 | The clip lands at the playhead, as long as the animation, and is selected. It gets half as long, then three times that, with marks where it starts again. Loops 9 is refused with a message and the box goes back to 3 | Part 2, 4, 5, 9; the fix of 0.0.8 |
 | S6 | The rig rule | **Change Actor...** on Judy's track to a man. Then save, close and reopen the scene | Every clip is hatched red and the inspector says Unfit and why; nothing is removed. Reopened, it is the same | Part 2, 13, 16 |
-| S7 | A made animation | Run `node tools/made-anim-sample.mjs`, click **Refresh** in the Animations view, click the **+** on `Sample wave`. Then run it with `--remove` | A **Library** group with `Sample wave`, 2.40 s; the clip `sample_wave` lands on the track as a made animation. After the remove and a Refresh the group is gone and the clip stays | Part 3, 1 to 3, 6 |
+| S7 | A made animation | Run `node tools/made-anim-sample.mjs`, click **Refresh** in the Animations view, click the **+** on `Sample wave`. Then run it with `--remove` | In the **Animations** view, above **Game**, a row named **Library** with `Sample wave`, 2.40 s, under it (this is not the separate **Library** view, which is empty until scenes can be kept in the Library, a later phase; and with a search or a filter on, the view is a flat list with no such row). The clip `sample_wave` lands on the track as a made animation. After the remove and a Refresh the row is gone and the clip stays | Part 3, 1 to 3, 6 |
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-07 | The owner, on 0.0.38: S3 to S6 all work. S7 open: `Sample wave` showed in the Animations view; the owner looked for it in the **Library** view, which is not built, and did not see where "a Library group" is. S7's words were at fault (they did not say the group is a row in the Animations view); reworded the same day. Whether the row was there, the **+** and the remove are still to say |
 
 ### Test C: Preview, transitions and sequences
 
@@ -327,6 +330,25 @@ What round 1 found, and what was done:
 | Step 10 as written met the message about REDnode first | The step's words changed: the scratch folder gets an empty `red4ext\plugins\REDnode` |
 | Step 4 named the Desk item's folder `Renamed`; step 1 named the Extensions view; step 9 did not say the question about the game's match may come first | The steps' words changed |
 | Step 5: the log and the view say "through REDcode's REDbridge" though `edgedirector.bridgePath` was set, to the same program | Not a finding: in both rounds REDcode's bridge setting and `edgedirector.bridgePath` named the same copy. A separate folder was not tried |
+
+## The clip tooltip
+
+EDGEdirector 0.0.39, built 2026-12-07 at the owner's ask during Test B: a quick look at a clip's properties when the pointer rests on it, short, without repeating what the clip already shows. `src/tip.ts` says what is in it (8 unit tests, `test/tip.test.ts`); the page shows it (`#tip` in `webview/editor.ts`; for a round by script, `document.getElementById("tip")` has `hidden` and `data-clip`). Seen in a plain browser with the page harness on 2026-12-07 (a headless Chrome with real pointer moves: an animation, a transition, a clip with a note on the game; nothing before the wait; gone at a press). Not run in VS Code.
+
+**Before you start:** as for D2 Clips, part 2: a scene with an actor who has two animations end to end and a transition over the join. No game running.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Rest the pointer on an animation clip wide enough to show its name | After about half a second a box by the pointer: **Animation**, **When** (start to end and the length), **From** (the animation file's name). The clip's name is not repeated. Nothing shows while the pointer keeps moving |
+| 2 | Zoom out until the clip is too narrow for its name, and rest on it | The box now starts with **Animation** and the animation's name |
+| 3 | Set the clip's In to 0.5, Speed to 2 and Loops to 2, and rest on it | **Plays** (the part of the animation) and **How** (speed 2, 2 loops) are added, and a line that says how many notes on the game the inspector has |
+| 4 | Change the actor to one of another rig and rest on the clip | A line starting **Unfit:** with the two rigs |
+| 5 | Rest on the transition | **Transition: Blend, smooth**, When, and **Joins** with the two clips' names |
+| 6 | With a tooltip up: move to the next clip; move off the clips; come back, wait, and press the mouse button | It changes to the next clip's at once; it goes; it goes at the press, and the clip is selected and drags as before |
+
+| Round | Date | Result |
+|---|---|---|
+| 1 | | Not run yet |
 
 ## D1 Timeline
 

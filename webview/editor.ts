@@ -49,6 +49,7 @@ import { frameOf as placeFrame, markAtPin, markFrom, markPin, pinsOf, placeAtPin
 import { joinOf, transitionNote } from "../src/pose";
 import { DefaultBlend, setWeather, weatherLabel, weatherOf } from "../src/weather";
 import { Categories, CategoryNames, MaxVolume, setSound, soundLabel, soundOf } from "../src/sound";
+import { clipTip } from "../src/tip";
 import { mountPreview } from "./preview";
 import { mountSound } from "./sound";
 
@@ -1175,14 +1176,97 @@ function at(ev: MouseEvent) {
   return { px: ev.clientX - r.left, py: ev.clientY - r.top };
 }
 
+// ---- a clip's tooltip ----------------------------------------------------------------------------
+// A quick look at the clip the pointer rests on (src/tip.ts says what). It comes after a short wait,
+// stays where it came while the pointer is on that clip, and goes with a press, a scroll or a key.
+
+const tip = $("tip");
+const TipWait = 450;
+let tipTimer = 0;
+let tipClip = "";
+
+function hideTip() {
+  clearTimeout(tipTimer);
+  tipTimer = 0;
+  tipClip = "";
+  tip.hidden = true;
+  delete tip.dataset.clip;
+}
+
+/** True when the clip's name is drawn whole on the clip, so the tooltip need not repeat it. */
+function labelShown(c: Clip, lane: number): boolean {
+  if (c.kind === "transition") return false;
+  const b = box(c, lane);
+  if (b.w <= 24) return false;
+  const g = canvas.getContext("2d");
+  if (!g) return false;
+  g.font = `11px ${colours().font}`;
+  const from = Math.max(b.x, 0) + 6;
+  return from + g.measureText(clipLabel(c)).width <= Math.min(b.x + b.w - 2, width());
+}
+
+function showTip(h: Hit, ev: MouseEvent) {
+  if (!doc || !h.clip) return;
+  const c = h.clip;
+  const s = soundOf(c);
+  const said = clipTip(doc, h.track, c, { labelShown: labelShown(c, h.lane), link: links[c.id], soundMissing: !!s?.file && !(s.file in soundUrls), sequence: seqMode });
+  tip.textContent = "";
+  const head = document.createElement("h3");
+  head.textContent = said.title;
+  tip.append(head);
+  if (said.facts.length) {
+    const list = document.createElement("dl");
+    for (const [label, value] of said.facts) {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      list.append(dt, dd);
+    }
+    tip.append(list);
+  }
+  for (const w of said.warnings) {
+    const p = document.createElement("p");
+    p.textContent = w;
+    tip.append(p);
+  }
+  tip.dataset.clip = c.id;
+  tip.hidden = false;
+  // Below and right of the pointer, kept inside the window.
+  const r = tip.getBoundingClientRect();
+  const left = Math.min(ev.clientX + 14, window.innerWidth - r.width - 6);
+  const below = ev.clientY + 18;
+  tip.style.left = `${Math.max(6, left)}px`;
+  tip.style.top = `${below + r.height > window.innerHeight - 6 ? Math.max(6, ev.clientY - r.height - 10) : below}px`;
+}
+
 canvas.addEventListener("mousemove", (ev) => {
-  if (drag) return;
+  if (drag) return hideTip();
   const { px, py } = at(ev);
   const h = hit(px, py);
   canvas.style.cursor = py < Ruler ? "col-resize" : h?.clip ? (h.track.lock ? "not-allowed" : h.edge ? "ew-resize" : "grab") : "default";
+  const id = h?.clip?.id ?? "";
+  if (!id) return hideTip();
+  if (id === tipClip) {
+    // Still on the clip: a tooltip that is up stays; one that waits starts its wait again, so it comes when the pointer rests.
+    if (!tip.hidden) return;
+  } else {
+    // From one clip straight to the next, the tooltip follows at once.
+    const was = !tip.hidden;
+    hideTip();
+    tipClip = id;
+    if (was) return showTip(h!, ev);
+  }
+  clearTimeout(tipTimer);
+  tipTimer = window.setTimeout(() => showTip(h!, ev), TipWait);
 });
+canvas.addEventListener("mouseleave", hideTip);
+wrap.addEventListener("wheel", hideTip, { passive: true });
+window.addEventListener("keydown", hideTip, true);
+window.addEventListener("blur", hideTip);
 
 canvas.addEventListener("mousedown", (ev) => {
+  hideTip();
   if (!doc || ev.button !== 0) return;
   canvas.focus();
   const { px, py } = at(ev);

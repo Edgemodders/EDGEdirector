@@ -4,7 +4,7 @@ title: Play in Game through REDnode
 
 # <span class="y">Play in Game</span> through REDnode
 
-**Status: a plan for the owner's review, written on 2026-12-06. Not agreed, nothing built.** It has four questions, W1 to W4, at [the end](#questions-for-the-owner).
+**Status: agreed by the owner on 2026-12-07, all four questions as recommended** (W1 to W4, at [the end](#questions-for-the-owner)). Written on 2026-12-06. What is built of it is at [What is built](#what-is-built).
 
 This is "way A" of [D5's plan](d5-play-in-game.html#how-vs-code-reaches-the-player): **Play in Game** in VS Code reaches the game app through REDnode's own call for tools, in place of a folder of files. D5 chose it as the right way and built the folder (way B) because REDnode did not have the call yet. REDnode has it since 0.70.0 (REDnode #48 part 1, passed in the game on 2026-11-23).
 
@@ -72,6 +72,10 @@ Nothing changes in what plays: the cue sheet, the game app's player and its wind
 | A4 | The extension: Play, Stop, the follow and the check on the channel; the messages | A scene plays against the stand-in from VS Code |
 | A5 | The tests rewritten: "D5d Play in game, in VS Code" (its steps on the player's answers), a new step for the Allow and for Deny; Test E's E12 and E14 | A round by script |
 
+## What is built
+
+Nothing yet (2026-12-07).
+
 ## Tests
 
 | Test | Where | Who |
@@ -90,6 +94,8 @@ Nothing changes in what plays: the cue sheet, the game app's player and its wind
 | Assistants calling `play` as a tool | D8 (MCP) |
 
 ## Questions for the owner
+
+Answered on 2026-12-07: all four as recommended.
 
 | | Question | Recommended |
 |---|---|---|

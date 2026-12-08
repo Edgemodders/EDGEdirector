@@ -25,6 +25,8 @@ Needs: REDnode 0.67.2 or later with REDbridge and Codeware, and the game app's z
 
 **New**
 
+- A clip's tooltip: rest the pointer on a clip in the timeline for a quick look at it: what it is, when it plays, where it is from, and anything not as usual (a trim, a speed, loops, a rig that does not fit, a note on the game). It leaves out the name when the clip already shows it.
+
 - Audio: an audio track holds sounds. **Add Sound File** takes a WAV, OGG, MP3 or FLAC and copies it into the scene's own folder, so the scene keeps its sounds; the clip shows the file's waveform, and dragging an edge plays less of the file. A clip has a volume, a fade in and a fade out, and follows the game's sound effects, dialogue or music volume. **Add Game Sound** takes one of the game's own sounds by name, from EDGEwave's list when EDGEwave is installed, with **Hear** to play one recording. The preview plays sound files with the playhead; a game sound is silent there. In the game, through the game app 0.7.0, every sound is heard flat, as if at V. Not yet tested in the game.
 
 - EDGEdirector's app in the game: a window that lists the Desk's scenes and plays one in the game, with Play, Stop, Start Again, a playhead to drag, Loop, and each actor with Go There. It also adjusts a scene where it stands: move an actor's mark to V or by small steps, and keep the scene at a spot in the world; the scene open in VS Code follows. Pins name places in the world: drop one where V stands, and an actor's mark or the scene's place follows it. It works with VS Code open or closed. Its own changelog: https://github.com/Edgemodders/EDGEdirector/blob/main/director/changelog.md. Not yet tested in the game.
