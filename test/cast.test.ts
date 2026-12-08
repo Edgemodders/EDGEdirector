@@ -160,7 +160,8 @@ test("an actor track takes an actor, keeps its clips, and a scene has one V", ()
   doc = setActor(doc, t1, ana);
   // A track still called by its kind takes the actor's name.
   assert.equal(doc.tracks[0].name, "Ana Example");
-  assert.deepEqual(doc.tracks[0].actor, ana);
+  // A track's first actor faces V: a turn of 180, against the viewpoint's own.
+  assert.deepEqual(doc.tracks[0].actor, { ...ana, at: { yaw: 180 } });
   // Swapped: the name follows, since it was the actor's.
   doc = setActor(doc, t1, { record: "Character.Bo", name: "Bo" });
   assert.equal(doc.tracks[0].name, "Bo");
@@ -182,7 +183,7 @@ test("an actor track takes an actor, keeps its clips, and a scene has one V", ()
 
   // Saved and read again, the actors are there; taking one off leaves the track.
   const back = parseDoc(formatDoc(doc));
-  assert.deepEqual(back.tracks[0].actor, ana);
+  assert.deepEqual(back.tracks[0].actor, { ...ana, at: { yaw: 180 } });
   assert.equal(setActor(back, t1, undefined).tracks[0].actor, undefined);
   assert.throws(() => parseDoc(formatDoc(doc).replace('"player": "wa"', '"player": "wa"').replace('"kind": "audio"', '"kind": "audio", "actor": 3')), /actor is not one this version reads/);
 });

@@ -6,7 +6,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { baseBodyFor, entityNotes, PreviewStore, type PreviewBridge } from "../src/core/preview";
-import { addTrack, EditError, formatDoc, markOf, moveTrack, newDoc, parseDoc, setActor, setMark, setTrack, type Clip, type Track } from "../src/doc";
+import { addTrack, EditError, formatDoc, markOf, moveTrack, newDoc, parseDoc, setActor, setMark, setPlace, setTrack, setView, viewOf, type Clip, type Track } from "../src/doc";
 import { bodies, bodyKey, bodyWant, clipKey, clipsNear, clipWant, poseAt } from "../src/pose";
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), "edgedirector-preview-"));
@@ -98,10 +98,27 @@ test("a mark is where an actor stands: by the track's order until it is set, and
   const [, a, b] = doc.tracks.map((t) => t.id);
   doc = setActor(setActor(doc, a, { record: "Character.Ana", name: "Ana" }), b, { record: "Character.Bo", name: "Bo" });
   // The audio track does not count: the first actor is at the origin, the second 0.8 m to its right.
-  assert.deepEqual(markOf(doc, a), { x: 0, y: 0, yaw: 0 });
-  assert.deepEqual(markOf(doc, b), { x: 0.8, y: 0, yaw: 0 });
+  // A new actor faces V: a turn of 180.
+  assert.deepEqual(markOf(doc, a), { x: 0, y: 0, yaw: 180 });
+  assert.deepEqual(markOf(doc, b), { x: 0.8, y: 0, yaw: 180 });
   // Unset marks follow the order.
-  assert.deepEqual(markOf(moveTrack(doc, b, 0), b), { x: 0, y: 0, yaw: 0 });
+  assert.deepEqual(markOf(moveTrack(doc, b, 0), b), { x: 0, y: 0, yaw: 180 });
+  // A track of a scene from before has no turn, and keeps facing Forward.
+  assert.deepEqual(markOf({ ...doc, tracks: doc.tracks.map((t) => (t.id === a ? { ...t, actor: { record: "Character.Ana" } } : t)) }, a), { x: 0, y: 0, yaw: 0 });
+
+  // The viewpoint: 3 m back looking Forward until it is set; kept over a change of the scene's place.
+  assert.deepEqual(viewOf(doc), { x: 0, y: -3, yaw: 0 });
+  let seen = setView(doc, { x: 1.5, yaw: -90 });
+  assert.deepEqual([viewOf(seen), seen.anchor.view], [{ x: 1.5, y: -3, yaw: 270 }, { x: 1.5, y: -3, yaw: 270 }]);
+  // An actor chosen now faces against it.
+  seen = addTrack(seen, "actor");
+  const di = seen.tracks[seen.tracks.length - 1].id;
+  seen = setActor(seen, di, { record: "Character.Di", name: "Di" });
+  assert.equal(markOf(seen, di).yaw, 90);
+  const placed = setPlace(seen, { at: [1, 2, 3], yaw: 0 });
+  assert.throws(() => setView(placed, { x: 0 }), (e: Error) => e instanceof EditError && /in front of V/.test(e.message));
+  assert.deepEqual(viewOf(setPlace(placed, undefined)), { x: 1.5, y: -3, yaw: 270 });
+  assert.throws(() => setView(doc, { y: 5000 }), /within 1000 m/);
 
   doc = setMark(doc, b, { yaw: 180 });
   assert.deepEqual(doc.tracks[2].actor?.at, { x: 0.8, y: 0, yaw: 180 });

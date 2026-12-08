@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { markOf, type SceneDoc, type Track } from "../src/doc";
+import { markOf, type Mark, type SceneDoc, type Track } from "../src/doc";
 import { bodies, bodyKey, bodyWant, clipKey, clipWant, clipsNear, poseAt, type BodyWant, type ClipWant } from "../src/pose";
 import { weatherAt, weatherLabel, weatherTint } from "../src/weather";
 
@@ -32,11 +32,15 @@ type Prop = Stage["props"][number];
 
 export interface Preview {
   /** The scene as it is now (or as a drag would leave it), the playhead and the selected track. */
-  sync(doc: SceneDoc | null, time: number, selected: string, props?: Prop[], pins?: Post[]): void;
+  sync(doc: SceneDoc | null, time: number, selected: string, props?: Prop[], pins?: Post[], view?: Mark): void;
   got(m: Got): void;
   frame(): void;
+  /** Looks from the scene's viewpoint, at eye height, the way it looks. */
+  look(): void;
+  /** The view as a viewpoint: where its camera is over the ground, and the way it looks. */
+  viewNow(): Mark | undefined;
   /** What the preview has, for tests of the page: bodies standing, files waited for, and the note. */
-  state(): { bodies: number; props: number; pins?: number; weather?: string; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
+  state(): { bodies: number; props: number; pins?: number; weather?: string; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
 }
 
 interface Loaded {
@@ -86,7 +90,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   } catch (e) {
     noteEl.textContent = `The 3D preview could not start (${e instanceof Error ? e.message : String(e)}). The timeline works as before.`;
-    return { sync: () => undefined, got: () => undefined, frame: () => undefined, state: () => ({ bodies: 0, props: 0, waiting: 0, failed: 0, note: noteEl.textContent ?? "", poses: {} }) };
+    return { sync: () => undefined, got: () => undefined, frame: () => undefined, look: () => undefined, viewNow: () => undefined, state: () => ({ bodies: 0, props: 0, waiting: 0, failed: 0, note: noteEl.textContent ?? "", poses: {} }) };
   }
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setClearColor(0x000000, 0);
@@ -215,6 +219,42 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       }
       posts.add(holder);
     }
+  };
+  // The viewpoint: where V stands and looks when the scene starts in front of V. A ring on the
+  // ground, a post to eye height, and a small frame the way V looks.
+  const Eye = 1.7;
+  const viewMark = new THREE.Group();
+  viewMark.visible = false;
+  scene.add(viewMark);
+  {
+    const colour = 0xff5ea0;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.19, 32), new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.003;
+    // Forward is -z here. The frame is 0.5 m ahead of the eye.
+    const [w, h, d] = [0.28, 0.16, 0.5];
+    const eye = [0, Eye, 0];
+    const corners = [[-w, Eye + h, -d], [w, Eye + h, -d], [w, Eye - h, -d], [-w, Eye - h, -d]];
+    const points: number[] = [0, 0, 0, ...eye];
+    corners.forEach((c, n) => points.push(...eye, ...c, ...c, ...corners[(n + 1) % 4]));
+    // An arrow on the ground, the way V looks.
+    points.push(0, 0.003, -0.19, 0, 0.003, -0.6, 0, 0.003, -0.6, -0.08, 0.003, -0.48, 0, 0.003, -0.6, 0.08, 0.003, -0.48);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+    viewMark.add(ring, new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: colour })));
+  }
+  let viewAt: Mark | undefined;
+  /** The mark is not drawn while the view looks from inside it: its frame would lie across the picture. */
+  const showView = () => {
+    viewMark.visible = !!viewAt && camera.position.distanceTo(new THREE.Vector3(viewAt.x, Eye, -viewAt.y)) > 0.3;
+  };
+  controls.addEventListener("change", showView);
+  const setView = (view: Mark | undefined) => {
+    viewAt = view;
+    showView();
+    if (!view) return;
+    viewMark.position.set(view.x, 0, -view.y);
+    viewMark.rotation.y = (view.yaw * Math.PI) / 180;
   };
   /** The modder moved the view: it is theirs now, and new bodies no longer fit it again. */
   let touched = false;
@@ -483,9 +523,10 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   }
 
   return {
-    sync(next, t, sel, props, pins) {
+    sync(next, t, sel, props, pins, view) {
       setProps(next ? (props ?? []) : []);
       setPins(next ? (pins ?? []) : []);
+      setView(next ? view : undefined);
       doc = next;
       time = t;
       selected = sel;
@@ -496,7 +537,26 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       retry();
       frame();
     },
+    look() {
+      if (!viewAt) return;
+      const r = (viewAt.yaw * Math.PI) / 180;
+      camera.position.set(viewAt.x, Eye, -viewAt.y);
+      controls.target.set(viewAt.x - Math.sin(r) * 3, Eye, -viewAt.y - Math.cos(r) * 3);
+      touched = true;
+      controls.update();
+      showView();
+      draw();
+    },
+    viewNow() {
+      const dx = controls.target.x - camera.position.x;
+      const dz = controls.target.z - camera.position.z;
+      if (Math.hypot(dx, dz) < 1e-4) return undefined;
+      const yaw = (((Math.atan2(-dx, -dz) * 180) / Math.PI) % 360 + 360) % 360;
+      return { x: Math.round(camera.position.x * 100) / 100, y: Math.round(-camera.position.z * 100) / 100, yaw: Math.round(yaw) % 360 };
+    },
     state: () => ({
+      ...(viewAt ? { view: viewAt } : {}),
+      camera: { at: camera.position.toArray().map((n) => Math.round(n * 1000) / 1000), to: controls.target.toArray().map((n) => Math.round(n * 1000) / 1000) },
       bodies: [...standing.values()].filter((s) => s.root).length,
       props: boxes.children.length,
       pins: posts.children.length,

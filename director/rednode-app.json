@@ -1,7 +1,7 @@
 {
   "id": "edgedirector",
   "name": "EDGEdirector",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "author": "Edgemodders",
   "description": "EDGEdirector's app in the game: open a scene from the Desk, play it on real people where it belongs, start it again or from any moment, go to its actors, and put them and the scene where they should be: each change is saved to the scene's file, and EDGEdirector in VS Code follows. It writes a workspot for each actor from the game's own animations, spawns the cast, and jumps each actor from clip to clip on time. A scene's weather and sounds play with it. EDGEdirector's Play in Game in VS Code sends it scenes too, after you allow it once in REDnode's Editor request window. Asks for the bridge and archives permissions.",
   "entry": "index.html",

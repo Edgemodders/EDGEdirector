@@ -169,6 +169,25 @@ test("a mark and a place in the world turn into each other, in each kind of fram
   assert.throws(() => frameOf({ anchor: { mode: "player" } }, undefined, null), /load a save/);
 });
 
+test("a scene in front of V is put so that V stands at its viewpoint and looks its way", () => {
+  const v = { x: 10, y: 20, z: 1, fx: 0, fy: 1 };
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-9, `${JSON.stringify(a)} is not ${JSON.stringify(b)}`);
+  // The viewpoint nobody set is 3 m back, looking Forward: the same frame as with none.
+  assert.deepEqual(frameOf({ anchor: { mode: "player", distance: 3, view: { x: 0, y: -3, yaw: 0 } } }, undefined, v), frameOf({ anchor: { mode: "player", distance: 3 } }, undefined, v));
+  // V faces north at the viewpoint 1 m right of the origin and 2 m ahead of it: the origin is 1 m west and 2 m south of V.
+  const ahead = frameOf({ anchor: { mode: "player", distance: 3, view: { x: 1, y: 2, yaw: 0 } } }, undefined, v);
+  near(ahead.o, { x: 9, y: 18 });
+  // So a mark at the origin is behind V, and V is at the viewpoint's own mark.
+  near(placeOf(ahead, { x: 1, y: 2, yaw: 0 }).position, v);
+  // A viewpoint that looks left (a turn of 90): V looks north, so the scene's Forward is east.
+  const left = frameOf({ anchor: { mode: "player", distance: 3, view: { x: 0, y: -3, yaw: 90 } } }, undefined, v);
+  assert.equal(left.turn, 270);
+  near(placeOf(left, { x: 0, y: -3, yaw: 0 }).position, v);
+  // The viewpoint's own turn, in the world, is the way V faces.
+  assert.equal(placeOf(left, { x: 0, y: -3, yaw: 90 }).yaw, 0);
+  near(left.o, { x: 13, y: 20 });
+});
+
 test("Adjust changes the scene's file with EDGEdirector's own edits, and moves the people in the game", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "edgedirector-adjust-"));
   try {
@@ -199,7 +218,7 @@ test("Adjust changes the scene's file with EDGEdirector's own edits, and moves t
     });
     const last = () => states[states.length - 1];
     await stage.handle({ type: "open", file: talk.file });
-    assert.deepEqual(last().view!.tracks[0].mark, { x: 0, y: 0, yaw: 0 });
+    assert.deepEqual(last().view!.tracks[0].mark, { x: 0, y: 0, yaw: 180 });
 
     // In front of V and not in the game: a place in the world is no mark yet.
     await stage.handle({ type: "choose", track: id });
@@ -208,7 +227,7 @@ test("Adjust changes the scene's file with EDGEdirector's own edits, and moves t
     assert.match(last().error ?? "", /Press Play first, or The Scene Is Here/);
     // A nudge needs no frame: 10 cm to the right, in the file.
     await stage.handle({ type: "nudge", track: id, right: 0.1 });
-    assert.deepEqual([last().error, markOf(onDisk(), id)], [undefined, { x: 0.1, y: 0, yaw: 0 }]);
+    assert.deepEqual([last().error, markOf(onDisk(), id)], [undefined, { x: 0.1, y: 0, yaw: 180 }]);
 
     // In the game: Ana stands 3 m north of V, 10 cm to the right. V walks 2 m east and 1 m north, facing east.
     await stage.handle({ type: "play" });
@@ -281,14 +300,14 @@ test("a pin file reads as REDnode writes it; a mark and the scene's place follow
   assert.deepEqual(doc.anchor, { mode: "world", at: [10, 20, 3], yaw: 0, pin: "Stairs" });
   // An actor at the other pin: 2 m east and 4 m north of the origin. The turn is kept.
   doc = markAtPin(doc, a, "Door");
-  assert.deepEqual([markOf(doc, a), markPin(doc.tracks[0]), [...usedPins(doc)].sort()], [{ x: 2, y: 4, yaw: 0 }, "Door", ["Door", "Stairs"]]);
+  assert.deepEqual([markOf(doc, a), markPin(doc.tracks[0]), [...usedPins(doc)].sort()], [{ x: 2, y: 4, yaw: 180 }, "Door", ["Door", "Stairs"]]);
   // The Door pin is dropped again 1 m further north: the mark that follows it moves, Bo's does not.
   doc = linkPins(doc, "Talk.pins.json", { name: "Alley", pins: [info.pins[0], { title: "Door", at: [12, 25, 3] }] });
-  assert.deepEqual([markOf(doc, a), markOf(doc, b)], [{ x: 2, y: 5, yaw: 0 }, { x: 1, y: 2, yaw: 90 }]);
+  assert.deepEqual([markOf(doc, a), markOf(doc, b)], [{ x: 2, y: 5, yaw: 180 }, { x: 1, y: 2, yaw: 90 }]);
   // The Stairs pin moves 1 m east: the scene's origin goes with it, and Ana stays at the Door.
   const moved = { name: "Alley", pins: [{ title: "Stairs", at: [11, 20, 3] as [number, number, number] }, { title: "Door", at: [12, 25, 3] as [number, number, number] }] };
   doc = linkPins(doc, "Talk.pins.json", moved);
-  assert.deepEqual([doc.anchor.at, markOf(doc, a)], [[11, 20, 3], { x: 1, y: 5, yaw: 0 }]);
+  assert.deepEqual([doc.anchor.at, markOf(doc, a)], [[11, 20, 3], { x: 1, y: 5, yaw: 180 }]);
   // The same pins again change nothing.
   assert.equal(linkPins(doc, "Talk.pins.json", moved), doc);
   // A mark typed by hand lets go of its pin; a pin that is forgotten leaves the numbers.
@@ -298,7 +317,7 @@ test("a pin file reads as REDnode writes it; a mark and the scene's place follow
   const renamed = renamePin(doc, "Door", "Back door");
   assert.deepEqual([markPin(renamed.tracks[0]), pinOf(renamed, "Back door")?.at, pinOf(renamed, "Door")], ["Back door", [12, 25, 3], undefined]);
   const bare = unlinkPins(doc);
-  assert.deepEqual([pinsOf(bare), placePin(bare), markPin(bare.tracks[0]), markOf(bare, a)], [undefined, undefined, undefined, { x: 1, y: 5, yaw: 0 }]);
+  assert.deepEqual([pinsOf(bare), placePin(bare), markPin(bare.tracks[0]), markOf(bare, a)], [undefined, undefined, undefined, { x: 1, y: 5, yaw: 180 }]);
   // The document goes to text and back with its pins.
   assert.deepEqual(parseDoc(formatDoc(doc)), doc);
 });
@@ -354,7 +373,7 @@ test("the Director drops a scene's pins where V stands, into the scene's own pin
     assert.match(last().error ?? "", /in front of V/);
     await stage.handle({ type: "placeAtPin", title: "Stairs" });
     await stage.handle({ type: "markAtPin", track: id, title: "Door" });
-    assert.deepEqual([last().error, last().view!.placePin, last().view!.tracks[0].pin, markOf(onDisk(), id)], [undefined, "Stairs", "Door", { x: 4, y: 3, yaw: 0 }]);
+    assert.deepEqual([last().error, last().view!.placePin, last().view!.tracks[0].pin, markOf(onDisk(), id)], [undefined, "Stairs", "Door", { x: 4, y: 3, yaw: 180 }]);
     assert.deepEqual(last().view!.pins!.pins.map((p) => p.used), [true, true]);
 
     // In the game the actor stands at the Door. The Door pin dropped again somewhere else moves them there at once.
@@ -364,7 +383,7 @@ test("the Director drops a scene's pins where V stands, into the scene's own pin
     calls.length = 0;
     pinned.length = 0;
     await stage.handle({ type: "drop", title: "Door" });
-    assert.deepEqual([markOf(onDisk(), id), calls], [{ x: 6, y: 1, yaw: 0 }, ['move {"x":106,"y":201,"z":5} 0']]);
+    assert.deepEqual([markOf(onDisk(), id), calls], [{ x: 6, y: 1, yaw: 180 }, ['move {"x":106,"y":201,"z":5} 180']]);
     // The pin drawn at the old place is taken away and one is drawn at the new.
     assert.deepEqual(pinned.filter((p) => p.includes("Door") || p.startsWith("unpin")).length, 2);
     await stage.handle({ type: "stop" });
@@ -372,12 +391,12 @@ test("the Director drops a scene's pins where V stands, into the scene's own pin
     // A pin moved in the file by another hand (REDnode's Pins window) is followed when the scene is read again.
     writePinFile(pinFile, "Talk", [{ title: "Stairs", at: [100, 200, 5] }, { title: "Door", at: [100, 210, 5] }]);
     await stage.handle({ type: "scenes" });
-    assert.deepEqual(markOf(onDisk(), id), { x: 0, y: 10, yaw: 0 });
+    assert.deepEqual(markOf(onDisk(), id), { x: 0, y: 10, yaw: 180 });
     // Go There on a pin, and a pin removed: the mark keeps its numbers and follows nothing.
     await stage.handle({ type: "goToPin", title: "Door" });
     assert.deepEqual([v.x, v.y], [100, 210]);
     await stage.handle({ type: "removePin", title: "Door" });
-    assert.deepEqual([last().view!.pins!.pins.map((p) => p.title), last().view!.tracks[0].pin, markOf(onDisk(), id)], [["Stairs"], undefined, { x: 0, y: 10, yaw: 0 }]);
+    assert.deepEqual([last().view!.pins!.pins.map((p) => p.title), last().view!.tracks[0].pin, markOf(onDisk(), id)], [["Stairs"], undefined, { x: 0, y: 10, yaw: 180 }]);
     // The scene closed: its pins are no longer drawn.
     pinned.length = 0;
     await stage.handle({ type: "close" });

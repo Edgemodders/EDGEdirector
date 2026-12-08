@@ -4,7 +4,7 @@
 // shown at once on the people in the game. The game's calls are handed in, so this runs in a unit
 // test and in a stand-in with no game. No `rednode` in here.
 import * as crypto from "node:crypto";
-import { markOf, setMark, setPlace, type SceneDoc } from "../src/doc";
+import { keptView, markOf, setMark, setPlace, type SceneDoc } from "../src/doc";
 import * as path from "node:path";
 import { forgetPin, linkPins, markAtPin, pinsOf, placeAtPin, type Pin } from "../src/pins";
 import { edit, isUnsaved, open, pinFileOf, readPinFile, rootsOf, same, scenes, syncPins, writePinFile, type Playable, type SceneView } from "./floor";
@@ -212,6 +212,17 @@ export class Stage {
     return frameOf(play.sheet, play.stage, null);
   }
 
+  /** The open scene as one in front of V, with its own viewpoint: where a play in front of V would put it. */
+  private front(): { anchor: { mode: "player"; distance: number; view?: unknown } } {
+    let view: unknown;
+    try {
+      view = keptView(edit(this.view!.file, (d) => d, this.deps.playDir)).view;
+    } catch {
+      // A scene VS Code has unsaved is not read here: the change that follows says so in words.
+    }
+    return { anchor: { mode: "player", distance: 3, ...(view ? { view } : {}) } };
+  }
+
   /** One change to the open scene's file; then the people in the game are put where the scene now has them. */
   private async change(make: (doc: SceneDoc) => SceneDoc, frame?: Frame): Promise<void> {
     const { player, playDir } = this.deps;
@@ -327,7 +338,7 @@ export class Stage {
           // The scene stays where it is in the game now; with none in the game, where a play would put it now.
           needView();
           const now = this.mine() ? player.frame() : undefined;
-          const frame: Frame = now ? { ...now, mode: "world" } : frameOf({ anchor: { mode: "player", distance: 3 } }, undefined, await this.v());
+          const frame: Frame = now ? { ...now, mode: "world" } : frameOf(this.front(), undefined, await this.v());
           const place = { at: [frame.o.x, frame.o.y, frame.o.z] as [number, number, number], yaw: frame.turn };
           await this.change((doc) => setPlace(doc, place), { ...frame, mode: "world" });
           break;
@@ -374,7 +385,7 @@ export class Stage {
         case "front": {
           needView();
           // In front of V again: a scene in the game goes there now.
-          const frame = this.mine() ? frameOf({ anchor: { mode: "player", distance: 3 } }, undefined, await this.v()) : undefined;
+          const frame = this.mine() ? frameOf(this.front(), undefined, await this.v()) : undefined;
           await this.change((doc) => setPlace(doc, undefined), frame);
           break;
         }

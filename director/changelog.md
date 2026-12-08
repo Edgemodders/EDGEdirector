@@ -15,6 +15,8 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **New**
 
+- The viewpoint: a scene that plays in front of V is put in the world so that V stands at the scene's viewpoint and looks its way. The viewpoint is set in VS Code (where V stands and looks, in the scene's own space), so an actor placed behind it starts behind V. A scene with no viewpoint plays as before, 3 m ahead of V. Not yet tested in the game.
+
 - Sound: a scene's audio tracks are heard in the game. A sound file plays at its clip's start, from the point the clip starts in the file, with the clip's volume and fades, and follows the game's sound effects, dialogue or music volume. One of the game's own sounds is posted at its clip's start and stopped at its end. Every sound is heard flat, as if at V. Pause, Stop and a new moment stop the sounds; Resume and the new moment start them again from where the scene stands. Not yet tested in the game.
 
 - A window in the game for EDGEdirector's scenes. It lists the scenes on the Desk; open one to see its tracks and clips on a strip, with what the game will not play as the preview shows.

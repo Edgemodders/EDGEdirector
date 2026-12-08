@@ -20,8 +20,10 @@ export const turnOf = (fx, fy) => norm((Math.atan2(-fx, fy) * 180) / Math.PI);
 /**
  * The scene's frame in the world: its origin `o`, the way its Forward points `f`, and that way as a turn.
  * On a set: the set's origin, Forward is north. At a place (`anchor.mode: "world"`): the place and its
- * yaw. In front of V (`v`: V's place and the way V faces): `distance` metres ahead of V, Forward as V
- * faces, so Right and Forward are as V sees them and a Turn of 180 faces V.
+ * yaw. In front of V (`v`: V's place and the way V faces): put so that V stands at the scene's
+ * viewpoint and looks its way (`anchor.view`: metres right and forward of the origin, and a turn from
+ * Forward). With no viewpoint: `distance` metres ahead of V, Forward as V faces, so Right and Forward
+ * are as V sees them and a Turn of 180 faces V.
  */
 export function frameOf(sheet, stage, v) {
   const mode = sheet.anchor?.mode;
@@ -33,7 +35,14 @@ export function frameOf(sheet, stage, v) {
   }
   if (!v) throw new Error("V was not found: load a save first");
   const d = Number(sheet.anchor?.distance ?? 3);
-  return { mode: "player", o: { x: v.x + v.fx * d, y: v.y + v.fy * d, z: v.z }, f: { x: v.fx, y: v.fy }, turn: turnOf(v.fx, v.fy) };
+  const view = sheet.anchor?.view;
+  const num = (n, or) => (typeof n === "number" && Number.isFinite(n) ? n : or);
+  const at = { x: num(view?.x, 0), y: num(view?.y, -d), yaw: num(view?.yaw, 0) };
+  // V looks along the viewpoint's turn, so the scene's Forward is V's facing turned back by it.
+  const turn = norm(turnOf(v.fx, v.fy) - at.yaw);
+  const r = (turn * Math.PI) / 180;
+  const f = at.yaw ? { x: -Math.sin(r), y: Math.cos(r) } : { x: v.fx, y: v.fy };
+  return { mode: "player", o: { x: v.x - at.x * f.y - at.y * f.x, y: v.y + at.x * f.x - at.y * f.y, z: v.z }, f, turn };
 }
 
 /** Where a mark is in the world, in a frame: `z` is the height when the set gives one. */

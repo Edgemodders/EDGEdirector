@@ -407,6 +407,9 @@ export function setActor(doc: SceneDoc, trackId: string, actor: Actor | undefine
     if (actor) {
       // The mark is the track's place in the scene: a new actor stands where the last one stood.
       next.actor = t.actor?.at && !actor.at ? { ...actor, at: t.actor.at } : actor;
+      // A track's first actor, in a scene in front of V, faces the viewpoint's way back: towards V.
+      // The turn alone: the place stays by the track's order until a mark is set.
+      if (!t.actor && !actor.at && doc.anchor.mode === "player") next.actor = { ...actor, at: { yaw: round((((viewOf(doc).yaw + 180) % 360) + 360) % 360) } as Mark };
       if (plain && actor.name) next.name = actor.name;
     } else delete next.actor;
     return next;
@@ -602,9 +605,11 @@ export const MarkReach = 1000;
 /** Where a track's actor stands: its own mark, or a place by the track's order among the actor tracks. */
 export function markOf(doc: SceneDoc, trackId: string): Mark {
   const at = findTrack(doc, trackId)?.actor?.at as Partial<Mark> | undefined;
-  if (at && typeof at === "object" && isNumber(at.x) && isNumber(at.y)) return { x: at.x, y: at.y, yaw: isNumber(at.yaw) ? at.yaw : 0 };
+  const yaw = at && typeof at === "object" && isNumber(at.yaw) ? at.yaw : 0;
+  if (at && typeof at === "object" && isNumber(at.x) && isNumber(at.y)) return { x: at.x, y: at.y, yaw };
+  // A mark with a turn alone (a new actor's, which faces V) still stands by the track's order.
   const order = doc.tracks.filter((t) => t.kind === "actor").findIndex((t) => t.id === trackId);
-  return { x: round(Math.max(0, order) * MarkGap), y: 0, yaw: 0 };
+  return { x: round(Math.max(0, order) * MarkGap), y: 0, yaw };
 }
 
 /** Moves or turns a track's actor. What is not named stays; the yaw is kept from 0 up to 360. */
@@ -633,9 +638,44 @@ export function setMark(doc: SceneDoc, trackId: string, change: Partial<Mark>): 
  */
 export function setPlace(doc: SceneDoc, place: { at: [number, number, number]; yaw: number } | undefined): SceneDoc {
   if (doc.set) throw new EditError("This scene plays where its set is. Take the set off in VS Code to place the scene by itself");
-  if (!place) return { ...doc, anchor: { mode: "player", distance: 3 } };
+  // The viewpoint stays with the scene while it has a place, for when it is in front of V again.
+  if (!place) return { ...doc, anchor: { mode: "player", distance: 3, ...keptView(doc) } };
   if (place.at.length !== 3 || !place.at.every(isNumber) || !isNumber(place.yaw)) throw new EditError("That is not a place");
-  return { ...doc, anchor: { mode: "world", at: place.at.map((n) => round(n)) as [number, number, number], yaw: round(((place.yaw % 360) + 360) % 360) } };
+  return { ...doc, anchor: { mode: "world", at: place.at.map((n) => round(n)) as [number, number, number], yaw: round(((place.yaw % 360) + 360) % 360), ...keptView(doc) } };
+}
+
+// ---- The viewpoint ----
+
+/** The viewpoint a scene has when none was set: 3 m back from the origin, looking along Forward. */
+const viewDefault = (doc: SceneDoc): Mark => ({ x: 0, y: -(isNumber(doc.anchor.distance) ? doc.anchor.distance : 3), yaw: 0 });
+
+/** The viewpoint as the document holds it, to carry over a change of the scene's place. */
+export function keptView(doc: SceneDoc): { view?: Mark } {
+  const v = doc.anchor.view as Partial<Mark> | undefined;
+  return v && typeof v === "object" && isNumber(v.x) && isNumber(v.y) ? { view: { x: v.x, y: v.y, yaw: isNumber(v.yaw) ? v.yaw : 0 } } : {};
+}
+
+/**
+ * The viewpoint: where V stands and which way V looks, in the scene's own space (metres right and
+ * forward of its origin, a turn from its Forward). A scene that plays in front of V is put in the
+ * world so that V's place and view match it. `anchor.view`; with none, 3 m back looking Forward.
+ */
+export function viewOf(doc: SceneDoc): Mark {
+  return keptView(doc).view ?? viewDefault(doc);
+}
+
+/** Moves or turns the viewpoint. What is not named stays. Only a scene in front of V uses it. */
+export function setView(doc: SceneDoc, change: Partial<Mark>): SceneDoc {
+  if (doc.anchor.mode !== "player") throw new EditError("The viewpoint is for a scene that plays in front of V. This scene has its own place in the world");
+  const at = { ...viewOf(doc) };
+  for (const key of ["x", "y", "yaw"] as const) {
+    const v = change[key];
+    if (v === undefined) continue;
+    if (!isNumber(v)) throw new EditError("That is not a number");
+    at[key] = v;
+  }
+  if (Math.abs(at.x) > MarkReach || Math.abs(at.y) > MarkReach) throw new EditError(`The viewpoint is within ${MarkReach} m of the scene's origin`);
+  return { ...doc, anchor: { ...doc.anchor, view: { x: round(at.x), y: round(at.y), yaw: round(((at.yaw % 360) + 360) % 360) } } };
 }
 
 /** A new track at the end, named after its kind and numbered when the name is taken. */

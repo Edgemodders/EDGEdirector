@@ -7,7 +7,7 @@
 // beside them (`at.pin`, `anchor.pin`): everything that reads a mark reads the numbers, and
 // `follow` brings them up to the pins. A change to the numbers by hand lets go of the pin.
 // Pure: no files, no VS Code. docs/design.md, "Pins"; docs/game-app.md, DR3.
-import { EditError, markOf, type Mark, type SceneDoc, type Track } from "./doc";
+import { EditError, keptView, markOf,type Mark, type SceneDoc, type Track } from "./doc";
 import { fromOf, setOf } from "./set";
 
 export const PinsEnding = ".pins.json";
@@ -171,7 +171,7 @@ export function placeAtPin(doc: SceneDoc, title: string): SceneDoc {
   const pin = pinOf(doc, title);
   if (!pin) throw new EditError(`The scene has no pin named "${title}"`);
   const was = doc.anchor as { mode: string; yaw?: unknown };
-  return follow({ ...doc, anchor: { mode: "world", at: pin.at.map(round), yaw: was.mode === "world" && isNumber(was.yaw) ? was.yaw : 0, pin: title } });
+  return follow({ ...doc, anchor: { mode: "world", at: pin.at.map(round), yaw: was.mode === "world" && isNumber(was.yaw) ? was.yaw : 0, pin: title, ...keptView(doc) } });
 }
 
 /** A pin's new title, wherever the scene names it. */

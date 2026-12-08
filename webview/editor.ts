@@ -38,6 +38,8 @@ import {
   markOf,
   setMark,
   setPlace,
+  setView,
+  viewOf,
   unfit,
   type Actor,
   type Clip,
@@ -335,7 +337,8 @@ function box(c: Clip, lane: number) {
 
 function draw() {
   // The preview shows the scene as a drag would leave it, at the playhead.
-  preview.sync(drag?.preview ?? doc, playhead, selTrack, stage?.props, postsOf(drag?.preview ?? doc));
+  const shownDoc = drag?.preview ?? doc;
+  preview.sync(shownDoc, playhead, selTrack, stage?.props, postsOf(shownDoc), shownDoc && !seqMode && shownDoc.anchor.mode === "player" ? viewOf(shownDoc) : undefined);
   const k = colours();
   const w = width();
   const tracks = shown();
@@ -975,6 +978,27 @@ function drawInspector() {
         }
         box.append(action("Choose Set...", "Pick another EDGEbuilder scene for this scene to play on", ask("choose")), action("Remove Set", "The scene plays in front of V again. Its tracks and their places stay", ask("remove")));
       }
+    }
+    // The viewpoint: where V stands and looks when the scene starts in front of V.
+    if (!seqMode && d.anchor.mode === "player") {
+      const view = viewOf(d);
+      const viewInput = (id: string, key: "x" | "y" | "yaw", step: number) => {
+        const i = numberInput(id, view[key], step, (v) => change((x) => setView(x, { [key]: v })));
+        i.removeAttribute("min");
+        return i;
+      };
+      box.append(
+        heading("Viewpoint"),
+        note("Where V stands and looks when the scene starts. In the game the scene is put so that V's place and view match this: an actor behind the viewpoint starts behind V. The pink mark in the preview."),
+        field("Right (m)", viewInput("f-viewx", "x", 0.1)),
+        field("Forward (m)", viewInput("f-viewy", "y", 0.1)),
+        field("Turn (°)", viewInput("f-viewyaw", "yaw", 15)),
+        action("Look from Viewpoint", "Put the preview's view at the viewpoint, at eye height. The game's own view is wider", () => preview.look()),
+        action("Viewpoint from View", "Put the viewpoint where the preview's view is now, looking the way it looks", () => {
+          const now = preview.viewNow();
+          if (now) change((x) => setView(x, now));
+        }),
+      );
     }
     // DR3: the scene's pins, named places in the world from a pin file.
     if (!seqMode) {

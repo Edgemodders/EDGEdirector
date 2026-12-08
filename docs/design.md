@@ -425,6 +425,21 @@ All agreed as recommended on 2026-11-18 (N1 to N3 with EDGEdirector's plan, N4 t
 | N5 | Pins 1 before D6, since it gives a scene its place on the map and the adjust loop? | Yes: it is small and needs no new call |
 | N6 | Walk to a pin waits for a REDnode spike, and is planned after it? | Yes |
 
+## The viewpoint
+
+Proposed by the owner on 2026-12-08, from Test E ("a default camera location and look angle" for a scene, so a scene started at V lines up with V's view and people can spawn behind V with no pins). Agreed the same day as Claude put it back, and built as EDGEdirector 0.0.48 with the game app 0.9.0.
+
+| What | How |
+|---|---|
+| The viewpoint | Where V stands and which way V looks, in the scene's own space: metres right and forward of the scene's origin, and a turn from its Forward. `anchor.view = { x, y, yaw }` on a scene in front of V (`anchor.mode: "player"`) |
+| With none set | 3 m back from the origin, looking Forward (Right 0, Forward -3, Turn 0). That is where scenes played before, so an older scene plays as it did |
+| In the game | A scene in front of V is put in the world so that V stands at the viewpoint and looks its way (`frameOf` in `director/play.mjs`). An actor whose mark is behind the viewpoint starts behind V |
+| In the editor | **Viewpoint** in the scene's inspector: Right, Forward, Turn. A pink mark in the preview (a ring, a post to eye height, a frame the way V looks). **Look from Viewpoint** puts the preview's view there; **Viewpoint from View** puts the viewpoint where the preview's view is |
+| A new actor | The first actor chosen for a track faces V: a Turn of 180 more than the viewpoint's. Only the turn is written (`at: { yaw }`), so the place still follows the track's order until a mark is set. Actors already in a scene keep their turn |
+| A scene with a place, or on a set | The viewpoint is not used and not shown. A scene given a place keeps its viewpoint in the file, for when it is in front of V again |
+
+Not built: the game's own field of view in **Look from Viewpoint** (the preview's is narrower), a height for the viewpoint (V stands on the ground), and anything for V looking up or down.
+
 ## The editor
 
 One custom text editor for `*.edgedir`, built the EDGEwave way: plain TypeScript, canvas, the whole document posted back on each change so undo, redo, save and the dirty mark are VS Code's own.
