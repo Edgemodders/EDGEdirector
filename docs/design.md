@@ -425,6 +425,22 @@ All agreed as recommended on 2026-11-18 (N1 to N3 with EDGEdirector's plan, N4 t
 | N5 | Pins 1 before D6, since it gives a scene its place on the map and the adjust loop? | Yes: it is small and needs no new call |
 | N6 | Walk to a pin waits for a REDnode spike, and is planned after it? | Yes |
 
+## Lines: an actor speaks
+
+**Proposed, not agreed, nothing built.** From the owner on 2026-12-08: an actor's spoken lines must be triggered during their animation, for example Judy walks to a pin and, while she walks, says a line with her lips moving. The owner's shape: a second track for the actor, so a line runs at the same time as the body's clips and is not crammed onto them. It is step 7 and step 8 of REDcode's [The Speaking Scene](https://edgemodders.github.io/REDcode/design/speaking-scene.html), the platform's goal set by the owner on 2026-11-25. This supersedes "faces and lipsync" under "Later, not planned" as a plan to make; they stay unbuilt.
+
+| What | Proposed |
+|---|---|
+| The track | A **line** track that belongs to an actor track: its own lane, drawn under the actor's, with the actor's name. An actor may have none or one. It moves, mutes and is removed with its actor |
+| A line clip | One spoken line at a time: the words (the subtitle), the voice (a sound file, or one of the game's own lines by its id), and the lip sync for it. Its length is the voice's. Line clips do not overlap on a lane |
+| Beside the body | The body's clips play on the actor's own lane as today. A line starts and ends at its own times, through a clip change and through a walk |
+| Where a line comes from | One of the game's own lines of that character (REDcode reads them with their lip sync), or a made line: words, a take in the character's voice from EDGEwave, lip sync from REDcode's Lip Sync. EDGEdirector makes none of these; it places them |
+| In the preview | The voice is heard at the clip, as a sound file is today, and the words show as a subtitle. The face is not drawn: the preview's bodies are plain. A head that speaks in the preview needs REDcode's shared package (its TL6), asked for later |
+| In the game | **Unverified, and the reason nothing is built:** whether a package can make a spawned person speak with the lips moving while their body plays a workspot. Asked of REDnode as a spike (REDnode #69, 2026-12-08), with one of the game's own lines so it does not wait for made lines. Its answer picks the route: a call that says a line, a face animation played beside the body, or the game's own `.scene` |
+| The sound's place | From the actor, not flat at V: part of the same spike |
+
+To settle with the owner when the spike has answered: the clip's shape, whether a line track is its own kind or an actor track marked as a face lane, subtitles in the game, and what a line means for V.
+
 ## The viewpoint
 
 Proposed by the owner on 2026-12-08, from Test E ("a default camera location and look angle" for a scene, so a scene started at V lines up with V's view and people can spawn behind V with no pins). Agreed the same day as Claude put it back, and built as EDGEdirector 0.0.48 with the game app 0.9.0.
