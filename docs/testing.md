@@ -276,7 +276,7 @@ EDGEdirector 0.0.28 with the game app 0.5.0. D6a, in the editor and then in the 
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-08 | **The editor half, by the owner, in the F5 window on 0.0.50 (the game cannot run: it was updated to 2.51): "H1-H3 all pass."** The owner's notes on H3: the preview's weather jumps to rain at the clip's start with no blend, and it looks like fog, with no rain. Both are as built (a name and a tint; rain, fog, cloud and storm share the grey tint; the Blend goes to the game only). Offered, no answer yet: the tint faded in over the clip's Blend and out after its end, and tints that differ by kind. H4 to H8, in the game, not run |
 
 ### Test I: Sound
 
