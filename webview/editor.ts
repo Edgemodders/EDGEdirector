@@ -972,7 +972,7 @@ function drawInspector() {
         box.append(p);
         if (stage.state === "missing") box.append(note(`${stage.why ?? "The set was not found"}. The scene keeps the places it last read.`));
         else {
-          box.append(fact("On it", `${count(stage.people, "person", "people")}, ${count(stage.props.length, "prop")}${stage.vehicles ? `, ${count(stage.vehicles, "vehicle")}` : ""}`), note("The scene plays where the set is. Props show as plain boxes."));
+          box.append(fact("On it", `${count(stage.people, "person", "people")}, ${count(stage.props.length, "prop")}${stage.vehicles ? `, ${count(stage.vehicles, "vehicle")}` : ""}`), note("The scene plays where the set is in the world: it has no place of its own, no viewpoint, and the set's people stand where the set has them. Remove Set frees the scene to play in front of V or at a pin. Props show as plain boxes."));
           if (stage.vehicles) box.append(note("Vehicles have no track yet."));
           if (stage.fresh) box.append(action(`Add ${count(stage.fresh, "Person", "People")} from the Set`, "Add an actor track for each person of the set that has none", ask("add")));
         }

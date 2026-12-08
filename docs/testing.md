@@ -452,11 +452,15 @@ EDGEdirector 0.0.48 with the game app 0.9.0, built 2026-12-08 at the owner's wor
 | 6 | Look: is the pink mark clear as "where V stands and looks", and does Look from Viewpoint show the scene as you would expect V to see it? | A picture of the preview with the mark, and one from the viewpoint |
 | 7 | Choose a set for the scene (or give it a place at a pin); then take it off again | With a set or a place: no Viewpoint section, no pink mark. Taken off: both are back; after a place (not a set) the viewpoint's numbers are as they were |
 | 8 | Open a sequence's tab | No Viewpoint section and no pink mark |
+| 10 | (0.0.49) Rest the pointer on an EDGEbuilder scene's row in the Library or Project view; click its **+** and read the name box; make the scene and read the inspector's Set section | The row's tooltip, the name box's prompt and the Set section's note each say that the scene plays where the EDGEbuilder scene is in the world, and that **Remove Set** frees it |
 | 9 | With the stand-in (`node dist/director-standin.mjs`, as in DR1), open the scene of step 2 in its window and press Play | The stand-in's printed spawns put the actors so that the stand-in's V is at the viewpoint. With the viewpoint at Right 1, Forward 2, Turn 180 and V facing north, an actor at the scene's origin is spawned 1 m east and 2 m north of V, and an actor with Turn 0 faces south. Say the places printed, and V's |
 
 | Round | Date | Result |
 |---|---|---|
 | 1 | | Not run yet |
+| The owner, by eye | 2026-12-08 | In the F5 window on 0.0.48, six steps given in chat (the section and the mark; typing Forward and Turn; Look from Viewpoint; Viewpoint from View; a new actor's Turn; none on a set or in a sequence): "V1-V6 all pass." These are steps 1 to 5, 7 in part and 8 of this test. The owner asked whether the viewpoint needs a gizmo to turn and tilt it: answered in chat, nothing built |
+
+**0.0.49 (2026-12-08), at the owner's word:** plainer words for what the **+** on an EDGEbuilder scene does (it fixes where the scene plays), in the row's tooltip, the name box's prompt and the inspector's Set note. Step 10. Not run.
 
 ## Copy and paste across scenes
 

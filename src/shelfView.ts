@@ -107,7 +107,7 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
         const t = new vscode.TreeItem(s.name);
         t.iconPath = new vscode.ThemeIcon(s.error ? "warning" : "symbol-structure");
         t.description = s.error ? "cannot be read" : `${count(s.people, "person", "people")}${s.vehicles ? `, ${count(s.vehicles, "vehicle")}` : ""}, ${count(s.props, "prop")}`;
-        t.tooltip = s.error ? `${s.file}\n${s.error}` : `${s.file}\nAn EDGEbuilder scene. New Scene on This Set makes a scene that plays on it, with a track for each of its people`;
+        t.tooltip = s.error ? `${s.file}\n${s.error}` : `${s.file}\nAn EDGEbuilder scene. New Scene on This Set (the +) makes a scene that plays on it, with a track for each of its people. That fixes where the scene plays: where this EDGEbuilder scene is in the world. Remove Set in the scene's inspector frees it again`;
         t.contextValue = s.error ? "setBroken" : "set";
         return t;
       }

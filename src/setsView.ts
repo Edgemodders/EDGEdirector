@@ -67,7 +67,7 @@ export class SetsView implements vscode.TreeDataProvider<SetItem> {
     t.iconPath = new vscode.ThemeIcon(s.error ? "warning" : "symbol-structure");
     const from = s.where === "library" ? "Library" : "Project";
     t.description = s.error ? `cannot be read · ${from}` : `${count(s.people, "person", "people")}${s.vehicles ? `, ${count(s.vehicles, "vehicle")}` : ""}, ${count(s.props, "prop")} · ${from}`;
-    t.tooltip = s.error ? `${s.file}\n${s.error}` : `${s.file}\nAn EDGEbuilder scene, in ${s.where === "library" ? "the Library" : "the open project"}: the set of the scenes under it. New Scene on This Set makes another, with a track for each of its people`;
+    t.tooltip = s.error ? `${s.file}\n${s.error}` : `${s.file}\nAn EDGEbuilder scene, in ${s.where === "library" ? "the Library" : "the open project"}: the set of the scenes under it. New Scene on This Set (the +) makes another, with a track for each of its people. Each plays where this EDGEbuilder scene is in the world`;
     t.contextValue = s.error ? "setBroken" : "set";
     t.id = `${s.where}|${s.path}`;
     return t;

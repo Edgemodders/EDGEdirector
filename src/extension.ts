@@ -948,7 +948,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       if (!set || set.error) return;
       const name = await vscode.window.showInputBox({
         title: `New Scene on "${set.name}"`,
-        prompt: "A name for the scene. It is made on the Desk and plays where the set is, with a track for each of the set's people.",
+        prompt: "A name for the scene. This fixes where it plays: where this EDGEbuilder scene is in the world, not in front of V or at a pin. It gets a track for each of the set's people. Remove Set in the scene's inspector frees it again.",
         value: listDesk().some((s) => s.name.toLowerCase() === set.name.toLowerCase()) ? "" : set.name,
         validateInput: (v) => {
           try {

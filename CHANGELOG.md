@@ -26,6 +26,7 @@ Needs: REDnode 0.70.0 or later with REDbridge and Codeware, and the game app's z
 **New**
 
 - The viewpoint: where V stands and looks when a scene starts in front of V. Under **Viewpoint** in the scene's inspector: Right, Forward and Turn, in the scene's own space, with a pink mark in the preview. In the game the scene is put so that V's place and view match it, so an actor placed behind the viewpoint starts behind V. **Look from Viewpoint** puts the preview's view there; **Viewpoint from View** puts the viewpoint where the preview's view is. With nothing set it is 3 m back from the scene's origin, which is how scenes played before. It needs the game app 0.9.0.
+- **New Scene on This Set**, the **+** on an EDGEbuilder scene, says what it does: the row's tooltip, the name box and the inspector's Set section say that the scene then plays where the EDGEbuilder scene is in the world, and that **Remove Set** frees it again.
 - A new actor faces V: the first actor chosen for a track gets a Turn of 180 (against the viewpoint's own turn). Actors already in a scene keep their turn.
 
 - Copy and paste between scenes: clips copied in one scene's tab (Ctrl+C) can be pasted in another's (Ctrl+V). A whole track can be copied too, with its actor, its place and its clips: select the track with no clip selected and press Ctrl+C, or click **Copy Track**; Ctrl+V adds it as a new track. A copied sound clip takes its file along into the other scene.
