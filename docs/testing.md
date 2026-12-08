@@ -133,7 +133,7 @@ Given to the owner in chat on 2026-12-08, when the game's update to 2.51 stopped
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | 2026-12-08 | The owner, in the F5 window on 0.0.48: "V1-V6 all pass." C1 to C5, T1 to T4, N1, N2, P1 to P3 not run |
+| 1 | 2026-12-08 | The owner, in the F5 window on 0.0.48: "V1-V6 all pass." Then, on 0.0.49: "C1-C5 all pass", and the owner also ran step 9 of [Copy and paste across scenes](#copy-and-paste-across-scenes): in a scene just opened the first track shows as selected, and Ctrl+V did not paste until the track was clicked. Read by Claude as the page not having the keyboard until its first click (the selection was there; the keys did not reach it): 0.0.50 puts the keyboard on the timeline when a scene opens and when its tab comes to the front, unless a box of the page has it (`takeKeys` in `webview/editor.ts`, the host's `focus` message). Not run in VS Code. T1 to T4, N1, N2, P1 to P3 not run |
 
 ### Test B: Cast and animations
 
@@ -509,7 +509,7 @@ EDGEdirector 0.0.46, built 2026-12-08 at the owner's ask during Test D: what is 
 | 6 | Give a track in scene 1 the actor V and copy the track. Paste it in scene 2 twice | The first paste adds V's track. The second is refused: V is already in this scene |
 | 7 | In scene 1 select a clip and press Ctrl+D. Then in scene 2 press Ctrl+V | Ctrl+D makes a copy after the clip in scene 1. Scene 2's paste is still what was last copied with Ctrl+C (V's track of step 6), not the duplicated clip |
 | 8 | Open a sequence's tab and press Ctrl+V with a track copied; then copy an animation clip in a scene and paste it in the sequence | The track is refused: a sequence has one track. The clip lands on the sequence's lane |
-| 9 | Close scene 2's tab and open it again; press Ctrl+V | What was last copied is still pasted: a tab opened later is told too |
+| 9 | Close scene 2's tab and open it again from the Desk; press Ctrl+V without clicking in the page first | What was last copied is still pasted: a tab opened later is told too, and (0.0.50) a scene just opened has the keyboard, so no click is needed first. Space plays the same way |
 
 | Round | Date | Result |
 |---|---|---|

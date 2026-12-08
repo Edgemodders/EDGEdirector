@@ -169,6 +169,7 @@ window.addEventListener("message", (e) => {
   }
   if (m.type === "paste") return void (m.held && pasteHeld(m.held));
   if (m.type === "got") return preview.got(m);
+  if (m.type === "focus") return takeKeys();
   if (m.type === "game") return onGame(m);
   if (m.type === "measure") {
     // The host asks how long a sound file is, for a clip it is about to add.
@@ -219,7 +220,17 @@ window.addEventListener("message", (e) => {
   // A change that came from outside the page while it plays (undo, the host's Add Sound) is heard from here on.
   if (playing && before && JSON.stringify(before) !== text) sound.play(doc, playhead);
   applyPendingSelect();
+  // A scene just opened takes the keys, so Ctrl+V and Space work before the first click.
+  if (!before) takeKeys();
 });
+
+/** Puts the keyboard on the timeline, unless a box of the page has it. */
+function takeKeys() {
+  const at = document.activeElement;
+  if (at && at !== document.body && at !== canvas) return;
+  window.focus();
+  canvas.focus({ preventScroll: true });
+}
 
 // ---- changes -------------------------------------------------------------------------------------
 

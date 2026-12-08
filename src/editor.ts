@@ -239,6 +239,8 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
     this.last = panel;
     panel.onDidChangeViewState(() => {
       if (panel.active) this.last = panel;
+      // The tab that comes to the front takes the keys: Ctrl+V and Space work with no click first.
+      if (panel.active) post({ type: "focus" });
       this.moved.fire();
     });
 
