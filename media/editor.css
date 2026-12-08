@@ -93,14 +93,15 @@ button.flag.on { border-color: var(--accent); color: var(--accent); }
 #canvas { display: block; width: 100%; outline: none; }
 
 /* A clip's tooltip: a quick look at the clip the pointer rests on. */
-#tip { position: fixed; z-index: 20; max-width: 300px; padding: 6px 9px; pointer-events: none; font-size: 12px; line-height: 1.35;
+/* Its width comes from what it says, never from the room to its right: near the window's right edge it was squeezed, and its text ran out of the frame. */
+#tip { position: fixed; z-index: 20; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100vw - 12px)); overflow-wrap: anywhere; padding: 6px 9px; pointer-events: none; font-size: 12px; line-height: 1.35;
   background: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background, #11131a)); color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground, #d0d4e0));
   border: 1px solid var(--vscode-editorHoverWidget-border, var(--line)); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 #tip[hidden] { display: none; }
 #tip h3 { margin: 0 0 3px; font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
-#tip dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; }
-#tip dt { color: var(--dim); }
-#tip dd { margin: 0; overflow-wrap: anywhere; }
+#tip dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 10px; }
+#tip dt { color: var(--dim); white-space: nowrap; }
+#tip dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 #tip p { margin: 4px 0 0; color: var(--accent); }
 
 /* The inspector: the selected clip's or track's fields. */

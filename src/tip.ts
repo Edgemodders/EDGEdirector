@@ -73,8 +73,9 @@ export function clipTip(doc: SceneDoc, track: Track, clip: Clip, options: TipOpt
     facts.push(["From", play.anim.set ? fileName(play.anim.set) : "A made animation"]);
     const trimmed = play.in > 0.0005 || play.out < play.anim.seconds - 0.0005;
     if (trimmed) facts.push(["Plays", `${num(play.in)} to ${num(play.out)} s of ${num(play.anim.seconds)} s`]);
-    const how = [play.speed !== 1 ? `speed ${num(play.speed)}` : "", play.loops > 1 ? `${play.loops} loops` : ""].filter(Boolean).join(", ");
-    if (how) facts.push(["How", how]);
+    // Each under its own name, as the inspector's boxes are called, so a value just set is easy to find.
+    if (play.speed !== 1) facts.push(["Speed", num(play.speed)]);
+    if (play.loops > 1) facts.push(["Loops", String(play.loops)]);
   } else if (seq) {
     title = "Sequence block";
     if (!options.labelShown) facts.push(["Sequence", seq.name || "No name"]);

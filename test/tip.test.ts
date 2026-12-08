@@ -45,7 +45,8 @@ test("a trim, a speed and loops are said only when they are not as made", () => 
   const facts = tipOf(doc, "c2", { labelShown: true }).facts;
   assert.deepEqual(facts.slice(2), [
     ["Plays", "0.5 to 2.5 s of 3 s"],
-    ["How", "speed 2, 3 loops"],
+    ["Speed", "2"],
+    ["Loops", "3"],
   ]);
 });
 
