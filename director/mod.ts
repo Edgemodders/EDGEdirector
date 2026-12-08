@@ -1,13 +1,15 @@
 // EDGEdirector's app in the game. This is its Node mod: it plays scenes (play.mjs has the
 // steps), reads the Desk (floor.ts), and does what the window asks (stage.ts). The window is
 // index.html with page/main.ts; the two talk over REDnode's `channel` (protocol.ts).
-// EDGEdirector in VS Code reaches it through a folder in the player's own Windows profile (inbox.mjs):
-// only the player's own programs can write it, and no port is opened. When REDnode has the editor
-// channel's service call (REDnode #48), EDGEdirector calls service.mjs instead.
+// EDGEdirector in VS Code reaches it through REDnode's editor channel, which calls service.mjs
+// after the player's Allow in the game (REDnode 0.70.0; director/calls.ts has the calls). A folder
+// in the player's own Windows profile (inbox.mjs) carries the quiet things: that the app is alive,
+// where sets are, which scenes VS Code has unsaved.
 import { api, audio, channel, game, pkg, world } from "rednode";
 import * as fs from "node:fs";
 import { deskDir } from "../src/desk";
-import { playDir, put, watchInbox } from "./inbox.mjs";
+import { callsOf } from "./calls";
+import { heartbeat, playDir, put } from "./inbox.mjs";
 import { Player } from "./play.mjs";
 import type { PageMessage, PlayNow } from "./protocol";
 import { fetchSound } from "./sounds";
@@ -77,12 +79,12 @@ stage = new Stage({
 });
 const floor = stage;
 
-// service.mjs runs in this mod and reaches the same player.
-(globalThis as { edgedirectorPlayer?: unknown }).edgedirectorPlayer = player;
+// service.mjs runs in this mod and reaches the same stage manager and player: EDGEdirector's
+// Play in Game and Stop in Game in VS Code come through it.
+(globalThis as { edgedirectorCalls?: unknown }).edgedirectorCalls = callsOf(floor, player, version);
 world.onRespawn((before, after) => player.respawned(before, after));
 channel.on<PageMessage>((m) => void floor.handle(m));
-// EDGEdirector's Play in Game and Stop in Game come through the folder.
-watchInbox({ play: (request: { do?: string; file?: string }) => floor.fromEditor(request), stop: () => floor.fromEditor({ do: "stop" }) }, version);
+heartbeat(version);
 
 // The Desk and the open scene's file are looked at again every few seconds, and the cast's
 // distances while a scene is in the game: the window then follows what VS Code saves.
@@ -100,4 +102,4 @@ setInterval(() => {
 }, 2000);
 
 fs.mkdirSync(playDir(), { recursive: true });
-console.log(`EDGEdirector ${version} ready; the Desk is ${deskDir()}, and VS Code is heard in ${playDir()}`);
+console.log(`EDGEdirector ${version} ready; the Desk is ${deskDir()}; VS Code calls its service through REDnode`);

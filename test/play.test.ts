@@ -7,7 +7,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { Player, placements, refusal, sceneFor, SET, slug } from "../director/play.mjs";
 import type { CueSheet } from "../src/cues";
-import { alive, DirectorVersion, install, installState, lineOf, older, playerVersion, readState, request, stageFor } from "../src/play";
+import { alive, DirectorVersion, install, installState, lineOf, older, playerVersion, readState, stageFor } from "../src/play";
 import { addSetPeople, chooseSet, linkTo, parseSet } from "../src/set";
 import { newDoc } from "../src/doc";
 
@@ -132,15 +132,12 @@ test("a scene on a set loads the set without its directed people; a failure says
   assert.match((await new Player({ world, player: async () => V }).play({ id: "x", sheet: { cues: 1, cast: [] } })).error ?? "", /nobody to play/);
 });
 
-test("EDGEdirector reaches the player through a folder, and copies the player into the game", () => {
+test("the play folder's quiet files, and a developer's copy of the player into the game", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "edgedirector-play-"));
   try {
     const dir = path.join(root, "play");
-    // A request is written whole, with an id and its time.
-    const id = request({ do: "play", sheet: sheet() }, dir, 5000);
-    const sent = JSON.parse(fs.readFileSync(path.join(dir, "request.json"), "utf8"));
-    assert.deepEqual([sent.id, sent.at, sent.do, sent.sheet.scene], [id, 5000, "play", "Alley talk"]);
-    assert.deepEqual(fs.readdirSync(dir), ["request.json"]);
+    fs.mkdirSync(dir, { recursive: true });
+    const id = "p1";
     // The player is alive while its last word is fresh.
     assert.equal(alive(dir, 5000), undefined);
     fs.writeFileSync(path.join(dir, "alive.json"), JSON.stringify({ version: "0.1.0", at: 4000 }));

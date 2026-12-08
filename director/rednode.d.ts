@@ -32,5 +32,7 @@ declare module "rednode" {
   };
   /** The package: `dataDir` is its own folder for files it makes while it runs. */
   export const pkg: { readonly dataDir: string };
+  /** In a service file: who is calling the function that runs now. */
+  export const service: { caller(): { editor?: string; id?: string; name?: string; assistant?: string } | undefined };
   export const channel: { post(data: unknown): void; on<T = unknown>(handler: (data: T) => void): () => void };
 }

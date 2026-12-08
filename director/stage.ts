@@ -58,7 +58,8 @@ export function besideOf(position: Place, yaw: number, back = 1.8): Place & { ya
 export class Stage {
   private view?: SceneView;
   private playing?: string;
-  private from?: "director" | "editor";
+  private from?: "director" | "editor" | "mod";
+  private fromName?: string;
   private error?: string;
   private chosen?: string;
   private pinId?: number;
@@ -84,7 +85,7 @@ export class Stage {
       version: this.deps.version,
       scenes: scenes(this.deps.desk),
       ...(view ? { view } : {}),
-      ...(active && this.playing ? { playing: this.playing, from: this.from } : {}),
+      ...(active && this.playing ? { playing: this.playing, from: this.from, ...(this.from === "mod" && this.fromName ? { fromName: this.fromName } : {}) } : {}),
       play,
       cast,
       ...(this.chosen && view?.tracks.some((t) => t.id === this.chosen && t.mark) ? { chosen: this.chosen } : {}),
@@ -162,15 +163,22 @@ export class Stage {
     if (a?.id !== undefined) this.pinId = await this.deps.pin(a.id, a.name).catch(() => undefined);
   }
 
-  /** A request from EDGEdirector in VS Code (the play folder): the sheet is the editor's, which may be newer than the file. */
-  async fromEditor(request: { do?: string; file?: string }): Promise<void> {
+  /**
+   * A request that came through the service (director/calls.ts): from EDGEdirector in VS Code by
+   * REDnode's editor channel, or from another package. The sheet is the caller's, which may be
+   * newer than the file.
+   */
+  async fromEditor(request: { do?: string; file?: string }, caller?: { editor?: string; name?: string; assistant?: string }): Promise<void> {
     await this.unpin();
     if (request.do === "stop") {
       await this.deps.player.stop();
       return this.publish();
     }
     this.error = undefined;
-    this.from = "editor";
+    // A tool on the player's PC is VS Code; anything else is named as REDnode names it.
+    const tool = !caller || !!caller.editor;
+    this.from = tool ? "editor" : "mod";
+    this.fromName = tool ? undefined : (caller?.name ?? caller?.assistant);
     // VS Code names a file with a small drive letter: the Desk's own spelling is used, so the window knows the row.
     const file = request.file && (scenes(this.deps.desk).find((s) => same(s.file, request.file!))?.file ?? request.file);
     this.playing = file;

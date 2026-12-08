@@ -1,15 +1,18 @@
 // Play in game (D5d): how the extension reaches EDGEdirector's app in the game, and which one it needs.
 // The Director is the REDnode package under director/ (edgedirector), its own release file: a
 // player installs its zip with their mod manager, and EDGEdirector copies nothing into the game's folder
-// (a developer's command aside). EDGEdirector writes request.json
-// into %LOCALAPPDATA%\EDGEdirector\play; the player writes state.json and alive.json beside it. The
-// folder is in the player's own Windows profile, so only their own programs can write it, and no
-// port is opened. No VS Code in here. docs/d5-play-in-game.md, "How VS Code reaches the player".
+// (a developer's command aside). Play and Stop call the game app's service through REDnode's
+// editor channel (src/channel.ts), after the player's Allow in the game. The folder
+// %LOCALAPPDATA%\EDGEdirector\play carries the quiet things: the extension writes roots.json and
+// editor.json there, the game app state.json and alive.json. It is in the player's own Windows
+// profile, so only their own programs can write it. No VS Code in here.
+// docs/play-through-rednode.md; docs/d5-play-in-game.md, "How VS Code reaches the player".
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import manifest from "../director/rednode-app.json";
+import { call, ChannelError, info, RednodeNeeded, type ChannelOptions } from "./channel";
 import type { CueSheet } from "./cues";
 import type { SceneDoc } from "./doc";
 import { fromOf, setOf } from "./set";
@@ -53,12 +56,9 @@ export interface PlayStage {
 
 export interface PlayRequest {
   id: string;
-  /** When it was written: the player does not play one left from before it started. */
-  at: number;
-  do: "play" | "stop";
   /** The scene's file, so the Director shows the scene that plays. The sheet is what plays: it may be newer than the file. */
   file?: string;
-  sheet?: CueSheet;
+  sheet: CueSheet;
   stage?: PlayStage;
   /** D6b: where each of the sheet's sound files is on this PC, by the name the sheet has it under. */
   sounds?: Record<string, string>;
@@ -104,15 +104,50 @@ export function readState(dir = playDir()): PlayState | undefined {
   return s && typeof s.state === "string" ? s : undefined;
 }
 
-/** Writes a request for the player, whole, and answers its id. */
-export function request(what: Omit<PlayRequest, "id" | "at">, dir = playDir(), now = Date.now()): string {
-  const id = crypto.randomBytes(8).toString("hex");
-  fs.mkdirSync(dir, { recursive: true });
-  const tmp = path.join(dir, `request.${process.pid}.tmp`);
-  fs.writeFileSync(tmp, JSON.stringify({ id, at: now, ...what } satisfies PlayRequest));
-  fs.renameSync(tmp, path.join(dir, "request.json"));
-  return id;
+// ---- the game app through REDnode's editor channel -----------------------------------------------
+
+/**
+ * Whether the game app can be called, and if not, why:
+ * `noRednode` REDnode is not running; `oldRednode` it is older than the channel's service call;
+ * `noGame` the game is not linked to it yet; `noApp` the game app is not running there;
+ * `olderApp` it is older than this extension needs; `denied` the player said no in the game;
+ * `failed` anything else, in `text`.
+ */
+export type Ready =
+  | { ok: true; version: string }
+  | { ok: false; why: "noRednode" | "oldRednode" | "noGame" | "noApp" | "olderApp" | "denied" | "failed"; text?: string; running?: string };
+
+/**
+ * Asks REDnode, then the game app. The first call from EDGEdirector to the app waits for the
+ * player's Allow in the game, so this can take as long as the player does.
+ */
+export async function ready(need: string = DirectorVersion, options: ChannelOptions = {}): Promise<Ready> {
+  try {
+    const r = await info(options);
+    if (older(r.version, RednodeNeeded)) return { ok: false, why: "oldRednode", running: r.version };
+    if (!r.connected) return { ok: false, why: "noGame" };
+    const h = await call<{ version?: string }>(PlayerId, "hello", [], options);
+    const version = String(h?.version ?? "0");
+    return older(version, need) ? { ok: false, why: "olderApp", running: version } : { ok: true, version };
+  } catch (e) {
+    if (!(e instanceof ChannelError)) throw e;
+    // A game app from before 0.8.0 has a service with no `hello`: REDnode says the function is not there.
+    if (e.reason === "failed" && e.status === 422 && !/not started/i.test(e.message)) return { ok: false, why: "olderApp" };
+    return { ok: false, why: e.reason, text: e.message };
+  }
 }
+
+/** A new play's id: the game app's state carries it, so a play is told from the one before. */
+export const playId = () => crypto.randomBytes(8).toString("hex");
+
+/** Hands the game app a scene to play. Answers the play's first state. Throws a `ChannelError`. */
+export const sendPlay = (request: PlayRequest, options: ChannelOptions = {}) => call<PlayState>(PlayerId, "play", [request], options);
+
+/** Stops the play in the game. Answers the state it ended in. */
+export const sendStop = (options: ChannelOptions = {}) => call<PlayState>(PlayerId, "stop", [], { timeout: 20000, ...options });
+
+/** What the play is doing now. */
+export const askState = (options: ChannelOptions = {}) => call<PlayState>(PlayerId, "state", [], { timeout: 5000, ...options });
 
 /**
  * Tells the Director where sets are looked for: the Library's root and the open project's folder.

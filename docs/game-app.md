@@ -54,7 +54,7 @@ It ends the split of today, where the scene can be played in the game only by a 
 | VS Code has the scene open, with nothing unsaved | The editor takes the Director's change as an ordinary edit: it shows at once, and Undo takes it back |
 | VS Code has unsaved changes to the scene | The Director is told, shows "Unsaved in VS Code", and its adjust buttons are off for that scene until it is saved. Playing still works, and plays what VS Code has, as Play in Game does today |
 | The Director changes a scene while it plays | The change is saved, and the actor is moved at once where that is possible (a mark, a facing). A change to clips takes effect at Start Again |
-| How the two know of each other | The play folder (`%LOCALAPPDATA%\EDGEdirector\play`), as today: who is alive, what is playing, which scenes have unsaved changes. No port. The folder is in the player's own Windows profile |
+| How the two know of each other | (Since 0.0.40 with the game app 0.8.0, Play and Stop from VS Code go through REDnode's editor channel: [Play in Game through REDnode](play-through-rednode.html). The rest of this row holds.) The play folder (`%LOCALAPPDATA%\EDGEdirector\play`), as today: who is alive, what is playing, which scenes have unsaved changes. No port. The folder is in the player's own Windows profile |
 | Play in Game in VS Code | Stays. With the Director running it does what the Director's Play does, and both show the same play |
 
 ## Parts

@@ -20,10 +20,12 @@ New: Sets: a scene can play on an EDGEbuilder scene, with its props and people
 New: Play in Game, and EDGEdirector's app in the game, which opens, plays and adjusts your scenes there
 New: Pins name places in the world for a scene and its actors; a weather track changes the weather
 New: Audio tracks: sound files with a waveform, and the game's own sounds, heard in the preview and the game
-Needs: REDnode 0.67.2 or later with REDbridge and Codeware, and the game app's zip, for playing in the game
+Needs: REDnode 0.70.0 or later with REDbridge and Codeware, and the game app's zip, for playing in the game
 -->
 
 **New**
+
+- **Play in Game** asks in the game first: VS Code now reaches EDGEdirector's app through REDnode's own call for tools. The first time, REDnode's **Editor request** window in the game asks whether the tool EDGEdirector may call the mod EDGEdirector; after **Allow** the scene plays, and nothing is asked again until the game is restarted. When it cannot play, VS Code says why at once: the game is not running, REDnode is too old, no save is loaded, the app is switched off or older, or you chose Deny. It needs REDnode 0.70.0 or later and the game app 0.8.0.
 
 - A clip's tooltip: rest the pointer on a clip in the timeline for a quick look at it: what it is, when it plays, where it is from, and anything not as usual (a trim, a speed, loops, a rig that does not fit, a note on the game). It leaves out the name when the clip already shows it.
 

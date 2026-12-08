@@ -7,13 +7,23 @@
 //   node dist/director-standin.mjs --write-ms 3000 the first workspot takes that long to write
 //   node dist/director-standin.mjs --port 4173     the page's port (0 for no page)
 //   node dist/director-standin.mjs --kit <file>    REDnode's UI kit (its packages/ui/src/rednode-ui.js), so the page looks as in the game
+//   node dist/director-standin.mjs --channel       also stands in for REDnode's editor channel, which Play in Game in VS Code calls:
+//                                                  it writes %LOCALAPPDATA%\REDnode\editor.json (never over a running REDnode's) and
+//                                                  answers /editor/info and /editor/service.call on 127.0.0.1, with the file's token
+//     --deny            the player says Deny in the game: every call is a 403
+//     --allow-ms 4000   the player takes that long to click Allow, the first time a tool calls
+//     --unlinked        REDnode runs and the game is not linked: a 409
+//     --no-app          REDnode runs and the game app is not switched on: a 404
 // It uses %LOCALAPPDATA%\EDGEdirector\play and the Desk, as the real one does: set LOCALAPPDATA to try it apart.
+import * as crypto from "node:crypto";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as http from "node:http";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { deskDir } from "../src/desk";
-import { playDir, put, watchInbox } from "./inbox.mjs";
+import { callsOf, type Caller } from "./calls";
+import { heartbeat, playDir, put } from "./inbox.mjs";
 import { Player } from "./play.mjs";
 import type { PageMessage, PlayNow, Snapshot } from "./protocol";
 import { fetchSound } from "./sounds";
@@ -92,7 +102,8 @@ stage = new Stage({
   unpin: (id) => call("unpin", [id], true, 5),
 });
 const floor = stage;
-watchInbox({ play: (request: { do?: string; file?: string }) => floor.fromEditor(request), stop: () => floor.fromEditor({ do: "stop" }) }, version);
+heartbeat(version);
+const calls = callsOf(floor, player, version);
 setInterval(() => {
   void (async () => {
     floor.refresh();
@@ -158,4 +169,99 @@ if (port) {
     })
     .listen(port, "127.0.0.1", () => console.log(`The window's page: http://127.0.0.1:${port}/ (this PC only)`));
 }
-console.log(`EDGEdirector stand-in ${version}; the Desk is ${deskDir()}; VS Code is heard in ${playDir()}. Ctrl+C stops it.`);
+// ---- REDnode's editor channel, for Play in Game in VS Code -----------------------------------
+
+/** True when a process with this id runs. */
+const runs = (pid: unknown) => {
+  if (typeof pid !== "number") return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+};
+
+if (process.argv.includes("--channel")) {
+  const deny = process.argv.includes("--deny");
+  const unlinked = process.argv.includes("--unlinked");
+  const noApp = process.argv.includes("--no-app");
+  const allowMs = Number(arg("--allow-ms") ?? 0);
+  const token = crypto.randomBytes(16).toString("hex");
+  const file = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "REDnode", "editor.json");
+  /** Each tool's answer in the Editor request window: asked once, kept until this stand-in ends. */
+  const allowed = new Map<string, Promise<boolean>>();
+  const answer = (res: http.ServerResponse, status: number, body: unknown) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
+  const run = async (body: { editor?: string; package?: string; call?: string; args?: unknown[] }, res: http.ServerResponse) => {
+    if (unlinked) return answer(res, 409, { ok: false, reason: "The game is not linked to REDnode" });
+    if (typeof body.editor !== "string" || typeof body.call !== "string") return answer(res, 400, { ok: false, reason: "A service call needs editor, package and call" });
+    if (body.package !== "edgedirector" || noApp) return answer(res, 404, { ok: false, reason: `No package "${body.package}" is running` });
+    const key = `${body.editor}>${body.package}`;
+    if (!allowed.has(key)) {
+      said("editor-request", body.editor, body.package, deny ? "Deny" : allowMs ? `Allow in ${allowMs} ms` : "Allow");
+      allowed.set(key, new Promise((r) => setTimeout(() => r(!deny), deny ? 0 : allowMs)));
+    }
+    if (!(await allowed.get(key))) return answer(res, 403, { ok: false, reason: `The player denied ${body.editor}` });
+    const caller: Caller = { editor: body.editor, name: `editor:${body.editor}` };
+    const args = Array.isArray(body.args) ? body.args : [];
+    said("service", body.call, body.editor);
+    try {
+      let result: unknown;
+      if (body.call === "hello") result = calls.hello();
+      else if (body.call === "play") result = await calls.play(args[0], caller);
+      else if (body.call === "stop") result = await calls.stop(caller);
+      else if (body.call === "state") result = calls.state();
+      else return answer(res, 422, { ok: false, reason: `edgedirector has no function "${body.call}"` });
+      answer(res, 200, { ok: true, result });
+    } catch (e) {
+      answer(res, 422, { ok: false, reason: (e as Error).message });
+    }
+  };
+  let before: { pid?: unknown } | undefined;
+  try {
+    before = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    // No file: nothing to guard.
+  }
+  if (before && runs(before.pid)) {
+    console.log(`No channel: ${file} belongs to a REDnode (or a stand-in) that is running. Set LOCALAPPDATA to a scratch folder to try the channel apart.`);
+  } else {
+    const server = http.createServer((req, res) => {
+      const url = (req.url ?? "/").split("?")[0];
+      // As REDnode: this PC only, no web pages, and the token of this run.
+      if (req.headers.origin) return void answer(res, 403, { ok: false, reason: "Requests from web pages are refused" });
+      if (req.headers.authorization !== `Bearer ${token}`) return void answer(res, 401, { ok: false, reason: "Not this run's token" });
+      if (req.method === "GET" && url === "/editor/info") return void answer(res, 200, { ok: true, version: "0.80.0-standin", connected: !unlinked });
+      if (req.method === "POST" && url === "/editor/service.call") {
+        let text = "";
+        req.on("data", (c) => (text += c));
+        req.on("end", () => {
+          try {
+            void run(JSON.parse(text), res);
+          } catch {
+            answer(res, 400, { ok: false, reason: "A bad body" });
+          }
+        });
+        return;
+      }
+      answer(res, 404, { ok: false, reason: "No such call" });
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const at = (server.address() as { port: number }).port;
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify({ port: at, token, pid: process.pid }));
+      console.log(`The editor channel's stand-in: 127.0.0.1:${at}, written to ${file}${deny ? "; the player denies" : ""}${unlinked ? "; the game is not linked" : ""}${noApp ? "; the game app is not running" : ""}`);
+    });
+    const tidy = () => {
+      try {
+        if (JSON.parse(fs.readFileSync(file, "utf8")).pid === process.pid) fs.rmSync(file, { force: true });
+      } catch {
+        // Gone already.
+      }
+    };
+    process.on("exit", tidy);
+    process.on("SIGINT", () => process.exit(0));
+    process.on("SIGTERM", () => process.exit(0));
+  }
+}
+console.log(`EDGEdirector stand-in ${version}; the Desk is ${deskDir()}; its play folder is ${playDir()}. Ctrl+C stops it.`);

@@ -14,11 +14,12 @@ Last updated 2026-12-02.
 
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
-| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 105 tests |
+| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-07 | Pass, 113 tests |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
 | [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-07 | Test A passed (2026-12-07, on 0.0.38). Test B partly run: S3 to S6 pass, S7 open. Test E partly run: E1, E2, E3 and E5 pass (2026-11-20). The rest not run |
 | [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | | Not run in VS Code. Seen in a plain browser with the page harness on 2026-12-07 |
+| [Play in Game through REDnode](#play-in-game-through-rednode) | Hand, in VS Code, with a stand-in for the game and for REDnode's channel; no game | 0.0.40, the game app 0.8.0 | | Not run in VS Code. The stand-in's channel was called by hand on 2026-12-07; in the game it is the owner's (Test E, E12 and E14, after the new builds are installed) |
 | [D6a Weather](#d6a-weather) | Hand, in VS Code with the game's files, and a stand-in for the game | D6a | 2026-11-21 | By script: round 1, 8 of 11 (0.0.29); the fixes of 0.0.30 passed their rerun. 0.0.31's small changes and 0.0.32's fixes passed by script; the game path warning's own text was read on 2026-11-26 |
 | [DR3 Pins](#dr3-pins) | Hand, in a browser, with a stand-in for the game; no game | DR3, part 1 | 2026-11-21 | By script: round 1, 10 of 10 (0.0.29, the game app 0.6.0) |
 | [DR3 Pins in the editor](#dr3-pins-in-the-editor) | Hand, in VS Code; no game | DR3, part 2 | 2026-11-21 | By script: round 1, 10 of 10 (0.0.29); round 2, 10 of 10 with 0.0.30's change |
@@ -61,6 +62,7 @@ Every hand test (D1, D2, D3) has passed a round run by script in another session
 - **The rename** (0.0.37 with the game app 0.7.3, 2026-12-02): its check, [The rename](#the-rename), ran by script the same day: ten of its 11 steps as expected, and a fault found and fixed in 0.0.38 (the game app was not told of unsaved scenes). Step 12, which checks the fix, and step 10 as reworded passed their rerun on 2026-12-03. Nothing of it is open.
 - **The owner's Tests A to D** (the spot tests S1 to S12): the owner began them on 2026-12-07, on 0.0.38. Test A passed. Test B: S3 to S6 pass; S7 is open (its words did not say where the Library group is; reworded). C and D not run yet.
 - **The clip tooltip** (0.0.39, asked for by the owner during Test B): its six steps have not run in VS Code; spot S16 in Test A is the owner's look at it.
+- **Play in Game through REDnode** (0.0.40 with the game app 0.8.0): its 14 steps with the stand-in have not run in VS Code. In the game it is Test E's E12 and E14 with the new builds, which are not on the owner's PC yet (it has 0.0.38 and 0.7.3, which use the folder and still work together).
 - The fix of 0.0.8 (a change the inspector refuses puts its box back) passed in D3's round.
 
 ## The owner's tests
@@ -136,7 +138,7 @@ Tests A to D are the spot tests S1 to S12 and S15, one short test for each major
 
 ### Test E: EDGEdirector in the game: play
 
-Written for EDGEdirector 0.0.29 with the game app 0.6.0; run it on the current build (0.0.38 with the game app 0.7.3 on 2026-12-04). The in-game test of D5c, D5d and DR1, run with EDGEdirector's window. It answers D5's questions G1 to G7. Say what you see at each step; the Director's own record of the play is `%LOCALAPPDATA%\EDGEdirector\play\state.json` (each jump's lateness in ms is under `late`).
+Written for EDGEdirector 0.0.29 with the game app 0.6.0; run it on the current build (0.0.38 with the game app 0.7.3 on 2026-12-04). The in-game test of D5c, D5d and DR1, run with EDGEdirector's window. **With the builds on the owner's PC (0.0.38 and 0.7.3) E12 and E14 read as written below.** With 0.0.40 and the game app 0.8.0 (built 2026-12-07, not installed there; they need REDnode 0.70.0 or later) VS Code reaches the game through REDnode: at E12 the first **Play in Game** opens REDnode's **Editor request** window in the game, naming the tool EDGEdirector and the mod EDGEdirector; click **Allow** and the scene plays, and the next play asks nothing; say what the window says and how long VS Code waited. At E14 the line in VS Code changes within about 2 s. It answers D5's questions G1 to G7. Say what you see at each step; the Director's own record of the play is `%LOCALAPPDATA%\EDGEdirector\play\state.json` (each jump's lateness in ms is under `late`).
 
 **Before Tests E to I:** REDnode 0.67.2 or later with REDbridge and Codeware. EDGEdirector in the game: in the EDGEdirector folder run `npm run build`, then `npm run director-zip -- --draft`, and install `dist/EDGEdirector-app-<version>-draft.zip` with EDGEdeck or Vortex. On the owner's PC the game app 0.7.3 is in the game since 2026-12-04 (`red4ext\plugins\REDnode\apps\edgedirector`, copied by Claude at the owner's word), so there nothing is installed first; the scene "Test E" on the Desk (Judy and Panam, each with two clips and a transition, no sequence block) serves where the scene of Test C is asked for. The game running with a save loaded, V standing somewhere open, outside combat. On the Desk, the scene of Test C, saved: two actors (two different people of the game, not V), each with two animation clips joined by a transition, and one of them with a sequence block; the first actor at Right -1 and the second at Right 1, both Turn 180.
 
@@ -330,6 +332,33 @@ What round 1 found, and what was done:
 | Step 10 as written met the message about REDnode first | The step's words changed: the scratch folder gets an empty `red4ext\plugins\REDnode` |
 | Step 4 named the Desk item's folder `Renamed`; step 1 named the Extensions view; step 9 did not say the question about the game's match may come first | The steps' words changed |
 | Step 5: the log and the view say "through REDcode's REDbridge" though `edgedirector.bridgePath` was set, to the same program | Not a finding: in both rounds REDcode's bridge setting and `edgedirector.bridgePath` named the same copy. A separate folder was not tried |
+
+## Play in Game through REDnode
+
+EDGEdirector 0.0.40 with the game app 0.8.0, built 2026-12-07 ([the plan](play-through-rednode.html), agreed that day). **Play in Game** and **Stop in Game** call the game app's service through REDnode's editor channel; the folder way is gone. Nothing plays in the game here: the stand-in runs the game app's own steps and, with `--channel`, stands in for REDnode's channel too (it writes `REDnode\editor.json` under `LOCALAPPDATA` and answers on 127.0.0.1 with that file's token). It replaces steps 3 to 13 of [D5d Play in game, in VS Code](#d5d-play-in-game-in-vs-code) from 0.0.40 on. Not run in VS Code. The channel, the calls and the check were run by unit tests and by hand against the stand-in on 2026-12-07.
+
+**Before you start:** as for D5d: its scene (Judy with two animation clips end to end, V with one clip) and a second scene with an actor and a clip. The game is not running. **Give the VS Code window and the stand-in the same scratch `LOCALAPPDATA`**, so the stand-in's `REDnode\editor.json` is the one EDGEdirector reads and no real REDnode's file is near. `npm run build` first. The stand-in: `node dist/director-standin.mjs --channel`, with the switches each step names. `edgedirector.gamePath` at a scratch game folder with `bin\x64\Cyberpunk2077.exe`, an empty `red4ext\plugins\REDnode`, and no game app in it, unless a step says otherwise.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | With no stand-in running, click **Play in Game**, then **Play Anyway** | At once (no wait of 8 s): the message that Play in Game needs EDGEdirector's app in the game, naming `EDGEdirector-app-0.8.0.zip`, with **Open the Download**. **Cancel**: the button reads Play in Game and the line is empty |
+| 2 | Run **Copy the Development Game App into the Game** (the scratch folder) and click **Play in Game** again | A warning: the game is not running, or REDnode in it is not, with what to do (start the game, switch EDGEdirector on) |
+| 3 | Start the stand-in with `--channel --unlinked`. **Play in Game** | A warning: REDnode runs, and the game is not linked to it yet; load a save |
+| 4 | Stop it, start it with `--channel --no-app`. **Play in Game** | A warning: EDGEdirector's app is in the game's folder and is not running, with what to do |
+| 5 | Stop it, start it with `--channel --deny`. **Play in Game** | The stand-in prints `editor-request "EDGEdirector" "edgedirector" "Deny"`. A warning in VS Code: you denied EDGEdirector in the game, and it holds until REDnode is started again. The button reads Play in Game |
+| 6 | Stop it, start it with `--channel --allow-ms 5000`. **Play in Game** | After about 1.5 s the line reads "Waiting for the game: if REDnode asks there, answer its question". After 5 s it goes on by itself: Writing 1 workspot, Spawning 1 person, Starting the cast, **Playing in the game**; the button reads **Stop in Game**; the playhead runs. The stand-in prints `service "hello"`, `service "play"`, then `write`, `spawn`, `use` and the jumps |
+| 7 | **Stop in Game**, then **Play in Game** again | The line says Stopped: the cast is removed; the stand-in prints one `remove`. The second play asks nothing and waits for nothing: the line starts within a second |
+| 8 | Wait for the scene's end, then **Stop in Game** | The playhead stays at the end and the line says the scene has ended; then Stopped |
+| 9 | While the scene plays, click **Play in Game** in the second scene's tab | The second tab plays. The first tab's button reads Play in Game and its line says another scene plays in the game now |
+| 10 | While a scene plays from VS Code, open the stand-in's page (http://127.0.0.1:4173/), open another scene there and press **Play** | In VS Code, within a second or so, the tab's line says another scene plays in the game now, not in red, and its button reads Play in Game |
+| 11 | Stop the stand-in, start it with `--channel --fail spawn`, **Play in Game** | The line turns red: Not played, Judy could not be spawned, with the stand-in's reason. The button reads Play in Game |
+| 12 | Start the stand-in again with `--channel`, play the scene, and stop the stand-in with Ctrl+C while it plays | Within about 2 s, with no click, the line turns red: the player stopped and its people are gone from the game. The button reads Play in Game. A click on **Stop in Game** in any tab then says the player is not running |
+| 13 | With the stand-in running and a scene playing from VS Code, look at the stand-in's page | The status line ends "(from VS Code)" and the list marks the scene In the game |
+| 14 | Look in the scratch `LOCALAPPDATA\EDGEdirector\play` after the plays | `alive.json`, `state.json`, `roots.json` and `editor.json`; no `request.json` |
+
+| Round | Date | Steps | Result |
+|---|---|---|---|
+| 1 | | | Not run yet |
 
 ## The clip tooltip
 
@@ -710,6 +739,8 @@ What round 2 found, and what was done:
 | Once, after step 11's pick, a message said the scene's unsaved changes were put back from before the window reloaded, though the window had not reloaded. Before it the scene had been opened unsaved (a new hash), saved, closed, and opened again with the set's file renamed | **Open.** Not reproduced and not explained from the code: the page puts unsaved edits back when its kept copy differs from the saved file it was based on, and here a kept copy seems to have outlived a save and close. Nothing was lost. To watch for in later rounds |
 
 ## D5d Play in game, in VS Code
+
+**From 0.0.40 on (2026-12-07) VS Code reaches the game app through REDnode, not this folder: [Play in Game through REDnode](#play-in-game-through-rednode) has the steps for that, and replaces steps 3 to 13 here.** Steps 1, 2, 8 (the question's count), 10 and 11 still hold, run with the stand-in started as `--channel`. The rounds below are the record of the folder way.
 
 EDGEdirector 0.0.23 (first built as 0.0.21, 2026-11-17). It covers D5d's part in VS Code, and D5c's steps against a stand-in: the button, the list before the play, the ask before the player is copied, the line, the playhead, Stop. Nothing plays in the game: a stand-in for EDGEdirector (`node dist/director-standin.mjs`, after `npm run build`) runs the Director's own steps and prints each call it would make. Since 0.0.24 the player is EDGEdirector, its own download: EDGEdirector copies nothing into the game's folder, so step 3 changed; steps 3 and 4 as they are now have not run.
 

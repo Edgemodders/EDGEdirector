@@ -74,7 +74,22 @@ Nothing changes in what plays: the cue sheet, the game app's player and its wind
 
 ## What is built
 
-Nothing yet (2026-12-07).
+All five steps, on 2026-12-07, as EDGEdirector 0.0.40 with the game app 0.8.0. **Not run in VS Code and not run in the game.** Run so far: 8 unit tests (`test/channel.test.ts`, `test/calls.test.ts`), and the stand-in's channel called by hand.
+
+| Part | Where | What |
+|---|---|---|
+| The channel | `src/channel.ts` | `info()` and `call(package, function, args)`. Reads REDnode's `editor.json` (a file whose `pid` no longer runs counts as no REDnode). Each refusal is a `ChannelError` with a `reason`: `noRednode`, `noGame` (409), `noApp` (404), `denied` (403), `failed` (anything else, with REDnode's or the app's words). A call over 2 MB is not sent. A call waits up to 6 minutes, since the first one waits for the player's Allow |
+| The check and the calls | `src/play.ts` | `ready()` asks REDnode's `info`, then the app's `hello`, and answers `ok` or why not: `noRednode`, `oldRednode` (older than 0.70.0), `noGame`, `noApp`, `olderApp` (also an app whose service has no `hello`), `denied`, `failed`. `sendPlay`, `sendStop`, `askState`, `playId`. `request()` and the request file are gone |
+| The extension | `src/extension.ts` | **Play in Game**: `ready()`, then `sendPlay`, whose answer is the play's first state, then `askState` twice a second until the play is over. Waiting more than 1.5 s for the check shows "Waiting for the game: if REDnode asks there, answer its question". A state with another play's id means the game app's window or another mod took over. REDnode or the app gone turns the line red at the next ask; four slow answers in a row do too. **Stop in Game** is `sendStop`, and shows the state it answers. For a missing REDnode or app, the game's folder is looked at to choose the message (no REDnode there, no app, an older app, or not running) |
+| The game app | `director/calls.ts`, `director/service.mjs` | The service offers `hello`, `play`, `stop`, `state`. `play` goes through the stage manager, so the window shows it, and answers when the new play's own state is there. The caller is REDnode's `service.caller()`: a tool reads "(from VS Code)" in the window, another mod is named. `mod.ts` keeps the calls on `globalThis.edgedirectorCalls` for `service.mjs` |
+| The folder | `director/inbox.mjs` | `heartbeat` writes `alive.json` and removes a `request.json` left by an older extension. `state.json` is still written, as the record of a play. `roots.json` and `editor.json` as before |
+| The stand-in | `director/standin.ts` | `--channel` writes `REDnode\editor.json` under `LOCALAPPDATA` (never over one whose `pid` runs) and answers `/editor/info` and `/editor/service.call` with the token, refusing an `Origin` header, as REDnode does. Switches: `--deny`, `--allow-ms <n>`, `--unlinked`, `--no-app`. It prints `editor-request` and each `service` call |
+
+Differences from the plan as written: the playhead's start time comes from `state` (the first answer is usually "writing", before there is one); `alive.json` is no longer read by the extension, which asks the app itself.
+
+**An older pair still works together, a mixed pair does not:** the extension 0.0.38 with the game app 0.7.3 use the folder. The extension 0.0.40 with the app 0.7.3 says the app is older; the extension 0.0.38 with the app 0.8.0 gets no answer.
+
+**Unverified until the game:** that REDnode's answers are as its notes say (the statuses, a `reason` in words, the wait while the Editor request window is open); that `service.caller()` names the tool; how long the window waits before it counts as no answer.
 
 ## Tests
 

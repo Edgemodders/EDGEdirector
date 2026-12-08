@@ -34,8 +34,9 @@ export interface Snapshot {
   view?: SceneView;
   /** The file of the scene that is in the game, when one is. */
   playing?: string;
-  /** Who sent the scene that is in the game: this window, or EDGEdirector in VS Code. */
-  from?: "director" | "editor";
+  /** Who sent the scene that is in the game: this window, EDGEdirector in VS Code, or another mod (named in `fromName`). */
+  from?: "director" | "editor" | "mod";
+  fromName?: string;
   play: PlayNow;
   cast: CastNow[];
   /** The actor that is chosen: the one Adjust works on, marked in the world with a pin while in the game. */

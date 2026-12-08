@@ -1,7 +1,9 @@
-// The folder the extension reaches the Director through: %LOCALAPPDATA%\EDGEdirector\play. The extension writes
-// request.json; the player writes state.json (what the play is doing) and alive.json (that it
-// runs, every two seconds). The folder is in the player's own Windows profile, so only their own
-// programs can write it, and no port is opened. No `rednode` import in here.
+// The folder the game app and the extension share: %LOCALAPPDATA%\EDGEdirector\play. The game app
+// writes state.json (what the play is doing, for the record) and alive.json (that it runs, every
+// two seconds); the extension writes roots.json and editor.json. Play and Stop no longer come
+// through here: EDGEdirector in VS Code calls the service (service.mjs) through REDnode's editor
+// channel. The folder is in the player's own Windows profile, so only their own programs can write
+// it, and no port is opened. No `rednode` import in here.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -20,30 +22,14 @@ export function put(dir, name, value) {
 }
 
 /**
- * Takes requests from the folder for `player` (anything with `play(request)` and `stop()`: play.mjs's
- * Player, or the Director's stage manager in front of it) and says the Director is alive.
- * A request is taken once, by its id; one left from before this started is not played.
- * Answers a function that stops watching.
+ * Says the game app is alive, with its version, now and every two seconds. A request.json left
+ * by an older extension is removed, so nothing reads it as news. Answers a function that stops.
  */
-export function watchInbox(player, version, dir = playDir()) {
+export function heartbeat(version, dir = playDir()) {
   fs.mkdirSync(dir, { recursive: true });
-  let last = "";
-  const started = Date.now();
-  const look = () => {
-    let request;
-    try {
-      request = JSON.parse(fs.readFileSync(path.join(dir, "request.json"), "utf8"));
-    } catch {
-      return;
-    }
-    if (!request?.id || request.id === last) return;
-    last = request.id;
-    if (!(Number(request.at) >= started - 2000)) return;
-    if (request.do === "stop") void player.stop();
-    else if (request.do === "play") void player.play(request);
-  };
+  fs.rmSync(path.join(dir, "request.json"), { force: true });
   const beat = () => put(dir, "alive.json", { version, at: Date.now() });
   beat();
-  const timers = [setInterval(look, 300), setInterval(beat, 2000)];
-  return () => timers.forEach((t) => clearInterval(t));
+  const timer = setInterval(beat, 2000);
+  return () => clearInterval(timer);
 }

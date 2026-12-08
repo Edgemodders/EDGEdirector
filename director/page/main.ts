@@ -211,7 +211,7 @@ function drawStatus(s: Snapshot) {
         ? "Another scene is in the game"
         : s.play.state === "playing" && late
           ? `Playing; ${late} jump${late === 1 ? "" : "s"} did not land`
-          : s.play.text + (Active.includes(s.play.state) && s.from === "editor" ? " (from VS Code)" : "");
+          : s.play.text + (Active.includes(s.play.state) && s.from === "editor" ? " (from VS Code)" : Active.includes(s.play.state) && s.from === "mod" ? ` (from ${s.fromName ?? "another mod"})` : "");
   $("statusText").textContent = text || "Ready";
   $("status").classList.toggle("bad", !!s.error || s.play.state === "failed" || (s.play.state === "playing" && late > 0));
   $("version").textContent = `EDGEdirector ${s.version}`;

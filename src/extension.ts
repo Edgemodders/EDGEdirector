@@ -20,7 +20,8 @@ import { applyEdit, sceneIn, SceneEditorProvider, ViewType, type PinsHost, type 
 import { findPinFiles, pinFileOf, pinPathFor, readPinFile } from "../director/floor";
 import { linkPins, PinsEnding, pinsOf } from "./pins";
 import { cuesOf, playable } from "./cues";
-import { alive, appsDir, DirectorDownload, DirectorVersion, install, installState, lineOf, older, PlayerId, playerVersion, readState, request, soundsFor, stageFor, writeRoots, writeUnsaved } from "./play";
+import { ChannelError, RednodeNeeded } from "./channel";
+import { appsDir, askState, DirectorDownload, DirectorVersion, install, installState, lineOf, PlayerId, playerVersion, playId, ready, sendPlay, sendStop, soundsFor, stageFor, writeRoots, writeUnsaved, type PlayState } from "./play";
 import { Game } from "./game";
 import { castLabel } from "./core/cast";
 import { libraryRoot } from "./core/made";
@@ -279,63 +280,108 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     },
   };
 
-  // ---- Play in game (D5d): the game app is the REDnode package under director/, reached through a folder (src/play.ts) ----
+  // ---- Play in game (D5d): the game app is the REDnode package under director/, called through REDnode's editor channel (src/play.ts, src/channel.ts) ----
   const warn = (text: string) => void vscode.window.showWarningMessage(`EDGEdirector: ${text}`);
   const SwitchOn = "Start the game with a save loaded. In REDnode's Mod Manager (F10), switch EDGEdirector on and allow its two permissions, bridge and archives.";
   /** The notes each scene's play was agreed with: not asked again until they change. */
   const agreed = new Map<string, string>();
   let watching: ReturnType<typeof setInterval> | undefined;
   let telling: ((news: PlayNews) => void) | undefined;
+  /** Counts the plays followed: an answer that comes after its play is over is dropped. */
+  let followed = 0;
   /** The play is over, or its player is gone: nobody is told more. */
   const over = () => {
     clearInterval(watching);
+    followed++;
     telling = undefined;
   };
-  /** Passes on what the player says of the play `id`, until it is over. */
-  const follow = (id: string, tell: (news: PlayNews) => void) => {
+  /** A play's state as the tab is told it. */
+  const newsOf = (s: PlayState): PlayNews => {
+    const active = !["failed", "stopped", "idle"].includes(s.state);
+    return { ...lineOf(s), active, startedAt: s.state === "playing" || s.state === "ended" ? s.startedAt : undefined, length: s.length };
+  };
+  const Denied = "You denied EDGEdirector in the game. It holds until REDnode is started again: restart the game to be asked once more.";
+  /** Asks the game app twice a second what the play `id` is doing, and passes it on, until it is over. */
+  const follow = (id: string, tell: (news: PlayNews) => void, first?: PlayState) => {
     clearInterval(watching);
+    const mine = ++followed;
     telling = tell;
-    const began = Date.now();
     let last = "";
-    watching = setInterval(() => {
-      const s = readState();
-      if (!s || s.id !== id) {
-        if (Date.now() - began < 8000) return;
+    let busy = false;
+    let silent = 0;
+    const take = (s: PlayState) => {
+      // The game app plays one scene at a time: its own window, or another mod, started another.
+      if (s.id !== id) {
         over();
-        return tell({ text: `The player did not answer. ${SwitchOn}`, bad: true, active: false });
-      }
-      // A player that stopped says nothing more (REDnode ends it without notice, and removes its people).
-      if (!alive()) {
-        over();
-        return tell({ text: "The player stopped: its people are gone from the game", bad: true, active: false });
+        return tell({ text: "Another scene plays in the game now", bad: false, active: false });
       }
       const text = JSON.stringify(s);
       if (text === last) return;
       last = text;
-      const active = !["failed", "stopped", "idle"].includes(s.state);
-      tell({ ...lineOf(s), active, startedAt: s.state === "playing" || s.state === "ended" ? s.startedAt : undefined, length: s.length });
-      if (!active) over();
-    }, 250);
+      const news = newsOf(s);
+      tell(news);
+      if (!news.active) over();
+    };
+    if (first) take(first);
+    if (mine !== followed) return;
+    watching = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      askState()
+        .then((s) => {
+          if (mine !== followed) return;
+          silent = 0;
+          take(s);
+        })
+        .catch((e) => {
+          if (mine !== followed) return;
+          // One slow answer is no news. REDnode or the app gone is: REDnode ends a package without notice, and removes its people.
+          const gone = e instanceof ChannelError && e.reason !== "failed";
+          if (!gone && ++silent < 4) return;
+          over();
+          tell({ text: e instanceof ChannelError && e.reason === "denied" ? Denied : "The player stopped: its people are gone from the game", bad: true, active: false });
+        })
+        .finally(() => (busy = false));
+    }, 500);
   };
   context.subscriptions.push({ dispose: () => clearInterval(watching) });
-  /** True when the Director runs in the game. When it is missing or older, says so and offers its download: EDGEdirector copies nothing into the game's folder. */
+  /**
+   * True when the game app answers in the game. When REDnode, the game or the app is not there, or
+   * the app is older, or the player said no, says which; a missing or older app is offered its
+   * download: EDGEdirector copies nothing into the game's folder.
+   */
   const playerReady = async (): Promise<boolean> => {
-    const running = alive();
-    if (running && !older(running, DirectorVersion)) return true;
+    const state = await ready();
+    if (state.ok) return true;
     const get = async (text: string, detail: string) => {
       const go = await vscode.window.showInformationMessage(text, { modal: true, detail }, "Open the Download");
       if (go === "Open the Download") void vscode.env.openExternal(vscode.Uri.parse(DirectorDownload));
       return false;
     };
     const How = `The game app is its own download, EDGEdirector-app-${DirectorVersion}.zip, beside the extension's on EDGEdirector's release page. Install it with your mod manager (EDGEdeck or Vortex), or extract it into the game's folder.`;
-    if (running) return get(`EDGEdirector's app running in the game is ${running}. This extension needs ${DirectorVersion} or later.`, How);
-    const gamePath = await game.gameFolder();
-    if (!gamePath) return warn("no Cyberpunk 2077 folder is set (the setting edgedirector.gamePath, or REDcode's)."), false;
-    const state = installState(DirectorVersion, gamePath);
-    if (state === "noRednode") return warn("REDnode is not in the game's folder (red4ext\\plugins\\REDnode). Play in game needs REDnode 0.67.2 or later, with REDbridge beside it."), false;
-    if (state === "none") return get("Play in game needs EDGEdirector's app in the game.", How);
-    if (state === "older") return get(`EDGEdirector's app in the game's folder is older than this extension needs (${DirectorVersion}).`, How);
-    return warn(`EDGEdirector's app is in the game's folder and is not running. ${SwitchOn}`), false;
+    switch (state.why) {
+      case "denied":
+        return warn(Denied), false;
+      case "oldRednode":
+        return warn(`REDnode ${state.running} runs in the game. Play in Game needs REDnode ${RednodeNeeded} or later.`), false;
+      case "noGame":
+        return warn("REDnode runs, and the game is not linked to it yet. Load a save, then try again."), false;
+      case "olderApp":
+        return get(`EDGEdirector's app running in the game is ${state.running ?? `older than ${DirectorVersion}`}. This extension needs ${DirectorVersion} or later.`, How);
+      case "failed":
+        return warn(`the game did not take the call: ${state.text ?? "no reason was given"}.`), false;
+      case "noRednode":
+      case "noApp": {
+        // Nothing answered: the game's folder says which message helps.
+        const gamePath = await game.gameFolder();
+        const there = gamePath ? installState(DirectorVersion, gamePath) : undefined;
+        if (there === "noRednode") return warn(`REDnode is not in the game's folder (red4ext\\plugins\\REDnode). Play in Game needs REDnode ${RednodeNeeded} or later, with REDbridge beside it.`), false;
+        if (there === "none") return get("Play in Game needs EDGEdirector's app in the game.", How);
+        if (there === "older") return get(`EDGEdirector's app in the game's folder is older than this extension needs (${DirectorVersion}).`, How);
+        if (state.why === "noRednode") return warn(`the game is not running, or REDnode in it is not. ${SwitchOn}`), false;
+        return warn(there ? `EDGEdirector's app is in the game's folder and is not running. ${SwitchOn}` : `EDGEdirector's app is not running in the game. ${SwitchOn}`), false;
+      }
+    }
   };
   // For work on EDGEdirector itself: puts this repo's built Director (dist/director) into the game.
   context.subscriptions.push(
@@ -417,7 +463,16 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
           if (!file || !fs.existsSync(file)) return warn(`the scene's set "${link.name}" was not found, so the scene cannot play on it. Choose the set again, or remove it.`);
           stage = stageFor(doc, fs.readFileSync(file, "utf8"));
         }
-        if (!(await playerReady())) return;
+        // The first call from EDGEdirector to the game app waits for the player's Allow in the game
+        // (REDnode's Editor request window): a wait is said, so the tab does not look stuck.
+        const waiting = setTimeout(() => tell({ text: "Waiting for the game: if REDnode asks there, answer its question", bad: false, active: false }), 1500);
+        let there = false;
+        try {
+          there = await playerReady();
+        } finally {
+          clearTimeout(waiting);
+        }
+        if (!there) return tell({ text: "", bad: false, active: false });
         tellRoots();
         // The player plays one scene at a time: the tab whose scene was playing hears that it was taken over.
         telling?.({ text: "Another scene plays in the game now", bad: false, active: false });
@@ -426,26 +481,37 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         // D6b: the scene's sound files are named to the Director by where they are on this PC.
         // One that is not in the scene's folder is said, and the rest of the scene plays.
         if (heard.missing.length) warn(`${heard.missing.length === 1 ? `the sound file "${heard.missing[0]}" is` : `${heard.missing.length} sound files (${heard.missing.join(", ")}) are`} not in the scene's folder, and left out of the play.`);
-        follow(request({ do: "play", file: document.uri.fsPath, sheet, stage, ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}) }), tell);
+        const id = playId();
+        // Followed from now, so a Stop pressed while the call is on its way finds this tab.
+        const mine = ++followed;
+        clearInterval(watching);
+        telling = tell;
+        try {
+          const first = await sendPlay({ id, file: document.uri.fsPath, sheet, stage, ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}) });
+          if (mine !== followed) return;
+          follow(id, tell, first);
+        } catch (e) {
+          if (!(e instanceof ChannelError)) throw e;
+          if (mine !== followed) return;
+          over();
+          tell({ text: e.reason === "denied" ? Denied : e.reason === "failed" ? `Not played: ${e.message}` : "The game app did not answer: it stopped, or the game did", bad: true, active: false });
+        }
       } catch (e) {
         fail("Play in Game", e);
       }
     },
     async stop() {
+      const tell = telling;
       try {
-        request({ do: "stop" });
-        // The player says when it has stopped. One that is gone says nothing: its people went with it.
-        for (let i = 0; i < 20; i++) {
-          const s = readState();
-          if (s && ["stopped", "failed", "idle"].includes(s.state)) return;
-          if (!alive()) break;
-          await new Promise((r) => setTimeout(r, 500));
-        }
-        const tell = telling;
+        // The game app answers when it has stopped: the cast and the set are gone by then.
+        const s = await sendStop();
         over();
-        tell?.({ text: "The player is not running: nothing is left to stop", bad: false, active: false });
+        tell?.(newsOf(s));
       } catch (e) {
-        fail("Stop in Game", e);
+        over();
+        if (!(e instanceof ChannelError)) return fail("Stop in Game", e);
+        // One that is gone says nothing: its people went with it.
+        tell?.({ text: e.reason === "denied" ? Denied : e.reason === "failed" ? `The game did not stop it: ${e.message}` : "The player is not running: nothing is left to stop", bad: e.reason === "denied" || e.reason === "failed", active: false });
       }
     },
   };
