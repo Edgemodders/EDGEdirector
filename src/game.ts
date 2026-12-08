@@ -106,7 +106,29 @@ export class Game {
     const shared = rc?.bridge?.();
     if (shared?.running && rc?.gamePath()?.toLowerCase() === game.path.toLowerCase()) return { bridge: shared, from: "REDcode's REDbridge" };
     if (this.own?.running && this.ownGame === game.path) return { bridge: this.own, from: "EDGEdirector's own REDbridge" };
+    // One start at a time: every caller that comes while a bridge starts waits for that one.
+    if (this.starting?.game === game.path) return this.starting.done;
+    // A bridge that could not read this folder is not started again for each thing that asks (each body and clip of a preview).
+    if (this.refused?.game === game.path && Date.now() - this.refused.at < 30_000) throw this.refused.error;
+    const done = this.startOwn(game);
+    this.starting = { game: game.path, done };
+    try {
+      return await done;
+    } catch (e) {
+      this.refused = { game: game.path, at: Date.now(), error: e };
+      throw e;
+    } finally {
+      if (this.starting?.done === done) this.starting = undefined;
+    }
+  }
+
+  private starting: { game: string; done: Promise<{ bridge: BridgeClient; from: string } | undefined> } | undefined;
+  private refused: { game: string; at: number; error: unknown } | undefined;
+
+  /** Starts EDGEdirector's own bridge for a game folder. One that fails to answer or to load the game is stopped: no process is left behind. */
+  private async startOwn(game: GameChoice): Promise<{ bridge: BridgeClient; from: string } | undefined> {
     this.own?.stop();
+    this.own = undefined;
     const choice = resolveBridge(settings);
     if (!choice) return undefined;
     this.log(`Starting REDbridge from ${choice.exe} (${choice.from}) for ${game.path}`);
@@ -115,9 +137,15 @@ export class Game {
     b.on("exit", (code: number | null) => this.log(`REDbridge exited (${code}); it starts again when needed`));
     b.on("error", (e: Error) => this.log(`REDbridge could not start: ${e.message}`));
     b.start();
-    const info = await b.info();
-    if (!info.gameLoaded) await b.load(game.path);
-    this.log(`REDbridge ${info.version}, WolvenKit ${info.wolvenKit}`);
+    try {
+      const info = await b.info();
+      if (!info.gameLoaded) await b.load(game.path);
+      this.log(`REDbridge ${info.version}, WolvenKit ${info.wolvenKit}`);
+    } catch (e) {
+      this.log(`REDbridge could not read ${game.path}: ${e instanceof Error ? e.message : String(e)}. It is stopped`);
+      b.stop();
+      throw e;
+    }
     this.own = b;
     this.ownGame = game.path;
     return { bridge: b, from: `REDbridge at ${choice.exe} (${choice.from})` };
@@ -220,6 +248,8 @@ export class Game {
 
   private async load(rebuild: boolean): Promise<void> {
     try {
+      // Read the Game is the player's own ask: the bridge is tried again at once.
+      this.refused = undefined;
       const game = await this.findGame(true);
       if (!game) return this.set("noGame");
       const found = await this.bridgeFor(game);
