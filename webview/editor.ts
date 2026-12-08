@@ -630,15 +630,27 @@ function numberInput(id: string, value: number, step: number, done: (v: number) 
   i.type = "number";
   i.id = id;
   i.value = String(Number(value.toFixed(3)));
-  i.step = String(step);
+  // Any number is valid: a frame's step (1/30 s) made the browser call a typed 1 invalid in a tooltip.
+  // The arrow keys step by `step` here instead.
+  i.step = "any";
   i.min = "0";
   i.addEventListener("change", () => {
     const v = Number(i.value);
-    if (Number.isFinite(v)) done(v);
+    if (i.value.trim() && Number.isFinite(v)) done(v);
     else i.value = String(value);
   });
   i.addEventListener("keydown", (e) => {
     if (e.key === "Enter") i.blur();
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const v = Number(i.value);
+      if (Number.isFinite(v)) {
+        const next = v + (e.key === "ArrowUp" ? step : -step);
+        // A mark has no least value (its `min` is taken off); everything else stops at 0.
+        i.value = String(Number((i.min ? Math.max(0, next) : next).toFixed(3)));
+        i.dispatchEvent(new Event("change"));
+      }
+    }
     e.stopPropagation();
   });
   return i;
@@ -968,7 +980,8 @@ function drawInspector() {
         const world = (d.anchor as { mode: string }).mode === "world";
         // A place that follows a pin the chosen pins no longer have: it keeps its numbers, and says so.
         const placeGone = !!place && !pins.pins.some((p) => p.title === place);
-        if (!d.set)
+        if (d.set) box.append(note("The scene's place is its set's: the scene plays where the set is, so it cannot be put at a pin. Actors can still stand at pins."));
+        else
           box.append(
             field(
               "The scene's place",
