@@ -116,7 +116,7 @@ const preview = mountPreview($("stage"), $("previewNote"), send);
 $("frame").addEventListener("click", () => preview.frame());
 (window as unknown as { edgedirectorPreview: unknown }).edgedirectorPreview = preview;
 // The scene's sound files (D6b): their waveforms on the lanes, and heard when the preview plays.
-const sound = mountSound();
+const sound = mountSound((m) => vscode.postMessage(m));
 (window as unknown as { edgedirectorSound: unknown }).edgedirectorSound = sound;
 
 // ---- messages from the host ----------------------------------------------------------------------
@@ -477,7 +477,7 @@ function draw() {
         g.fillText(clipLabel(c), Math.max(b.x, 0) + 6, b.y + 11);
         g.fillStyle = k.dim;
         g.font = `10px ${k.font}`;
-        g.fillText(`${c.length.toFixed(2)} s${soundOf(c)?.event ? "  ·  game sound, silent here" : ""}`, Math.max(b.x, 0) + 6, b.y + 22);
+        g.fillText(`${c.length.toFixed(2)} s${soundOf(c)?.event ? "  ·  game sound" : ""}`, Math.max(b.x, 0) + 6, b.y + 22);
         g.restore();
       }
       g.globalAlpha = 1;
@@ -806,7 +806,7 @@ function drawInspector() {
           e,
           action("Hear", "Play one recording of this sound in VS Code, through EDGEwave", () => vscode.postMessage({ type: "sound", do: "hear", event: s.event })),
           action("Change Game Sound...", "Pick another of the game's sounds for this clip", () => vscode.postMessage({ type: "sound", do: "pick", clip: clip.id })),
-          note("The clip's length is yours to set: the sound is posted at its start and stopped at its end. It is silent when the preview plays."),
+          note("The clip's length is yours to set: the sound is posted at its start and stopped at its end. When the preview plays, it is heard through EDGEwave, if EDGEwave is installed: one recording from its start, when play reaches the clip's start, one game sound at a time, at its own volume. Without EDGEwave it is silent here."),
         );
       }
     }

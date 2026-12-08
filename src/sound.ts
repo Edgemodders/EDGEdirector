@@ -219,7 +219,7 @@ export function soundCues(doc: SceneDoc): { cues: SoundCue[]; notes: { track: st
         notes.push({ track: track.id, clip: c.id, text: "It pauses while a game menu is open; the scene's clock does not, so after a menu the sound runs behind." });
       } else {
         cues.push({ t: c.start, end: clipEnd(c), event: s.event, clip: c.id, track: track.id });
-        notes.push({ track: track.id, clip: c.id, text: "A game sound is not heard in the preview's play: Hear plays one recording of it, when EDGEwave is installed." });
+        notes.push({ track: track.id, clip: c.id, text: "In the preview a game sound is one recording played through EDGEwave, when EDGEwave is installed: the game may pick another recording, and mixes it its own way." });
         notes.push({ track: track.id, clip: c.id, text: `The game does not say when it does not know the name "${s.event}": it then plays nothing. The sound is posted on V, and stopped at the clip's end.` });
         if (Math.abs(s.volume - 1) > Eps || s.fadeIn > Eps || s.fadeOut > Eps) notes.push({ track: track.id, clip: c.id, text: "A game sound plays at the game's own volume: the clip's volume and fades are not used." });
       }

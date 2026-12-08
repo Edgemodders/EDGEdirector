@@ -1,6 +1,6 @@
 // The page's sound (D6b): the scene's sound files read once each through the browser's audio, for
 // the waveform on the lane and for play with the playhead. Scrubbing is silent. A game sound is
-// not played here: the page has no way to the game's own recordings in time.
+// not played by the page: at its clip's start the host is asked to play it through EDGEwave.
 import type { SceneDoc } from "../src/doc";
 import { soundCues } from "../src/sound";
 
@@ -20,6 +20,8 @@ export interface SoundState {
   /** Whether play is on, and what it started: each file, when in the scene, and how far into the file. */
   playing: boolean;
   started: { file: string; at: number; offset: number; lasts: number }[];
+  /** The game sounds this play will ask the host for, each at its clip's start in the scene. */
+  events: { event: string; at: number }[];
 }
 
 export interface PageSound {
@@ -39,7 +41,16 @@ export interface PageSound {
 
 const PeakRate = 200;
 
-export function mountSound(): PageSound {
+/**
+ * `ask` reaches the host for a game sound: the host plays one recording through EDGEwave when it is
+ * installed, from its start, one at a time. So a game sound is heard only when play reaches its
+ * clip's start, and is stopped at the clip's end and with the play.
+ */
+export function mountSound(ask: (m: { type: "sound"; do: "preview"; event: string } | { type: "sound"; do: "hush" }) => void = () => undefined): PageSound {
+  let timers: number[] = [];
+  let events: SoundState["events"] = [];
+  /** The clip whose game sound was asked for last, until it is stopped. */
+  let sounding: string | undefined;
   let ctx: AudioContext | undefined;
   const audio = () => (ctx ??= new AudioContext());
   /** By address: an address changes when the host names another file. */
@@ -80,6 +91,10 @@ export function mountSound(): PageSound {
 
   const stop = () => {
     on = false;
+    for (const t of timers) clearTimeout(t);
+    timers = [];
+    if (sounding) ask({ type: "sound", do: "hush" });
+    sounding = undefined;
     for (const p of playing) {
       try {
         p.source.stop();
@@ -126,7 +141,24 @@ export function mountSound(): PageSound {
       // A page may not sound before a click or a key: play comes from one.
       void a.resume();
       const now = a.currentTime + 0.03;
+      events = [];
       for (const cue of soundCues(doc).cues) {
+        // A game sound: asked of the host at its clip's start, and stopped at its end unless another has started since.
+        if (cue.event && cue.t >= from - 0.05) {
+          const { event, clip, end } = cue;
+          events.push({ event, at: cue.t });
+          timers.push(
+            window.setTimeout(() => {
+              sounding = clip;
+              ask({ type: "sound", do: "preview", event });
+            }, Math.max(0, cue.t - from) * 1000),
+            window.setTimeout(() => {
+              if (sounding !== clip) return;
+              sounding = undefined;
+              ask({ type: "sound", do: "hush" });
+            }, Math.max(0, end - from) * 1000),
+          );
+        }
         if (!cue.file || cue.end <= from) continue;
         const l = ready.get(urls[cue.file] ?? "");
         if (!l) continue;
@@ -157,7 +189,7 @@ export function mountSound(): PageSound {
       const names = Object.keys(urls);
       const failed: Record<string, string> = {};
       for (const f of names) if (errors.has(urls[f])) failed[f] = errors.get(urls[f])!;
-      return { loaded: names.filter((f) => ready.has(urls[f])), loading: names.filter((f) => !ready.has(urls[f]) && !errors.has(urls[f])), failed, playing: on, started };
+      return { loaded: names.filter((f) => ready.has(urls[f])), loading: names.filter((f) => !ready.has(urls[f]) && !errors.has(urls[f])), failed, playing: on, started, events };
     },
   };
 }

@@ -6,7 +6,7 @@ import * as assert from "node:assert/strict";
 import { Player, weatherAt as cueAt } from "../director/play.mjs";
 import { cuesOf, playable, type CueSheet } from "../src/cues";
 import { addClip, addTrack, EditError, formatDoc, newDoc, parseDoc, type SceneDoc } from "../src/doc";
-import { setWeather, weatherAt, weatherCues, weatherLabel, weatherOf, weatherTint } from "../src/weather";
+import { setWeather, skyAt, weatherAt, weatherCues, weatherLabel, weatherOf, weatherTint } from "../src/weather";
 
 /** A scene with a weather track and two clips: 0 to 4 s and 4 to 6 s, and a third from 8 to 10 s. */
 function scene() {
@@ -36,8 +36,17 @@ test("a weather clip holds a state and a blend; a scene has one weather track", 
   const other = addClip(addTrack(doc, "audio"), addTrack(doc, "audio").tracks[1].id, { start: 0, length: 1 });
   assert.throws(() => setWeather(other.doc, other.id, { state: "WeatherPresets.Rain" }), /Only a clip on the weather track/);
   assert.deepEqual([weatherLabel("WeatherPresets.Heavy_Clouds"), weatherLabel("24h_weather_toxic_rain"), weatherLabel("WeatherPresets.ToxicRain"), weatherLabel("q302_deep_blue")], ["Heavy clouds", "Toxic rain", "Toxic rain", "Q302 deep blue"]);
-  assert.deepEqual([weatherTint("WeatherPresets.Rain"), weatherTint("WeatherPresets.Sunny"), weatherTint("WeatherPresets.Sandstorm"), weatherTint("something")], ["grey", "warm", "sand", undefined]);
+  assert.deepEqual([weatherTint("WeatherPresets.Rain"), weatherTint("WeatherPresets.Sunny"), weatherTint("WeatherPresets.Sandstorm"), weatherTint("something")], ["rain", "warm", "sand", undefined]);
+  assert.deepEqual(["WeatherPresets.Fog", "WeatherPresets.Heavy_Clouds", "WeatherPresets.Storm"].map(weatherTint), ["fog", "cloud", "storm"]);
   assert.deepEqual([weatherAt(doc, 1)?.state, weatherAt(doc, 4.5), weatherAt(doc, 7)], ["WeatherPresets.Rain", undefined, undefined]);
+  // The preview's sky: rain comes in over its blend (2.5 s), holds, and goes out over 10 s after its clip.
+  const shares = (d: SceneDoc, t: number) => skyAt(d, t).map((l) => [l.tint, l.share]);
+  assert.deepEqual([shares(doc, 1.25), shares(doc, 3), shares(doc, 5), shares(doc, 14.5)], [[["rain", 0.5]], [["rain", 1]], [["rain", 0.9]], []]);
+  // A clip that starts where it ends takes over across its own blend: one goes as the other comes.
+  const sunny = setWeather(doc, ids[1], { state: "WeatherPresets.Sunny", blend: 2 });
+  assert.deepEqual([shares(sunny, 5), shares(sunny, 6)], [[["rain", 0.5], ["warm", 0.5]], [["warm", 1]]]);
+  // No blend: at once.
+  assert.deepEqual(shares(setWeather(doc, ids[0], { blend: 0 }), 0), [["rain", 1]]);
   assert.equal(lane, doc.tracks[0].id);
   assert.deepEqual(parseDoc(formatDoc(doc)), doc);
 });

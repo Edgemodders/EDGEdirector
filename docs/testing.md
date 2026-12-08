@@ -273,10 +273,11 @@ EDGEdirector 0.0.28 with the game app 0.5.0. D6a, in the editor and then in the 
 | H6 | Let it play past the clip's end | At 8 s the weather starts back to what it was before the scene, over about 10 s |
 | H7 | Press **Start Again**; when it rains press **Stop** | The weather goes back after Stop too |
 | H8 | In VS Code add a second weather clip right after the first, with **Sunny**; save; play in the game | Rain turns to sun at the join, with no going back between them, and the weather goes back after the second clip |
+| H9 | (0.0.51, in the editor) With the Rain clip's **Blend (s)** at 3, play through its start and its end. Then give clips Fog, Storm and Heavy clouds in turn | The tint comes in over 3 s (the line reads "Weather: Rain, coming in" until it is full) and after the clip goes out over about 10 s ("Weather: Rain, going back"). Rain is blue-grey, storm darker, fog pale and even, cloud plain grey. No rain is drawn. Look: can you tell rain from fog now? |
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | 2026-12-08 | **The editor half, by the owner, in the F5 window on 0.0.50 (the game cannot run: it was updated to 2.51): "H1-H3 all pass."** The owner's notes on H3: the preview's weather jumps to rain at the clip's start with no blend, and it looks like fog, with no rain. Both are as built (a name and a tint; rain, fog, cloud and storm share the grey tint; the Blend goes to the game only). Offered, no answer yet: the tint faded in over the clip's Blend and out after its end, and tints that differ by kind. H4 to H8, in the game, not run |
+| 1 | 2026-12-08 | **The editor half, by the owner, in the F5 window on 0.0.50 (the game cannot run: it was updated to 2.51): "H1-H3 all pass."** The owner's notes on H3: the preview's weather jumps to rain at the clip's start with no blend, and it looks like fog, with no rain. Both are as built (a name and a tint; rain, fog, cloud and storm share the grey tint; the Blend goes to the game only). Built at the owner's yes the same day as 0.0.51 (`skyAt` in `src/weather.ts`; the tint set by `webview/preview.ts`, `state().sky`): the tint fades in over the clip's Blend and out after its end, and rain, storm, fog and cloud each have a tint. Step H9; seen in a headless browser, not run in VS Code. H4 to H8, in the game, not run |
 
 ### Test I: Sound
 
@@ -293,10 +294,11 @@ EDGEdirector 0.0.33 with the game app 0.7.0. D6b, in the editor and then in the 
 | I7 | Press **Play** | Your file is heard at its clip, from the point you trimmed it to, and fades out. Say whether it is in time with the actors, and whether the game's Dialogue volume slider changes it. Say whether the game sound is heard at its clip |
 | I8 | While the file plays press **Pause**, then **Resume** | The sound stops with the actors and goes on from where the scene stands. Say how clean the join is |
 | I9 | Play again and press **Stop** while the file plays; then drag the playhead into the file's clip | Stop fades the sound out. From the playhead the sound starts part way in |
+| I10 | (0.0.51, in the editor, with EDGEwave installed) Put the playhead before the game sound's clip and press Space. Then press Space while it sounds | The game sound is heard when the playhead reaches its clip's start: one recording, from its start. It stops at the clip's end, and when play stops. Say how late it starts, if it is late. Started part way into the clip, it is not heard |
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-08 | **The editor half, by the owner, in the F5 window on 0.0.50: "I1 to I5 pass."** The owner listened, which no scripted round could: a sound file is heard in the preview, and Hear plays. The owner asked for the game sound to be heard when the preview plays, not silent ("It doesn't have to be positional"): built as 0.0.51 through EDGEwave's `playEvent({ show: false })` and `stopSound()`, step I10, not run in VS Code. I6 to I9, in the game, not run |
 
 ### Test J: The camera spike
 

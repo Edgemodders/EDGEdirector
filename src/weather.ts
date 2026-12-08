@@ -37,13 +37,55 @@ export function weatherLabel(state: string): string {
   return bare ? bare[0].toUpperCase() + bare.slice(1) : state;
 }
 
-/** How the preview's background is tinted for a state: grey for rain, fog and cloud, warm for sun, sand for dust. */
-export function weatherTint(state: string): "grey" | "warm" | "sand" | undefined {
+export type Tint = "rain" | "storm" | "fog" | "cloud" | "warm" | "sand" | "plain";
+
+/** How the preview's background is tinted for a state, by its kind: rain, storm, fog and cloud each have their own; warm for sun, sand for dust. */
+export function weatherTint(state: string): Exclude<Tint, "plain"> | undefined {
   const s = state.toLowerCase();
   if (/sand|pollution|toxic/.test(s)) return "sand";
-  if (/rain|fog|cloud|storm|blue/.test(s)) return "grey";
+  if (/storm/.test(s)) return "storm";
+  if (/rain|blue/.test(s)) return "rain";
+  if (/fog/.test(s)) return "fog";
+  if (/cloud/.test(s)) return "cloud";
   if (/sun|clear|morning/.test(s)) return "warm";
   return undefined;
+}
+
+/** How long the game takes to give the weather back after a clip (REDnode's `world.resetWeather`). */
+export const GiveBack = 10;
+
+/** One weather the preview shows at a moment, and how much of it: 0 to 1. */
+export interface SkyLayer {
+  clip: string;
+  state: string;
+  tint: Tint;
+  share: number;
+}
+
+/**
+ * The preview's sky at a moment: each weather clip comes in over its blend from its start, and
+ * goes out after its end, over the next clip's blend where one starts there, else over the 10 s the
+ * game takes to give the weather back. So at a join two weathers show, one going and one coming.
+ * It is what was asked for: the game may blend faster.
+ */
+export function skyAt(doc: SceneDoc, time: number): SkyLayer[] {
+  const clips = (weatherTrack(doc)?.clips ?? []).filter((c) => weatherOf(c)).sort((a, b) => a.start - b.start);
+  const out: SkyLayer[] = [];
+  clips.forEach((c, i) => {
+    if (time < c.start - 1e-6) return;
+    const w = weatherOf(c)!;
+    const rise = (t: number) => (w.blend > 0 ? Math.min(1, Math.max(0, (t - c.start) / w.blend)) : 1);
+    const end = clipEnd(c);
+    let share = rise(Math.min(time, end));
+    if (time > end) {
+      const next = clips[i + 1];
+      const touches = !!next && Math.abs(next.start - end) < Near;
+      const fall = touches ? weatherOf(next)!.blend : GiveBack;
+      share *= fall > 0 ? Math.max(0, 1 - (time - end) / fall) : 0;
+    }
+    if (share > 0.005) out.push({ clip: c.id, state: w.state, tint: weatherTint(w.state) ?? "plain", share: Math.round(share * 1000) / 1000 });
+  });
+  return out;
 }
 
 /** Sets a weather clip's state or blend. What is not named stays. */

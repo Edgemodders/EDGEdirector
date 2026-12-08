@@ -10,7 +10,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { markOf, type Mark, type SceneDoc, type Track } from "../src/doc";
 import { bodies, bodyKey, bodyWant, clipKey, clipWant, clipsNear, poseAt, type BodyWant, type ClipWant } from "../src/pose";
-import { weatherAt, weatherLabel, weatherTint } from "../src/weather";
+import { skyAt, weatherAt, weatherLabel, type SkyLayer, type Tint } from "../src/weather";
 
 /** The host's answer to a `want`. */
 export interface Got {
@@ -40,7 +40,7 @@ export interface Preview {
   /** The view as a viewpoint: where its camera is over the ground, and the way it looks. */
   viewNow(): Mark | undefined;
   /** What the preview has, for tests of the page: bodies standing, files waited for, and the note. */
-  state(): { bodies: number; props: number; pins?: number; weather?: string; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
+  state(): { bodies: number; props: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
 }
 
 interface Loaded {
@@ -175,6 +175,17 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     }
   };
   let shownWeather = "";
+  let shownSky: SkyLayer[] = [];
+  /** Each tint's colour, and how strong it is at the top and at the bottom of the view. */
+  const TintColours: Record<Tint, [number, number, number, number, number]> = {
+    rain: [70, 100, 150, 0.42, 0.14],
+    storm: [50, 60, 95, 0.55, 0.22],
+    fog: [205, 210, 215, 0.34, 0.26],
+    cloud: [120, 130, 145, 0.3, 0.08],
+    warm: [255, 190, 90, 0.22, 0.05],
+    sand: [190, 150, 80, 0.32, 0.1],
+    plain: [160, 160, 190, 0.16, 0.04],
+  };
   // DR3: the scene's pins, as thin posts with their titles.
   const posts = new THREE.Group();
   scene.add(posts);
@@ -491,11 +502,17 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     for (const [reason, what] of failed) lines.unshift(`Not loaded: ${what.length > 3 ? `${what.slice(0, 3).join(", ")} and ${what.length - 3} more` : what.join(", ")}. ${reason.replace(/[.\s]+$/, "")}. Frame tries again`);
     if (loading) lines.unshift(`Loading ${loading} file${loading === 1 ? "" : "s"} from the game…`);
     if (doc && !tracks.length) lines.push(doc.tracks.some((t) => t.kind === "actor") ? "Choose an actor on an actor track, and its body stands here." : "Add an actor track and choose an actor, and its body stands here.");
-    // D6a: the weather the lane holds at this moment. No rain or fog is drawn: a name and a tint.
+    // D6a: the weather the lane holds at this moment. No rain or fog is drawn: a name and a tint,
+    // which comes in over the clip's blend and goes out after its end (src/weather.ts, skyAt).
     const sky = doc ? weatherAt(doc, time) : undefined;
-    stage.dataset.weather = sky ? (weatherTint(sky.state) ?? "plain") : "";
+    shownSky = doc ? skyAt(doc, time) : [];
+    const most = [...shownSky].sort((a, b) => b.share - a.share)[0];
+    stage.dataset.weather = most?.tint ?? "";
+    stage.style.background = shownSky.map((l) => { const [r, g, b, top, low] = TintColours[l.tint]; return `linear-gradient(rgba(${r}, ${g}, ${b}, ${(top * l.share).toFixed(3)}), rgba(${r}, ${g}, ${b}, ${(low * l.share).toFixed(3)}))`; }).join(", ");
     shownWeather = sky ? weatherLabel(sky.state) : "";
-    if (sky) lines.unshift(`Weather: ${shownWeather}`);
+    const under = sky ? shownSky.find((l) => l.state === sky.state) : undefined;
+    if (sky) lines.unshift(`Weather: ${shownWeather}${under && under.share < 0.995 ? ", coming in" : ""}`);
+    else if (shownSky.length) lines.unshift(`Weather: ${weatherLabel(shownSky[shownSky.length - 1].state)}, going back`);
     noteEl.textContent = lines.join("  ·  ");
     noteEl.title = [...lines, ...new Set(tracks.flatMap((t) => { const w = bodyWant(t.actor); return w ? (files.get(bodyKey(w))?.notes ?? []).map((n) => `${t.actor?.name ?? t.name}: ${n}`) : []; }))].join("\n");
     draw();
@@ -561,6 +578,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       props: boxes.children.length,
       pins: posts.children.length,
       weather: shownWeather,
+      sky: shownSky.map((l) => ({ tint: l.tint, share: l.share })),
       waiting: [...files.values()].filter((f) => f.state === "asked").length,
       failed: [...files.values()].filter((f) => f.state === "failed").length,
       note: noteEl.textContent ?? "",

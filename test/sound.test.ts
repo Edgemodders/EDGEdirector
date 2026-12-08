@@ -122,7 +122,7 @@ test("the cue sheet lists the sounds of tracks that are not muted, with notes on
   const [file, event, empty] = d.tracks[0].clips.map((c) => c.id);
   assert.match(said(file), /flat, as if at V/);
   assert.match(said(file), /Dialogue volume/);
-  assert.match(said(event), /not heard in the preview/);
+  assert.match(said(event), /one recording played through EDGEwave/);
   assert.match(said(event), /does not say when it does not know the name "ui_menu_onpress"/);
   assert.match(said(empty), /no sound yet/);
   // Muted: nothing for the game.

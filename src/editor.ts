@@ -50,6 +50,8 @@ type FromPage =
   | { type: "sound"; do: "event"; track: string; at: number }
   | { type: "sound"; do: "pick"; clip: string }
   | { type: "sound"; do: "hear"; event: string }
+  | { type: "sound"; do: "preview"; event: string }
+  | { type: "sound"; do: "hush" }
   /** The page's answer to `measure`: how long a sound file is, or why it could not be read. */
   | { type: "measured"; key: string; seconds?: number; error?: string }
   /** Copy: what the page holds now goes to every scene's tab, so it can be pasted in another scene. */
@@ -102,6 +104,10 @@ export interface SoundHost {
   pickEvent(document: vscode.TextDocument, clip: string): Promise<void>;
   /** Plays one recording of a game sound, through EDGEwave. */
   hear(event: string): Promise<void>;
+  /** The preview's play reached a game sound's clip: plays one recording through EDGEwave, saying nothing when it cannot. */
+  preview(event: string): Promise<void>;
+  /** Stops the game sound the preview's play started. */
+  hush(): Promise<void>;
 }
 
 /** What the editor asks about a scene's pins, named places from a pin file (DR3). */
@@ -352,6 +358,8 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
           if (m.do === "file") return this.sounds.addFile(document, m.track, m.at, measure);
           if (m.do === "event") return this.sounds.addEvent(document, m.track, m.at);
           if (m.do === "pick") return this.sounds.pickEvent(document, m.clip);
+          if (m.do === "preview") return this.sounds.preview(m.event);
+          if (m.do === "hush") return this.sounds.hush();
           return this.sounds.hear(m.event);
         case "measured": {
           const waiting = measuring.get(m.key);

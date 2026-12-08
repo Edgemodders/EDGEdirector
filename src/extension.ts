@@ -581,8 +581,12 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   interface WaveApi {
     apiVersion: number;
     soundEvents(o: { query?: string; limit?: number }): Promise<{ name: string; loops?: boolean; min?: number; max?: number; music?: boolean }[]>;
-    playEvent(o: { name: string; show?: boolean }): Promise<{ ok: boolean; reason?: string }>;
+    playEvent(o: { name: string; show?: boolean }): Promise<{ ok: boolean; reason?: string; where?: string }>;
+    /** Stops what `playEvent` plays with `show: false` (EDGEwave's docs/api.md, "Playing with no tab"). */
+    stopSound?(): Promise<unknown>;
   }
+  /** Game sounds the preview's play does not try again in this window: EDGEwave could not play them in VS Code. */
+  const noPreview = new Set<string>();
   const wave = async (): Promise<WaveApi | undefined> => {
     const ext = vscode.extensions.getExtension<WaveApi>("edgemodders.edgewave");
     if (!ext) return undefined;
@@ -706,6 +710,27 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         if (!r.ok) warn(`"${event}" was not played: ${r.reason ?? "EDGEwave gave no reason"}`);
       } catch (e) {
         fail("Hear", e);
+      }
+    },
+    async preview(event) {
+      // Quiet: without EDGEwave, or for a sound it cannot play here, the preview's play stays as silent as it was.
+      try {
+        const api = await wave();
+        if (!api || noPreview.has(event)) return;
+        const r = await api.playEvent({ name: event, show: false });
+        if (r.ok && r.where !== "game") return;
+        noPreview.add(event);
+        // A music cue, or an event with no recordings, EDGEwave plays in the running game: not from a preview.
+        if (r.ok) await api.stopSound?.();
+      } catch {
+        noPreview.add(event);
+      }
+    },
+    async hush() {
+      try {
+        await (await wave())?.stopSound?.();
+      } catch {
+        // Nothing was playing, or EDGEwave is gone.
       }
     },
   };
