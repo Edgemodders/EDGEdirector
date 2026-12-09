@@ -40,7 +40,7 @@ export interface Preview {
   /** The view as a viewpoint: where its camera is over the ground, and the way it looks. */
   viewNow(): Mark | undefined;
   /** What the preview has, for tests of the page: bodies standing, files waited for, and the note. */
-  state(): { bodies: number; props: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
+  state(): { bodies: number; props: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
 }
 
 interface Loaded {
@@ -187,6 +187,21 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     sand: [150, 120, 85, 0.5, 0.26],
     plain: [160, 160, 190, 0.16, 0.04],
   };
+  /**
+   * The sun's light on the bodies under each tint: its colour and its strength. With no weather it
+   * is white at 1.4. A sunny state also shows the sun itself in the sky; every other state hides it.
+   */
+  const SunLight: Record<Tint, [number, number]> = {
+    rain: [0x9fb4d8, 0.7],
+    storm: [0x8090b8, 0.45],
+    fog: [0xdde2e8, 0.6],
+    cloud: [0xc4ccd8, 0.8],
+    warm: [0xffe2a8, 2.2],
+    sand: [0xb08a58, 0.5],
+    plain: [0xffffff, 1.4],
+  };
+  const NoWeather = new THREE.Color(0xffffff);
+  let shownSun = 0;
   // DR3: the scene's pins, as thin posts with their titles.
   const posts = new THREE.Group();
   scene.add(posts);
@@ -519,7 +534,19 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     shownSky = doc ? skyAt(doc, time) : [];
     const most = [...shownSky].sort((a, b) => b.share - a.share)[0];
     stage.dataset.weather = most?.tint ?? "";
-    stage.style.background = shownSky.map((l) => { const [r, g, b, top, low] = TintColours[l.tint]; return `linear-gradient(rgba(${r}, ${g}, ${b}, ${(top * l.share).toFixed(3)}), rgba(${r}, ${g}, ${b}, ${(low * l.share).toFixed(3)}))`; }).join(", ");
+    // The sun shows as far as a sunny state is in, and the light on the bodies goes with each state.
+    shownSun = Math.round(Math.min(1, shownSky.reduce((n, l) => n + (l.tint === "warm" ? l.share : 0), 0)) * 1000) / 1000;
+    const light = NoWeather.clone();
+    let strength = 1.4;
+    for (const l of shownSky) {
+      const [colour, power] = SunLight[l.tint];
+      light.lerp(new THREE.Color(colour), l.share);
+      strength += (power - strength) * l.share;
+    }
+    sun.color.copy(light);
+    sun.intensity = strength;
+    const disc = shownSun > 0.005 ? [`radial-gradient(circle at 80% 16%, rgba(255, 248, 215, ${(0.95 * shownSun).toFixed(3)}) 0, rgba(255, 236, 170, ${(0.9 * shownSun).toFixed(3)}) 3.5%, rgba(255, 205, 110, ${(0.35 * shownSun).toFixed(3)}) 7%, rgba(255, 200, 110, 0) 24%)`] : [];
+    stage.style.background = [...disc, ...shownSky.map((l) => { const [r, g, b, top, low] = TintColours[l.tint]; return `linear-gradient(rgba(${r}, ${g}, ${b}, ${(top * l.share).toFixed(3)}), rgba(${r}, ${g}, ${b}, ${(low * l.share).toFixed(3)}))`; })].join(", ");
     shownWeather = sky ? weatherLabel(sky.state) : "";
     const under = sky ? shownSky.find((l) => l.state === sky.state) : undefined;
     if (sky) lines.unshift(`Weather: ${shownWeather}${under && under.share < 0.995 ? ", coming in" : ""}`);
@@ -590,6 +617,8 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       pins: posts.children.length,
       weather: shownWeather,
       sky: shownSky.map((l) => ({ tint: l.tint, share: l.share })),
+      sun: shownSun,
+      light: Math.round(sun.intensity * 100) / 100,
       waiting: [...files.values()].filter((f) => f.state === "asked").length,
       failed: [...files.values()].filter((f) => f.state === "failed").length,
       note: noteEl.textContent ?? "",
