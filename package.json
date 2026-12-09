@@ -2,7 +2,7 @@
   "name": "edgedirector",
   "displayName": "EDGEdirector: Cyberpunk 2077 Animation Director",
   "description": "A director's tool for the video game Cyberpunk 2077: design and stitch animations and acting sequences for the game's characters, and play them in the running game. A game modding tool.",
-  "version": "0.0.51",
+  "version": "0.0.52",
   "publisher": "edgemodders",
   "preview": true,
   "pricing": "Free",

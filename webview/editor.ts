@@ -668,7 +668,8 @@ function numberInput(id: string, value: number, step: number, done: (v: number) 
       e.preventDefault();
       const v = Number(i.value);
       if (Number.isFinite(v)) {
-        const next = v + (e.key === "ArrowUp" ? step : -step);
+        // To the next whole step, so a frame's third of a tenth does not drift: 1, 1.033, 1.067.
+        const next = Math.round((v + (e.key === "ArrowUp" ? step : -step)) / step) * step;
         // A mark has no least value (its `min` is taken off); everything else stops at 0.
         i.value = String(Number((i.min ? Math.max(0, next) : next).toFixed(3)));
         i.dispatchEvent(new Event("change"));
@@ -1549,7 +1550,8 @@ function copySelected(): boolean {
 function copyTrack(): boolean {
   const track = doc && findTrack(doc, selTrack);
   if (!track) return false;
-  hold({ track });
+  // The actor's place goes along as numbers: a place by the track's order would be another in the scene it lands in.
+  hold({ track: track.actor ? { ...track, actor: { ...track.actor, at: { ...(track.actor.at as object | undefined), ...markOf(doc!, track.id) } } } : track });
   say(`The track "${track.name}" is copied with ${count(track.clips.length, "clip")}. Paste here or in another scene's tab`);
   return true;
 }

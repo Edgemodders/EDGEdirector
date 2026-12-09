@@ -76,6 +76,11 @@ export class Game {
   private loading: Promise<void> | undefined;
   private readonly entities = new Map<string, EntityFacts>();
 
+  /** A line in the EDGEdirector output channel, for what has no place on screen. */
+  note(line: string): void {
+    this.log(line);
+  }
+
   private log(line: string): void {
     this.output.appendLine(`${new Date().toISOString().slice(11, 19)} ${line}`);
   }

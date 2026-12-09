@@ -17,8 +17,8 @@ Last updated 2026-12-02.
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-08 | Pass, 120 tests |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
-| [The viewpoint](#the-viewpoint) | Hand, in VS Code, and a stand-in for the game | 0.0.48, the game app 0.9.0 | | Not run yet. In the game it is the owner's (Test E, E15 and E16) |
-| [Copy and paste across scenes](#copy-and-paste-across-scenes) | Hand, in VS Code | 0.0.46 | | Not run yet |
+| [The viewpoint](#the-viewpoint) | Hand, in VS Code, and a stand-in for the game | 0.0.48, the game app 0.9.0 | 2026-12-08 | Passed by script: 10 of 10 (on 0.0.51), and by the owner's hand in the editor. In the game it is the owner's (Test E, E15 and E16) |
+| [Copy and paste across scenes](#copy-and-paste-across-scenes) | Hand, in VS Code | 0.0.46 | 2026-12-08 | Passed by script: 9 of 9 (on 0.0.51), and by the owner's hand. Step 10 (0.0.52) not run |
 | [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-08 | Test A passed (2026-12-07, on 0.0.38), and its part 2, what was built since (the viewpoint, copy and paste, the clip tooltip S16, number boxes, the + on an EDGEbuilder scene), on 2026-12-08 in the F5 window on 0.0.48 to 0.0.50. Test B passed (2026-12-07, on 0.0.38; S7 once its wording was cleared up). Test C passed (2026-12-07, on 0.0.38; S9's last part once its step was reworded). Test D passed (2026-12-08, in the F5 window on 0.0.44 and 0.0.45). Test E partly run: E1, E2, E3 and E5 pass (2026-11-20); E4 answered, E6 to E9 and E11 pass but E8b (2026-12-08: Pause holds late and Resume does not go on in place, a fault, open); E10, E12, E13, E14 open; E15 and E16 (the viewpoint, 0.0.48 with the game app 0.9.0) not run. F to J not run |
 | [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | 2026-12-08 | Passed by script: 6 of 6 (on 0.0.42). The owner's look at it is S16 in Test A |
 | [The Library and Project views](#the-library-and-project-views) | Hand, in VS Code, with the game's files, an EDGE Library and, for one step, a REDcode project | 0.0.41 | 2026-12-08 | Passed by script: 13 of 13 (on 0.0.42), and 0.0.43's Reveal button on a row of another kind |
@@ -273,7 +273,7 @@ EDGEdirector 0.0.28 with the game app 0.5.0. D6a, in the editor and then in the 
 | H6 | Let it play past the clip's end | At 8 s the weather starts back to what it was before the scene, over about 10 s |
 | H7 | Press **Start Again**; when it rains press **Stop** | The weather goes back after Stop too |
 | H8 | In VS Code add a second weather clip right after the first, with **Sunny**; save; play in the game | Rain turns to sun at the join, with no going back between them, and the weather goes back after the second clip |
-| H9 | (0.0.51, in the editor) With the Rain clip's **Blend (s)** at 3, play through its start and its end. Then give clips Fog, Storm and Heavy clouds in turn | The tint comes in over 3 s (the line reads "Weather: Rain, coming in" until it is full) and after the clip goes out over about 10 s ("Weather: Rain, going back"). Rain is blue-grey, storm darker, fog pale and even, cloud plain grey. No rain is drawn. Look: can you tell rain from fog now? |
+| H9 | (0.0.51, in the editor) With the Rain clip's **Blend (s)** at 3, play through its start and its end. Then give clips Fog, Heavy clouds, Sandstorm and Sunny in turn | The tint comes in over 3 s (the line reads "Weather: Rain, coming in" until it is full) and after the clip goes out over about 10 s ("Weather: Rain, going back"). Rain is blue-grey, fog pale and even, cloud plain grey, sand a heavy grey-brown, sun a light warm yellow. No rain is drawn. (The game's list has no weather named Storm in 2.51, so the darker storm tint shows only for a name typed by hand.) Look: can you tell rain from fog now? By script on 2026-12-08 (EDGEweb, 0.0.51): as expected, the share rising to 1 over 3 s and falling over 10 s; Sandstorm and Sunny looked nearly the same brown, which 0.0.52 changes; a weather clip that ends at the scene's end leaves the tint full, since play stops there |
 
 | Round | Date | Result |
 |---|---|---|
@@ -294,7 +294,7 @@ EDGEdirector 0.0.33 with the game app 0.7.0. D6b, in the editor and then in the 
 | I7 | Press **Play** | Your file is heard at its clip, from the point you trimmed it to, and fades out. Say whether it is in time with the actors, and whether the game's Dialogue volume slider changes it. Say whether the game sound is heard at its clip |
 | I8 | While the file plays press **Pause**, then **Resume** | The sound stops with the actors and goes on from where the scene stands. Say how clean the join is |
 | I9 | Play again and press **Stop** while the file plays; then drag the playhead into the file's clip | Stop fades the sound out. From the playhead the sound starts part way in |
-| I10 | (0.0.51, in the editor, with EDGEwave installed) Put the playhead before the game sound's clip and press Space. Then press Space while it sounds | The game sound is heard when the playhead reaches its clip's start: one recording, from its start. It stops at the clip's end, and when play stops. Say how late it starts, if it is late. Started part way into the clip, it is not heard |
+| I10 | (0.0.51, in the editor, with EDGEwave installed) Put the playhead before the game sound's clip and press Space. Then press Space while it sounds | The game sound is heard when the playhead reaches its clip's start: one recording, from its start. It stops at the clip's end, and when play stops. Say how late it starts, if it is late. Started part way into the clip, it is not heard. (0.0.52) The EDGEdirector output channel has a line for each: "Preview: the game sound ... is played through EDGEwave" and "Preview: the game sound is stopped", or why it was not played. By script on 2026-12-08 (EDGEweb, 0.0.51, EDGEwave's main): the page's side as expected (`state().events`), no message and no error with or without EDGEwave; the host's two requests could not be read by the script, which the output lines are for |
 
 | Round | Date | Result |
 |---|---|---|
@@ -490,10 +490,10 @@ EDGEdirector 0.0.48 with the game app 0.9.0, built 2026-12-08 at the owner's wor
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-08 | **By script (EDGEweb's nightly, 0.0.51 at `2a8998c`, the stand-in at the game app 0.9.0): 10 of 10 as expected**; step 6's two pictures go to the owner as a Look. Step 2's file had `"view": {"x":1,"y":2,"yaw":180}`; step 3's camera was at `[1, 1.7, -2]`; step 5: a new actor got Turn 79 with the viewpoint's at 259, and the older actor kept 0; step 7: a set and a place at a pin each take the section away, and after the place the numbers were back; step 9: the stand-in spawned the actor at the scene's origin 1 m east and 2 m north of V, facing south. Seen: when a scene opens with the viewpoint nobody set, the mark is close to the preview's camera, so its post and frame filled the left foreground: 0.0.52 draws only the ring and the arrow on the ground while the view is within 2.5 m of it |
 | The owner, by eye | 2026-12-08 | In the F5 window on 0.0.48, six steps given in chat (the section and the mark; typing Forward and Turn; Look from Viewpoint; Viewpoint from View; a new actor's Turn; none on a set or in a sequence): "V1-V6 all pass." These are steps 1 to 5, 7 in part and 8 of this test. The owner asked whether the viewpoint needs a gizmo to turn and tilt it: answered in chat, nothing built |
 
-**0.0.49 (2026-12-08), at the owner's word:** plainer words for what the **+** on an EDGEbuilder scene does (it fixes where the scene plays), in the row's tooltip, the name box's prompt and the inspector's Set note. Step 10. Not run.
+**0.0.49 (2026-12-08), at the owner's word:** plainer words for what the **+** on an EDGEbuilder scene does (it fixes where the scene plays), in the row's tooltip, the name box's prompt and the inspector's Set note. Step 10. It passed by script with round 1.
 
 ## Copy and paste across scenes
 
@@ -512,10 +512,11 @@ EDGEdirector 0.0.46, built 2026-12-08 at the owner's ask during Test D: what is 
 | 7 | In scene 1 select a clip and press Ctrl+D. Then in scene 2 press Ctrl+V | Ctrl+D makes a copy after the clip in scene 1. Scene 2's paste is still what was last copied with Ctrl+C (V's track of step 6), not the duplicated clip |
 | 8 | Open a sequence's tab and press Ctrl+V with a track copied; then copy an animation clip in a scene and paste it in the sequence | The track is refused: a sequence has one track. The clip lands on the sequence's lane |
 | 9 | Close scene 2's tab and open it again from the Desk; press Ctrl+V without clicking in the page first | What was last copied is still pasted: a tab opened later is told too, and (0.0.50) a scene just opened has the keyboard, so no click is needed first. Space plays the same way |
+| 10 | (0.0.52) In scene 1 give a track an actor and type no place for it, so it stands by its track's order (the second actor track: Right 0.8). Copy the track and paste it in a scene with no actor tracks | The pasted actor stands at Right 0.8, where it stood in scene 1, not at Right 0 by its order in the new scene |
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-08 | **By script (EDGEweb's nightly, 0.0.51 at `2a8998c`): 9 of 9 as expected.** The desktop clipboard was not written. Seen: a pasted track whose place was never typed (saved with a turn alone) took its place from its order in the new scene, so it could stand elsewhere than where it came from: 0.0.52 copies a track with its place as numbers (step 10, not run). The owner's C1 to C5 passed by hand the same day (Test A, part 2) |
 
 ## The clip tooltip
 

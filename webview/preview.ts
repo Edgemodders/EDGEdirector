@@ -183,7 +183,8 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     fog: [205, 210, 215, 0.34, 0.26],
     cloud: [120, 130, 145, 0.3, 0.08],
     warm: [255, 190, 90, 0.22, 0.05],
-    sand: [190, 150, 80, 0.32, 0.1],
+    // Heavier and greyer than the sun's, which it was hard to tell from.
+    sand: [150, 120, 85, 0.5, 0.26],
     plain: [160, 160, 190, 0.16, 0.04],
   };
   // DR3: the scene's pins, as thin posts with their titles.
@@ -235,6 +236,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   // ground, a post to eye height, and a small frame the way V looks.
   const Eye = 1.7;
   const viewMark = new THREE.Group();
+  let viewUpright: THREE.Object3D = new THREE.Group();
   viewMark.visible = false;
   scene.add(viewMark);
   {
@@ -248,16 +250,25 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     const corners = [[-w, Eye + h, -d], [w, Eye + h, -d], [w, Eye - h, -d], [-w, Eye - h, -d]];
     const points: number[] = [0, 0, 0, ...eye];
     corners.forEach((c, n) => points.push(...eye, ...c, ...c, ...corners[(n + 1) % 4]));
+    const lines = (p: number[]) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+      return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: colour }));
+    };
+    viewUpright = lines(points);
     // An arrow on the ground, the way V looks.
-    points.push(0, 0.003, -0.19, 0, 0.003, -0.6, 0, 0.003, -0.6, -0.08, 0.003, -0.48, 0, 0.003, -0.6, 0.08, 0.003, -0.48);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-    viewMark.add(ring, new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: colour })));
+    viewMark.add(ring, viewUpright, lines([0, 0.003, -0.19, 0, 0.003, -0.6, 0, 0.003, -0.6, -0.08, 0.003, -0.48, 0, 0.003, -0.6, 0.08, 0.003, -0.48]));
   }
   let viewAt: Mark | undefined;
-  /** The mark is not drawn while the view looks from inside it: its frame would lie across the picture. */
+  /**
+   * The mark is not drawn while the view looks from inside it: its frame would lie across the picture.
+   * Near it (the view a scene opens with is close behind V), only the ring and the arrow on the
+   * ground are drawn, so the post and the frame do not fill the foreground.
+   */
   const showView = () => {
-    viewMark.visible = !!viewAt && camera.position.distanceTo(new THREE.Vector3(viewAt.x, Eye, -viewAt.y)) > 0.3;
+    const far = viewAt ? camera.position.distanceTo(new THREE.Vector3(viewAt.x, Eye, -viewAt.y)) : 0;
+    viewMark.visible = !!viewAt && far > 0.3;
+    viewUpright.visible = far > 2.5;
   };
   controls.addEventListener("change", showView);
   const setView = (view: Mark | undefined) => {

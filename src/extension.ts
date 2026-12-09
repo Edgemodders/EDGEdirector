@@ -716,19 +716,25 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       // Quiet: without EDGEwave, or for a sound it cannot play here, the preview's play stays as silent as it was.
       try {
         const api = await wave();
-        if (!api || noPreview.has(event)) return;
+        if (!api) return game.note(`Preview: the game sound "${event}" is not played: EDGEwave is not installed`);
+        if (noPreview.has(event)) return;
         const r = await api.playEvent({ name: event, show: false });
-        if (r.ok && r.where !== "game") return;
+        if (r.ok && r.where !== "game") return game.note(`Preview: the game sound "${event}" is played through EDGEwave`);
         noPreview.add(event);
+        game.note(`Preview: the game sound "${event}" is not played here: ${r.ok ? "EDGEwave has no recording of it to play in VS Code" : (r.reason ?? "EDGEwave gave no reason")}`);
         // A music cue, or an event with no recordings, EDGEwave plays in the running game: not from a preview.
         if (r.ok) await api.stopSound?.();
-      } catch {
+      } catch (e) {
         noPreview.add(event);
+        game.note(`Preview: the game sound "${event}" is not played here: ${(e as Error).message}`);
       }
     },
     async hush() {
       try {
-        await (await wave())?.stopSound?.();
+        const api = await wave();
+        if (!api?.stopSound) return;
+        await api.stopSound();
+        game.note("Preview: the game sound is stopped");
       } catch {
         // Nothing was playing, or EDGEwave is gone.
       }
