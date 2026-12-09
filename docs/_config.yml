@@ -42,6 +42,8 @@ nav:
     url: /play-through-rednode.html
   - title: Library and Project views
     url: /views.html
+  - title: V as an actor
+    url: /v-as-an-actor.html
   - title: Extension API
     url: /api.html
   - title: Tests
