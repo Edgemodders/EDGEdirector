@@ -549,6 +549,7 @@ EDGEdirector 0.0.56, built 2026-12-12 (LN3 of [the lines plan](lines.html)): whe
 | 7 | Delete both lines and save | The output says the scene has no line the game can speak. `lines\archive` and `lines\packed` are gone; `lines.json` says 0 |
 | 8 | Disable EDGEquest (or use a window without it), add a line and save; then run the command | The output says the lines' scenes were not written and that it needs EDGEquest with its speaking scene writer; the command says the same in a warning. The line stays on the lane |
 | 9 | Open a scene whose line was added with 0.0.54 or 0.0.55 (round 1's "Line one") and select that line | **In the game** says it was picked by an older EDGEdirector and to delete it and add it again |
+| 10 | (0.0.57) Add a line to a scene and save; look in `lines\archive\mod\edgedirector\lines` and at the output | 32 scene files, `slot_01.scene` to `slot_32.scene`, and `slots.questphase`. The output's line names no warning about scenes with no lines. `lines.json` says 1 line |
 
 Not run yet.
 

@@ -698,7 +698,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   };
   // Lines (LN3): a scene's lines are written as small game scenes by EDGEquest's writer and packed,
   // into `lines` beside the scene's file, when the scene is saved with lines that changed.
-  type QuestApi = { apiVersion: number; writeSpeakingFiles(request: { outDir: string; scenes: unknown[] }): Promise<{ files?: string[]; errors?: string[]; warnings?: string[] }> };
+  type QuestApi = { apiVersion: number; writeSpeakingFiles(request: { outDir: string; scenes: unknown[]; phase?: unknown }): Promise<{ files?: string[]; errors?: string[]; warnings?: string[] }> };
   const quest = async (): Promise<QuestApi | undefined> => {
     const ext = vscode.extensions.getExtension<QuestApi>("edgemodders.edgequest");
     if (!ext) return undefined;

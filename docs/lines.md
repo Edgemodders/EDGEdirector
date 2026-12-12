@@ -106,6 +106,10 @@ Found on the real game (2.51, a script outside VS Code): 810 voices, read in abo
 
 Found with the real writer and the game (2.51, REDbridge 0.23.0): one of Judy's lines, by her voice tag and its game scene, was written with no error and no warning (8 KB, the line registered, 1000 ms in, 2433 ms long) and packed (8 KB). The 32 placeholders with the phase and its `.xl` were written too: 34 files, each placeholder with the writer's warning that a scene with no actor at all is unverified in the game.
 
+**0.0.57 (2026-12-12), from REDnode's answer on the in-game part:** a scene's archive carries **all 32 slots and the phase** each time (a line's scene where a line is, a scene with no line elsewhere), under the one name `edgedirector_lines.archive`. The game app's own download carries an archive of the same name with 32 scenes with no line and the same phase. So a swap is a plain replacement of one archive by another, and no path is ever in two archives; which archive wins when two hold one path has not been seen in a running game. The phase is never changed by a swap: it is read at a save's load.
+
+**For LN4 (REDnode, 2026-12-12):** `archives.reload([fullPath], { refresh: false })` from the game app copies the file into the game's `archive\pc\mod` (replacing the mounted archive of the same name, or adding it) and swaps it in, in about 110 ms; it answers `{ reloaded, failed: [{ file, why }], via, ms }`, needs the `archives` permission, and throws at the main menu or for a missing file. `refresh: false` keeps REDnode's spawns as they are. Swap only while none of that archive's scenes plays. A slot whose fact is never set is never read by the game.
+
 **Not built:** the voice heard in the preview (the rest of LN2: a voice file is a `.wem`, and no tool here plays one in VS Code yet); the scenes (LN3); anything in the game (LN4). A line's language is always `en-us`. An older game app (0.9.0 and before) refuses a scene that has a line lane.
 
 ## Asked of other tools

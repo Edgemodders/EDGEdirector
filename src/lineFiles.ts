@@ -1,14 +1,16 @@
 // Lines (LN3): a scene's lines written as game scenes and packed, in `lines` beside the scene's
 // file:
-//   lines/archive/mod/edgedirector/lines/slot_01.scene ...   what EDGEquest's writer wrote
-//   lines/packed/edgedirector_lines.archive                  the same, packed, for the game app to swap in
+//   lines/archive/mod/edgedirector/lines/slot_01.scene ...   what EDGEquest's writer wrote: all 32 slots
+//                                                            (a line's scene, or one with no line) and the phase
+//   lines/packed/edgedirector_lines.archive                  the same, packed, for the game app to swap in:
+//                                                            it replaces the archive of that name in the game whole
 //   lines/lines.json                                         what was written, and of which lines
 // The writer (EDGEquest's writeSpeakingFiles) and the packer (REDbridge's project.pack) are handed
 // in, so this file has no VS Code in it and is unit tested with stand-ins. docs/lines.md.
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { SceneDoc } from "./doc";
-import { linesKey, speakingScenes, spokenLines, type SpeakingScene } from "./lineScenes";
+import { idleScenes, linesKey, slotsPhase, speakingScenes, spokenLines, type SpeakingScene } from "./lineScenes";
 
 /** The folder a scene's written lines are kept in, beside the scene's file. */
 export const LinesFolder = "lines";
@@ -21,7 +23,9 @@ export interface WriterResult {
   errors: string[];
   warnings: string[];
 }
-export type Writer = (request: { outDir: string; scenes: SpeakingScene[] }) => Promise<WriterResult>;
+/** A slot nobody uses: a scene with no actor and no line. */
+export type IdleScene = ReturnType<typeof idleScenes>[number];
+export type Writer = (request: { outDir: string; scenes: (SpeakingScene | IdleScene)[]; phase: ReturnType<typeof slotsPhase> }) => Promise<WriterResult>;
 export type Packer = (dir: string, outDir: string, modName: string) => Promise<{ archive: string }>;
 
 /** What `lines.json` keeps. */
@@ -101,11 +105,16 @@ export async function writeLines(sceneFile: string, doc: SceneDoc, write: Writer
   fs.mkdirSync(fresh, { recursive: true });
   let result: WriterResult;
   try {
-    result = await write({ outDir: fresh, scenes: speakingScenes(lines) });
+    // Every slot and the phase, each time: the archive replaces the one in the game whole, under the
+    // same name, so no path is ever in two archives (REDnode's word on #4, 2026-12-12). The phase is
+    // the same in every scene's archive and in the game app's own.
+    result = await write({ outDir: fresh, scenes: [...speakingScenes(lines), ...idleScenes(lines.map((l) => l.slot))], phase: slotsPhase() });
   } catch (e) {
     fs.rmSync(fresh, { recursive: true, force: true });
     throw e;
   }
+  // The writer warns of each scene with no line that it is a placeholder: meant here, so not passed on.
+  result = { ...result, warnings: result.warnings.filter((w) => !/has no lines/i.test(w)) };
   if (result.errors.length || !result.files.length) {
     fs.rmSync(fresh, { recursive: true, force: true });
     return { state: "refused", lines: lines.length, errors: result.errors.length ? result.errors : ["The writer wrote no file and gave no reason"], warnings: result.warnings };

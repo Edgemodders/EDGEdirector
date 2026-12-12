@@ -106,10 +106,10 @@ test("the lines folder: written and packed once, left alone while current, rewri
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "edgedirector-lines-"));
   const file = path.join(dir, "Alley.edgedir");
   const s = scene();
-  const asked: { scenes: number; outDir: string }[] = [];
+  const asked: { scenes: number; spoken: number; slots: number; outDir: string }[] = [];
   let refuse = false;
-  const write: Writer = async ({ outDir, scenes }) => {
-    asked.push({ scenes: scenes.length, outDir });
+  const write: Writer = async ({ outDir, scenes, phase }) => {
+    asked.push({ scenes: scenes.length, spoken: scenes.filter((sc) => sc.lines.length).length, slots: phase.slots.length, outDir });
     if (refuse) return { files: [], errors: ["a line's speaker is not in the scene"], warnings: [] };
     const files = scenes.map((sc) => {
       const f = path.join(outDir, sc.path);
@@ -142,10 +142,13 @@ test("the lines folder: written and packed once, left alone while current, rewri
   assert.equal((await writeLines(file, one.doc, write, pack)).state, "same");
   assert.equal((await writeLines(file, moveClips(one.doc, [one.id], 3), write, pack)).state, "same");
   assert.equal(asked.length, 1);
+  // Every slot is asked for each time, with the phase: the line's scene and 31 with no line.
+  assert.deepEqual([asked[0].scenes, asked[0].spoken, asked[0].slots], [32, 1, 32]);
+  assert.ok(fs.existsSync(path.join(linesDir(file), "archive", "mod", "edgedirector", "lines", "slot_32.scene")));
   // A second line: both are written again.
   const two = addLineClip(one.doc, s.benLane, line(2), 0).doc;
   assert.equal((await writeLines(file, two, write, pack)).state, "written");
-  assert.deepEqual([asked.length, asked[1].scenes, packs.length], [2, 2, 2]);
+  assert.deepEqual([asked.length, asked[1].scenes, asked[1].spoken, packs.length], [2, 32, 2, 2]);
   assert.ok(fs.existsSync(path.join(linesDir(file), "archive", "mod", "edgedirector", "lines", "slot_02.scene")));
   // The writer refuses: its words come back, and what was there stays.
   refuse = true;
