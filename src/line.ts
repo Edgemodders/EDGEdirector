@@ -3,7 +3,8 @@
 //   track: { "kind": "line", "of": "t1", "voice": { "tag": "judy", "id": "123" }, ... }
 //   clip:  "line": { "id": "3301234567890123456", "set": "base\\localization\\en-us\\lipsync\\...anims",
 //                    "clip": "f_2DCE...", "voice": "base\\localization\\en-us\\vo\\...wem",
-//                    "text": "The words.", "seconds": 2.9, "language": "en-us" }
+//                    "text": "The words.", "seconds": 2.9, "language": "en-us",
+//                    "scene": "base\\quest\\...\\the_scene.scene" }
 // A clip is as long as its voice. In the game each line is a small scene of its own (docs/lines.md),
 // and a person is in one scene at a time, so a line needs a gap after it before the actor's next.
 // Pure: no files, no VS Code, nothing read from the game.
@@ -25,6 +26,8 @@ export interface Line {
   seconds: number;
   /** The language the set and the voice are in; absent for `en-us`. */
   language?: string;
+  /** The game scene the line is spoken in, by its game path: where the speaker's face idle is copied from (LN3). */
+  scene?: string;
 }
 
 /** Whose voice a line lane's lines are picked from: a voice tag's name and id, as the game's lip sync map holds them. */
@@ -64,7 +67,8 @@ export function lineOf(clip: Clip): Line | undefined {
   const voice = text(l.voice);
   const words = plainWords(text(l.text));
   const language = text(l.language);
-  return { id, set, clip: name, ...(voice ? { voice } : {}), ...(words ? { text: words } : {}), seconds: l.seconds, ...(language && language !== "en-us" ? { language } : {}) };
+  const scene = text(l.scene);
+  return { id, set, clip: name, ...(voice ? { voice } : {}), ...(words ? { text: words } : {}), seconds: l.seconds, ...(language && language !== "en-us" ? { language } : {}), ...(scene ? { scene } : {}) };
 }
 
 /** What a line clip is called on the lane when it has no name of its own: its words, or its clip's name. */
