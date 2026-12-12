@@ -8,6 +8,8 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **Changed**
 
+- A scene with spoken lines opens here: each actor's line lane shows in the strip under the actor, with the lines' words. The lines do not play in the game yet, and the scene's notes say so. An older app refuses such a scene as one it cannot read.
+
 - **Play in Game** and **Stop in Game** in VS Code now come through REDnode's own call for tools, not a folder of files. The first time, REDnode's **Editor request** window asks whether the tool EDGEdirector may call this mod: **Allow** lets VS Code play scenes here until the game is restarted; **Deny** refuses it until then. The app needs REDnode 0.70.0 or later, and EDGEdirector 0.0.40 or later in VS Code (an older extension's Play in Game is not heard). Another mod may call `play`, `stop` and `state` too; the window then names it.
 
 - The whole tool is named EDGEdirector now (it was EDGEdir): the VS Code extension and this app are its two parts. The app's name, id and folder in the game stay as they are. Its Desk and the folder it hears VS Code through are in `%LOCALAPPDATA%\EDGEdirector` (they were in `%LOCALAPPDATA%\EDGEdir`). Its release file is `EDGEdirector-app-<version>.zip`.

@@ -13,7 +13,7 @@ export const Extension = ".edgedir";
 /** The document version this build writes. */
 export const Version = 1;
 
-export const TrackKinds = ["actor", "audio", "camera", "weather", "script", "video", "ai"] as const;
+export const TrackKinds = ["actor", "line", "audio", "camera", "weather", "script", "video", "ai"] as const;
 export type TrackKind = (typeof TrackKinds)[number];
 
 /** What a clip on an actor track is; on any other track a clip's kind is the track's. */
@@ -89,6 +89,8 @@ export interface Track {
   name: string;
   /** On an actor track: who acts. Absent until one is chosen. */
   actor?: Actor;
+  /** On a line lane (src/line.ts): the id of the actor track it belongs to and stands under. */
+  of?: string;
   mute?: boolean;
   lock?: boolean;
   clips: Clip[];
@@ -118,6 +120,7 @@ const round = (t: number) => Math.round(t * 1e6) / 1e6;
 
 export const TrackKindNames: Record<TrackKind, string> = {
   actor: "Actor",
+  line: "Line",
   audio: "Audio",
   camera: "Camera",
   weather: "Weather",
@@ -173,7 +176,24 @@ export function parseDoc(text: string): SceneDoc {
     });
     t.clips.sort((a, b) => a.start - b.start);
   });
+  // A line lane names its actor's track, and one actor has one lane.
+  const owned = new Set<string>();
+  doc.tracks.forEach((t, i) => {
+    if (t.kind !== "line") return;
+    const owner = doc.tracks!.find((o) => o.kind === "actor" && o.id === t.of);
+    if (!owner) throw new Error(`Track ${i + 1} is a line lane with no actor's track ("of" names none)`);
+    if (owned.has(owner.id)) throw new Error(`Track ${i + 1} is a second line lane for "${owner.name}"`);
+    owned.add(owner.id);
+  });
+  doc.tracks = under(doc.tracks);
   return doc as SceneDoc;
+}
+
+/** The tracks with each line lane right under its actor's track; the rest keep their order. */
+function under(tracks: Track[]): Track[] {
+  const lanes = tracks.filter((t) => t.kind === "line");
+  if (!lanes.length) return tracks;
+  return tracks.filter((t) => t.kind !== "line").flatMap((t) => [t, ...lanes.filter((l) => l.of === t.id)]);
 }
 
 /** The text of a document, as the editor writes it. */
@@ -682,6 +702,8 @@ export function setView(doc: SceneDoc, change: Partial<Mark>): SceneDoc {
 export function addTrack(doc: SceneDoc, kind: TrackKind, name?: string): SceneDoc {
   // D6a: the game has one weather at a time.
   if (kind === "weather" && doc.tracks.some((t) => t.kind === "weather")) throw new EditError("A scene has one weather track: the game has one weather at a time");
+  // Lines: a line lane is made for an actor (addLineTrack in src/line.ts).
+  if (kind === "line") throw new EditError("A line lane belongs to an actor: select the actor's track and click Add Line Lane");
   let label = name?.trim() || TrackKindNames[kind];
   if (!name) for (let n = 2; doc.tracks.some((t) => t.name === label); n++) label = `${TrackKindNames[kind]} ${n}`;
   return withTracks(doc, [...doc.tracks, { id: nextTrackId(doc), kind, name: label, clips: [] }]);
@@ -689,7 +711,8 @@ export function addTrack(doc: SceneDoc, kind: TrackKind, name?: string): SceneDo
 
 export function removeTrack(doc: SceneDoc, trackId: string): SceneDoc {
   if (!findTrack(doc, trackId)) throw new EditError("That track is no longer in the scene");
-  return withTracks(doc, doc.tracks.filter((t) => t.id !== trackId));
+  // An actor's line lane goes with it.
+  return withTracks(doc, doc.tracks.filter((t) => t.id !== trackId && !(t.kind === "line" && t.of === trackId)));
 }
 
 /** A track's name, mute or lock. A locked track can still be unlocked, renamed and muted. */
@@ -715,10 +738,12 @@ export function setTrack(doc: SceneDoc, trackId: string, change: { name?: string
 export function moveTrack(doc: SceneDoc, trackId: string, toIndex: number): SceneDoc {
   const from = doc.tracks.findIndex((t) => t.id === trackId);
   if (from < 0) throw new EditError("That track is no longer in the scene");
+  if (doc.tracks[from].kind === "line") throw new EditError("A line lane stays under its actor: move the actor's track");
   const tracks = [...doc.tracks];
   const [track] = tracks.splice(from, 1);
   tracks.splice(Math.max(0, Math.min(tracks.length, toIndex)), 0, track);
-  return withTracks(doc, tracks);
+  // Every line lane goes back under its actor, so a move never parts the two.
+  return withTracks(doc, under(tracks));
 }
 
 // ---- Edits: clips ----
@@ -737,6 +762,7 @@ export function addClip(doc: SceneDoc, trackId: string, clip: NewClip): { doc: S
   const next = changeTrack(doc, trackId, (t) => {
     open(t);
     const kind = clip.kind ?? clipKinds(t.kind)[0];
+    if (t.kind === "line") throw new EditError("A line lane holds spoken lines: add one with Add Line");
     if (!clipKinds(t.kind).includes(kind)) throw new EditError(`${TrackKindNames[t.kind]} tracks do not hold ${kind} clips`);
     const length = Math.max(frame(doc), toFrame(doc, clip.length));
     const start = freeStart(t, kind, toFrame(doc, clip.start), length);
@@ -812,6 +838,7 @@ export function trimClip(doc: SceneDoc, clipId: string, edge: "start" | "end", t
   open(f.track);
   const { clip } = f;
   if (clip.kind === "sequence") throw new EditError("A sequence block is as long as its sequence. Unpack it to change its clips");
+  if (clip.kind === "line") throw new EditError("A line is as long as its voice: it cannot be trimmed");
   const end = clipEnd(clip);
   const others = f.track.clips.filter((c) => c.id !== clip.id && !mayOverlap(clip.kind, c.kind));
   let start = clip.start;
@@ -857,6 +884,7 @@ export function splitClip(doc: SceneDoc, clipId: string, time: number): { doc: S
   const { clip } = f;
   if (clip.kind === "transition") throw new EditError("A transition cannot be split");
   if (clip.kind === "sequence") throw new EditError("A sequence block cannot be split. Unpack it first");
+  if (clip.kind === "line") throw new EditError("A line cannot be split: it is one spoken line");
   const at = toFrame(doc, time);
   if (at <= clip.start + Eps || at >= clipEnd(clip) - Eps) throw new EditError("The playhead is not inside the clip");
   const id = nextClipId(doc);
@@ -914,7 +942,7 @@ export function pasteClips(doc: SceneDoc, trackId: string, clips: Clip[], at: nu
 }
 
 /** What Copy holds: clips of one kind of track, or a whole track. It goes from one scene's tab to another's. */
-export type Held = { kind: TrackKind; clips: Clip[] } | { track: Track };
+export type Held = { kind: TrackKind; clips: Clip[] } | { track: Track; line?: Track };
 
 /** Whether something is what Copy holds, as far as Paste needs it. */
 export function isHeld(v: unknown): v is Held {
@@ -929,8 +957,9 @@ export function isHeld(v: unknown): v is Held {
  * clips. It does not stay a person of a set, and its mark keeps following a pin only where this
  * scene has a pin of that name and a place of its own. Gives the new track's id.
  */
-export function pasteTrack(doc: SceneDoc, track: Track): { doc: SceneDoc; id: string } {
+export function pasteTrack(doc: SceneDoc, track: Track, line?: Track): { doc: SceneDoc; id: string } {
   if (track.kind === "weather" && doc.tracks.some((t) => t.kind === "weather")) throw new EditError("A scene has one weather track: the game has one weather at a time");
+  if (track.kind === "line") throw new EditError("A line lane is copied with its actor: copy the actor's track");
   const v = playerTrack(doc);
   if (track.actor?.player && v) throw new EditError(`V is already in this scene, on the track "${v.name}"`);
   let name = track.name;
@@ -951,5 +980,21 @@ export function pasteTrack(doc: SceneDoc, track: Track): { doc: SceneDoc; id: st
       next.actor = { ...next.actor, at: mark };
     }
   }
-  return { doc: withTracks(doc, [...doc.tracks, next]), id: next.id };
+  // The actor's line lane comes along, under the copy.
+  const lane: Track[] =
+    next.kind === "actor" && line?.kind === "line" && Array.isArray(line.clips)
+      ? [
+          {
+            ...line,
+            id: nextId(doc, "t", new Set([next.id])),
+            of: next.id,
+            clips: sorted(line.clips).map((c) => {
+              const id = nextId(doc, "c", taken);
+              taken.add(id);
+              return { ...c, id };
+            }),
+          },
+        ]
+      : [];
+  return { doc: withTracks(doc, [...doc.tracks, next, ...lane]), id: next.id };
 }

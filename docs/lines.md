@@ -4,7 +4,7 @@ title: Lines
 
 # <span class="y">Lines</span>: an actor speaks
 
-**Status: a plan for the owner's review, written on 2026-12-12. Not agreed, nothing built.** Seven questions, L1 to L7, are at [the end](#questions-for-the-owner). It answers [EDGEdirector #4](https://github.com/Edgemodders/EDGEdirector/issues/4), which the REDnode session filed and asked to start at the owner's word; that word came relayed, so agreement to this plan is the owner's word in EDGEdirector's own session.
+**Status: agreed by the owner on 2026-12-12, all seven questions as recommended** (L1 to L7, at [the end](#questions-for-the-owner)). Written the same day. What is built of it is at [What is built](#what-is-built). It answers [EDGEdirector #4](https://github.com/Edgemodders/EDGEdirector/issues/4), which the REDnode session filed at the owner's word.
 
 The owner asked for spoken lines on 2026-12-08: an actor says a line, lips moving, while their body plays its clips. The design's section [Lines: an actor speaks](design.html#lines-an-actor-speaks) proposed a line track beside the actor's and left the game's side open until REDnode's spike. The spike has answered. This plan is the whole feature on that answer.
 
@@ -67,6 +67,25 @@ Judy stands with her arms crossed and, two seconds in, says one of her own lines
 | **LN5 The owner's test** | **Test L**, in the game: one actor, one line; a line through a clip change; two actors who speak in turn; a line changed in VS Code and played again with no reload; Stop in the middle of a line | LN4 |
 
 LN1 can be built at once and run by script. LN2 to LN4 each wait on another tool, named in the table.
+
+## What is built
+
+**LN1 The lane and the clip, with the picker of LN2: EDGEdirector 0.0.54 with the game app 0.10.0 (2026-12-12). 128 unit tests; the page seen in a headless browser with the harness; the line list read from the real game (2.51) by a script. Not run in VS Code.**
+
+| Part | Where |
+|---|---|
+| The line lane and the line clip: `track.of`, `track.voice`, `clip.line`; `lineOf`, `lineLabel`, `lineTrackOf`, `speakerOf`, `voiceOf`, `addLineTrack`, `setVoice`, `addLineClip`, `guessVoice`, `lineNotes`, `SceneTail` (3 s) | `src/line.ts` (pure) |
+| The document's rules: the track kind `line`; a lane names an actor's track and is read back under it; it goes with its actor at Remove, at a move and at a copy (`pasteTrack(doc, track, line)`, `Held.line`); a line is not trimmed, split or made empty; Add Track does not offer the kind | `src/doc.ts` |
+| The notes under **In the game**: lines do not play in the game yet (once for a lane); a line too soon after the one before; a line with nobody to say it. The cue sheet carries no lines yet | `src/cues.ts` (note kind `line`) |
+| The tooltip: the words in full, the speaker, the time | `src/tip.ts` |
+| The page: the lane's head (Line · the speaker), the clip's inspector (Says, Speaker, Line id, Voice file, Lip sync), the lane's inspector (Speaker, Voice, **Add Line...**, **Choose Voice...**, **Remove Line Lane**), **Add Line Lane** on an actor's track, **Add Line** in the toolbar, a double-click on the lane | `webview/editor.ts`, `media/editor.css`, `src/editor.ts` (`#addLine`, the page message `line`, `LineHost`) |
+| The pickers: whose voice (the game's 810 voices, the one that fits the actor's name first), then a line of that voice (its words, its length, its scene), filled scene by scene as the game is read | `src/linePicker.ts`, the `lines` host in `src/extension.ts` |
+| REDcode's line list, copied unchanged from its `packages/lipsync-core/src/lines.ts` at `195e5d3`: the game's lip sync map, each scene's set, the words and the voice file, through REDbridge (`anims.info`, `loc.lines`, `hash.resolve`) | `src/core/lipsyncLines.ts` |
+| The game app reads a scene with line lanes and shows them in its strip; it plays none | `director/floor.ts`; the app's version 0.10.0 |
+
+Found on the real game (2.51, a script outside VS Code): 810 voices, read in about 4 s the first time; Judy's first 30 scenes of 58 in 3 s (826 lines, 821 with words, 823 with a voice file), the next 30 in under a second.
+
+**Not built:** the voice heard and the words shown in the preview (the rest of LN2); the scenes (LN3); anything in the game (LN4). A line's language is always `en-us`. An older game app (0.9.0 and before) refuses a scene that has a line lane.
 
 ## Asked of other tools
 

@@ -14,7 +14,8 @@ Last updated 2026-12-02.
 
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
-| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-08 | Pass, 120 tests |
+| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-12 | Pass, 128 tests |
+| [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | | Not run (15 steps, one a Look) |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
 | [The viewpoint](#the-viewpoint) | Hand, in VS Code, and a stand-in for the game | 0.0.48, the game app 0.9.0 | 2026-12-08 | Passed by script: 10 of 10 (on 0.0.51), and by the owner's hand in the editor. In the game it is the owner's (Test E, E15 and E16) |
@@ -495,6 +496,32 @@ EDGEdirector 0.0.48 with the game app 0.9.0, built 2026-12-08 at the owner's wor
 | The owner, by eye | 2026-12-08 | In the F5 window on 0.0.48, six steps given in chat (the section and the mark; typing Forward and Turn; Look from Viewpoint; Viewpoint from View; a new actor's Turn; none on a set or in a sequence): "V1-V6 all pass." These are steps 1 to 5, 7 in part and 8 of this test. The owner asked whether the viewpoint needs a gizmo to turn and tilt it: answered in chat, nothing built |
 
 **0.0.49 (2026-12-08), at the owner's word:** plainer words for what the **+** on an EDGEbuilder scene does (it fixes where the scene plays), in the row's tooltip, the name box's prompt and the inspector's Set note. Step 10. It passed by script with round 1.
+
+## Lines, in the editor
+
+EDGEdirector 0.0.54, built 2026-12-12 on the owner's yes to [the lines plan](lines.html) (LN1, with the picker of LN2): an actor's track gets a line lane under it, and one of the game's own lines is picked onto it from a voice of the game. `src/line.ts`, `src/linePicker.ts`, `src/core/lipsyncLines.ts` (REDcode's, copied), the rules in `src/doc.ts`; 8 unit tests in `test/line.test.ts`. The page was seen in a headless browser with the harness, and the line list was read from the real game (2.51) by a script. Not run in VS Code. Lines do not play in the game, and the preview does not speak them yet.
+
+**Before you start:** as for D2 Clips, part 2 (the game's files and REDbridge 0.14.0 or later; no game running). A scene with two actor tracks: Judy with two animation clips, and a second track with no actor. A second scene open in another tab.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Select Judy's track (click its name) | The inspector has **Add Line Lane** under Change Actor |
+| 2 | Click **Add Line Lane** | A lane named Lines stands right under Judy's track, tagged "Line · Judy Álvarez", selected. Its inspector has Speaker Judy Álvarez, Voice "Not chosen yet", and **Add Line...**, **Choose Voice...**, **Remove Line Lane**. The toolbar has **Add Line** in place of Add Clip. Judy's track no longer offers Add Line Lane. **Add Track**'s menu has no Line |
+| 3 | Put the playhead at 1 s and click **Add Line** | A list "Whose voice for Judy Álvarez?" opens with the game's voices; the first row is `judy`, marked "fits Judy Álvarez", with its number of scenes |
+| 4 | Choose `judy` | A list "A line of judy" opens and fills as the game is read: each row has a line's words, its length in seconds, and its scene's file name. Typing words narrows it |
+| 5 | Type a few words of a line and choose one | A clip lands on the lane at 1 s, as long as the line, labelled with its words, selected. The inspector has Says (the words), Speaker, Line id, Voice file, Lip sync, and under **In the game** "Lines do not play in the game yet". The lane's Voice reads judy |
+| 6 | Put the playhead half a second after that line's end and add a second line (double-click the lane there works too) | The voice is not asked for again. The second line lands; its **In the game** also says it is too soon for the game, with the gap in seconds and "about 3 s". Rest the pointer on it: the tooltip has Says, Speaker, When, and a line "Too soon after the line before it" |
+| 7 | Drag the second line right until it starts more than 3 s after the first one's end | The "too soon" note is gone |
+| 8 | Try to drag a line's end edge; select a line and look at **Split**; try the inspector's Length | The edge does not move and the line says a line is as long as its voice; Split is greyed; Length is a fact, not a box |
+| 9 | Drag Judy's track's name below the second actor's track | Judy's track and its lane move together. Then drag the lane's own name: it does not move, and the line says it stays under its actor |
+| 10 | Select Judy's track (no clip selected), press Ctrl+C, go to the second scene's tab and press Ctrl+V | The line says the track is copied with 2 clips and 2 lines. The second scene gets Judy's track with its lane under it and both lines |
+| 11 | Save, close the tab and open the scene again | The lane, its voice and its lines are as they were |
+| 12 | Select Judy's track and click **Remove Track**; then Ctrl+Z | The track and its lane go together, and come back together |
+| 13 | Select the lane and click **Change Voice...**; choose another voice; click **Add Line** | The list shows `judy` first as "chosen now". After the choice the lane's Voice is the new one, and Add Line lists that voice's lines. The lines already on the lane stay |
+| 14 | Add a line lane to the track with no actor, and a line to it | The voice list has no "fits" row. The line's **In the game** says it has nobody to say it |
+| 15 | Look: are a line lane and its lines easy to tell from the actor's own clips, and do the words read well on the clips? | A picture of the editor with Judy's track, her lane with two lines, and one line selected |
+
+Not run yet.
 
 ## Copy and paste across scenes
 

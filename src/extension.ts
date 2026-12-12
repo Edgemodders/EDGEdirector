@@ -13,11 +13,14 @@ import { AnimationsView, type AnimItem } from "./animationsView";
 import { filterWhy } from "./core/animFilter";
 import { addEventClip, addSoundClip, setSound, SoundEndings, soundOf } from "./sound";
 import { keepSound, soundPath } from "./soundFiles";
+import { addLineClip, setVoice, speakerOf, voiceOf, type Voice } from "./line";
+import { pickLine, pickVoice } from "./linePicker";
+import { callOf } from "./core/lipsyncLines";
 import { addAnimClip, addSeqClip, EditError, findClip, findTrack, newDoc, refreshSeqs, linkState, replaceWithSeq, runOf, seqOf, setActor, unfit, type Actor, type SceneDoc, type SeqRef } from "./doc";
 import { rigName } from "./core/entity";
 import { isSeqFile, newSeq } from "./seq";
 import { makeApi, type EDGEdirectorApi } from "./api";
-import { applyEdit, sceneIn, SceneEditorProvider, ViewType, type PinsHost, type PlayHost, type SoundHost, type WeatherHost, type PlayNews, type SequenceHost, type SetHost } from "./editor";
+import { applyEdit, sceneIn, SceneEditorProvider, ViewType, type LineHost, type PinsHost, type PlayHost, type SoundHost, type WeatherHost, type PlayNews, type SequenceHost, type SetHost } from "./editor";
 import { findPinFiles, pinFileOf, pinPathFor, readPinFile } from "../director/floor";
 import { linkPins, PinsEnding, pinsOf } from "./pins";
 import { cuesOf, playable } from "./cues";
@@ -651,6 +654,47 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       void search();
     });
   };
+  // Lines (LN1): a line lane's voice and its lines are picked from the game's own, read through REDbridge.
+  const lineCall = async () => callOf(await game.bridge());
+  const chooseVoice = async (document: vscode.TextDocument, laneId: string): Promise<Voice | undefined> => {
+    const doc = sceneIn(document);
+    const lane = findTrack(doc, laneId);
+    if (!lane || lane.kind !== "line") return undefined;
+    const speaker = speakerOf(doc, lane);
+    const voice = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: "EDGEdirector: reading the game's voices" }, async () => pickVoice(await lineCall(), speaker?.actor?.name ?? speaker?.name, voiceOf(lane)));
+    if (voice) await applyEdit(document, (d) => setVoice(d, laneId, voice));
+    return voice;
+  };
+  const lines: LineHost = {
+    async add(document, track, at) {
+      try {
+        const lane = findTrack(sceneIn(document), track);
+        if (!lane || lane.kind !== "line") return;
+        const voice = voiceOf(lane) ?? (await chooseVoice(document, track));
+        if (!voice) return;
+        const line = await pickLine(await lineCall(), voice, (text) => game.note(text));
+        if (!line) return;
+        let id = "";
+        await applyEdit(document, (d) => {
+          const made = addLineClip(d, track, line, at);
+          id = made.id;
+          return made.doc;
+        });
+        if (id) scenes.select(document, id);
+      } catch (e) {
+        if (e instanceof EditError) return warn(`${e.message}.`);
+        fail("Add Line", e);
+      }
+    },
+    async voice(document, track) {
+      try {
+        await chooseVoice(document, track);
+      } catch (e) {
+        if (e instanceof EditError) return warn(`${e.message}.`);
+        fail("Choose Voice", e);
+      }
+    },
+  };
   const sounds: SoundHost = {
     async addFile(document, track, at, measure) {
       try {
@@ -810,6 +854,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     pins,
     weathers,
     sounds,
+    lines,
   );
   /** The scene in front as a document, or undefined when its text is not a scene just now. */
   const frontDoc = (): SceneDoc | undefined => {

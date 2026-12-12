@@ -11,6 +11,7 @@
   /* One colour a track kind, for its clips and its tag. */
   --kind-actor: #fcee0a;
   --kind-audio: #19f3ff;
+  --kind-line: #ff8f8f;
   --kind-camera: #ff5cc8;
   --kind-weather: #5c9dff;
   --kind-script: #5cff8f;
@@ -20,7 +21,7 @@
 body.vscode-light {
   --accent: #8a7b00; --cyan: #007a83;
   --kind-actor: #8a7b00; --kind-audio: #007a83; --kind-camera: #b0127c; --kind-weather: #1f55b5;
-  --kind-script: #177a3a; --kind-video: #b05a00; --kind-ai: #6a3fc0;
+  --kind-script: #177a3a; --kind-video: #b05a00; --kind-ai: #6a3fc0; --kind-line: #b03030;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -84,7 +85,7 @@ button.flag.on { border-color: var(--accent); color: var(--accent); }
 #dropLine { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--cyan); pointer-events: none; }
 .kind-actor { --kind: var(--kind-actor); } .kind-audio { --kind: var(--kind-audio); } .kind-camera { --kind: var(--kind-camera); }
 .kind-weather { --kind: var(--kind-weather); } .kind-script { --kind: var(--kind-script); } .kind-video { --kind: var(--kind-video); }
-.kind-ai { --kind: var(--kind-ai); }
+.kind-ai { --kind: var(--kind-ai); } .kind-line { --kind: var(--kind-line); }
 .menu button[class^="kind-"] { border-left-color: var(--kind); }
 #canvasWrap { flex: 1; min-width: 0; }
 #canvas { display: block; width: 100%; outline: none; }

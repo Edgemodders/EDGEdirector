@@ -13,7 +13,7 @@ EDGEdirector is a VS Code extension for directing Cyberpunk 2077's characters: d
 | [D6 Audio, camera, weather](d6-audio-camera-weather.html) | The sixth phase's plan, agreed 2026-11-18: weather, sound and camera clips in the preview and the game |
 | [The game app](game-app.html) | The plan for EDGEdirector's app in the game, agreed 2026-11-18: open, play and adjust a scene inside the game; its own release file |
 | [Play in Game through REDnode](play-through-rednode.html) | A plan agreed 2026-12-07, and what is built of it: Play in Game reaches the game app through REDnode's call for tools, with the player's Allow, in place of a folder of files |
-| [Lines](lines.html) | A plan for the owner's review (2026-12-12), not agreed, nothing built: an actor speaks a line with lips, voice and subtitle while their body plays its clips, through a small game scene for each line |
+| [Lines](lines.html) | Agreed 2026-12-12: an actor speaks a line with lips, voice and subtitle while their body plays its clips, through a small game scene for each line. **LN1** built (EDGEdirector 0.0.54): the line lane under an actor and the game's own lines picked onto it; not run in VS Code. Lines do not play in the game or the preview yet |
 | [V as an actor](v-as-an-actor.html) | A plan for the owner's review (2026-12-09), not agreed, nothing built: V's track plays on the real V, with animations on V's own skeleton |
 | [Library and Project views](views.html) | Agreed 2026-12-07, and what is built of it: one Library view and one Project view list what EDGEdirector can use from each; the names scene and set |
 | [D3 Preview](d3-preview.html) | The third phase's plan, agreed 2026-11-16, and what is built of it: the 3D view of the actors playing their clips |

@@ -52,6 +52,9 @@ type FromPage =
   | { type: "sound"; do: "hear"; event: string }
   | { type: "sound"; do: "preview"; event: string }
   | { type: "sound"; do: "hush" }
+  /** Lines: add one of the game's lines to a line lane at a time, or choose whose voice the lane picks from. */
+  | { type: "line"; do: "add"; track: string; at: number }
+  | { type: "line"; do: "voice"; track: string }
   /** The page's answer to `measure`: how long a sound file is, or why it could not be read. */
   | { type: "measured"; key: string; seconds?: number; error?: string }
   /** Copy: what the page holds now goes to every scene's tab, so it can be pasted in another scene. */
@@ -108,6 +111,14 @@ export interface SoundHost {
   preview(event: string): Promise<void>;
   /** Stops the game sound the preview's play started. */
   hush(): Promise<void>;
+}
+
+/** What the editor asks about a scene's spoken lines (LN1). */
+export interface LineHost {
+  /** Asks for one of the game's lines of the lane's voice (asking for the voice first when none is chosen) and puts it on the lane as a clip. */
+  add(document: vscode.TextDocument, track: string, at: number): Promise<void>;
+  /** Asks whose voice a line lane picks its lines from. */
+  voice(document: vscode.TextDocument, track: string): Promise<void>;
 }
 
 /** What the editor asks about a scene's pins, named places from a pin file (DR3). */
@@ -183,7 +194,7 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
         return c;
       }
     };
-    return "track" in held ? { track: { ...held.track, clips: held.track.clips.map(over) } } : { ...held, clips: held.clips.map(over) };
+    return "track" in held ? { ...held, track: { ...held.track, clips: held.track.clips.map(over) } } : { ...held, clips: held.clips.map(over) };
   }
   private last: vscode.WebviewPanel | undefined;
   private readonly moved = new vscode.EventEmitter<void>();
@@ -214,6 +225,7 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
     private readonly pins: PinsHost,
     private readonly weathers: WeatherHost,
     private readonly sounds: SoundHost,
+    private readonly lines: LineHost,
   ) {}
 
   /** Every scene and sequence open in an editor. */
@@ -361,6 +373,8 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
           if (m.do === "preview") return this.sounds.preview(m.event);
           if (m.do === "hush") return this.sounds.hush();
           return this.sounds.hear(m.event);
+        case "line":
+          return m.do === "add" ? this.lines.add(document, m.track, m.at) : this.lines.voice(document, m.track);
         case "measured": {
           const waiting = measuring.get(m.key);
           measuring.delete(m.key);
@@ -461,6 +475,7 @@ export const PageBody = `<header>
   <button id="addClip" title="Add a clip to the selected track at the playhead (or double-click a lane)">Add Clip</button>
   <button id="addSound" title="Add a sound file to the selected audio track at the playhead: a WAV, OGG, MP3 or FLAC, copied into the scene's folder" hidden>Add Sound File</button>
   <button id="addGameSound" title="Add one of the game's own sounds to the selected audio track at the playhead, by its name" hidden>Add Game Sound</button>
+  <button id="addLine" title="Add one of the game's spoken lines to the selected line lane at the playhead, picked from its actor's voice" hidden>Add Line</button>
   <button id="addTransition" title="Add a transition to the selected actor track, at the start of the clip nearest the playhead" hidden>Add Transition</button>
   <button id="split" title="Cut the selected clip in two at the playhead (S)">Split</button>
   <button id="saveSeq" title="Save the selected clips, with the transitions between them, as a sequence on the Desk" hidden>Save as Sequence</button>

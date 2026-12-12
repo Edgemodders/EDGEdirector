@@ -53,6 +53,7 @@ import { frameOf as placeFrame, markAtPin, markFrom, markPin, pinsOf, placeAtPin
 import { joinOf, transitionNote } from "../src/pose";
 import { DefaultBlend, setWeather, weatherLabel, weatherOf } from "../src/weather";
 import { Categories, CategoryNames, MaxVolume, setSound, soundLabel, soundOf } from "../src/sound";
+import { addLineTrack, lineLabel, lineOf, lineTrackOf, SceneTail, speakerOf, voiceOf } from "../src/line";
 import { clipTip } from "../src/tip";
 import { mountPreview } from "./preview";
 import { mountSound } from "./sound";
@@ -338,7 +339,7 @@ const laneTop = (i: number) => Ruler + i * Lane;
 /** The colour of a clip that does not fit its actor's rig. */
 const Unfit = "#ff5a5a";
 
-const clipLabel = (c: Clip) => c.name ?? (c.anim as { name?: string } | undefined)?.name ?? (weatherOf(c) ? weatherLabel(weatherOf(c)!.state) : undefined) ?? soundLabel(c) ?? (c.kind === "sequence" ? `▸ ${seqOf(c)?.name || "sequence"}` : c.kind === "transition" ? "transition" : c.kind);
+const clipLabel = (c: Clip) => c.name ?? (c.anim as { name?: string } | undefined)?.name ?? (weatherOf(c) ? weatherLabel(weatherOf(c)!.state) : undefined) ?? soundLabel(c) ?? lineLabel(c) ??(c.kind === "sequence" ? `▸ ${seqOf(c)?.name || "sequence"}` : c.kind === "transition" ? "transition" : c.kind);
 
 /** A clip's box in the lane: a transition is a thin band along the top, over the join, clear of the clips' names. */
 function box(c: Clip, lane: number) {
@@ -552,11 +553,13 @@ function drawHeads() {
     const row = document.createElement("div");
     row.className = `head kind-${t.kind}${t.id === selTrack ? " sel" : ""}${t.mute ? " muted" : ""}`;
     row.dataset.id = t.id;
-    row.title = `${TrackKindNames[t.kind]} track. Drag up or down to reorder`;
+    const speaker = t.kind === "line" ? speakerOf(doc!, t) : undefined;
+    row.title = t.kind === "line" ? `Line lane of "${speaker?.name ?? "nobody"}". It stays under its actor's track` : `${TrackKindNames[t.kind]} track. Drag up or down to reorder`;
     const tag = document.createElement("span");
     tag.className = "tag";
-    // An actor track says who acts on it.
-    tag.textContent = t.kind === "actor" ? `${TrackKindNames[t.kind]} · ${t.actor ? actorLabel(t.actor) : "nobody yet"}` : TrackKindNames[t.kind];
+    // An actor track says who acts on it; a line lane says who speaks.
+    tag.textContent =
+      t.kind === "actor" ? `${TrackKindNames[t.kind]} · ${t.actor ? actorLabel(t.actor) : "nobody yet"}` : t.kind === "line" ? `${TrackKindNames[t.kind]} · ${speaker?.actor ? actorLabel(speaker.actor) : (speaker?.name ?? "nobody")}` : TrackKindNames[t.kind];
     const name = document.createElement("span");
     name.className = "tname";
     name.textContent = t.name;
@@ -738,7 +741,7 @@ function drawInspector() {
             field("Speed", numberInput("f-speed", play.speed, 0.05, (v) => change((x) => setPlay(x, clip.id, { speed: v })))),
             field("Loops", numberInput("f-loops", play.loops, 1, (v) => change((x) => setPlay(x, clip.id, { loops: Math.round(v) })))),
           ]
-        : clip.kind === "sequence"
+        : clip.kind === "sequence" || clip.kind === "line"
           ? [fact("Length", `${Number(clip.length.toFixed(3))} s`)]
           : [field("Length (s)", numberInput("f-length", clip.length, frame(d), (v) => change((x) => trimClip(x, clip.id, "end", toFrame(x, clip.start + v)))))]),
       fact("Frames", `${Math.round(clip.start * fps)} to ${Math.round(clipEnd(clip) * fps)} (${Math.round(clip.length * fps)})`),
@@ -811,6 +814,24 @@ function drawInspector() {
         );
       }
     }
+    // Lines: a line clip is one spoken line of the game's, as long as its voice.
+    if (clip.kind === "line") {
+      const l = lineOf(clip);
+      const who = speakerOf(d, track);
+      if (!l) box.append(note("No line yet: this clip says nothing. Add a line to the lane with Add Line; this empty clip can then be deleted."));
+      else {
+        const says = fact("Says", l.text ?? "No words in this language", l.text);
+        says.id = "f-linetext";
+        box.append(
+          says,
+          fact("Speaker", who?.actor ? actorLabel(who.actor) : (who?.name ?? "Nobody")),
+          fact("Line id", l.id),
+          fact("Voice file", l.voice ? (l.voice.split("\\").pop() ?? l.voice) : "None", l.voice),
+          fact("Lip sync", `${l.clip} in ${l.set.split("\\").pop() ?? l.set}`, l.set),
+          note(`A line is as long as its voice: it moves, and cannot be trimmed or split. In the game each line is a small scene of its own, so leave about ${SceneTail} s after a line before the same actor speaks again.`),
+        );
+      }
+    }
     const seq = seqOf(clip);
     if (clip.kind === "sequence" && seq) {
       const state = links[clip.id] ?? "linked";
@@ -863,7 +884,7 @@ function drawInspector() {
     // D5b: what the game will not play as the preview shows it. The cut at a bare join is said above.
     // D6a: a weather clip says what the game does with it.
     // D6b: so does a sound clip.
-    if (track.kind === "actor" || track.kind === "weather" || track.kind === "audio") {
+    if (track.kind === "actor" || track.kind === "weather" || track.kind === "audio" || track.kind === "line") {
       // In a sequence's own tab every clip would say the same thing (it plays on an actor, in a scene): left out there.
       const said = notesFor(cuesOf(d).notes, track, clip).filter((n) => n.kind !== "cut" && !(seqMode && n.kind === "standIn"));
       if (said.length) {
@@ -948,8 +969,35 @@ function drawInspector() {
           }
         } else box.append(note("Nobody acts on this track yet."));
         box.append(action(a ? "Change Actor..." : "Choose Actor...", "Pick one of the game's characters, or V, for this track. Its clips stay", () => vscode.postMessage({ type: "chooseActor", track: track.id })));
+        // Lines: an actor's spoken lines go on a lane of their own, under this one.
+        if (!lineTrackOf(d, track.id))
+          box.append(
+            action("Add Line Lane", "A lane under this track for the actor's spoken lines: a line runs beside the body's clips", () => {
+              const made = attempt((x) => addLineTrack(x, track.id));
+              if (!made) return;
+              sel = new Set();
+              selTrack = made.id;
+              commit(made.doc);
+            }),
+          );
       }
-      if (!seqMode) box.append(
+      // Lines: a line lane takes the game's own lines of its actor's voice.
+      if (track.kind === "line") {
+        const who = speakerOf(d, track);
+        const voice = voiceOf(track);
+        box.append(
+          fact("Speaker", who?.actor ? actorLabel(who.actor) : (who?.name ?? "Nobody")),
+          fact("Voice", voice?.tag ?? "Not chosen yet"),
+          note("Spoken lines of this actor, beside the body's clips. A line is one of the game's own lines, picked from a voice's scenes; it goes at the playhead."),
+          action("Add Line...", "Pick one of the game's lines for this actor, as a new clip at the playhead. It needs the game's files", () => vscode.postMessage({ type: "line", do: "add", track: track.id, at: playhead })),
+          action(voice ? "Change Voice..." : "Choose Voice...", "Whose lines this lane picks from: a voice of the game", () => vscode.postMessage({ type: "line", do: "voice", track: track.id })),
+          action("Remove Line Lane", "Take this lane and its lines out of the scene. Undo brings it back", () => {
+            sel = new Set();
+            change((x) => removeTrack(x, track.id));
+          }),
+        );
+      }
+      if (!seqMode && track.kind !== "line") box.append(
         action("Copy Track", "Copy this track with its actor, its place and its clips (Ctrl+C with no clip selected). Ctrl+V pastes it as a new track, here or in another scene's tab", () => void copyTrack()),
         action("Remove Track","Take this track and its clips out of the scene. Undo brings it back", () => {
           sel = new Set();
@@ -1094,8 +1142,10 @@ function render() {
   // D6b: on an audio track the two ways to add a sound stand in for Add Clip, which would make an empty one.
   $("addSound").hidden = track?.kind !== "audio";
   $("addGameSound").hidden = track?.kind !== "audio";
-  $("addClip").hidden = track?.kind === "audio";
-  $<HTMLButtonElement>("split").disabled = !one || one.clip.kind === "transition" || one.clip.kind === "sequence";
+  // Lines: on a line lane Add Line stands in for Add Clip.
+  $("addLine").hidden = track?.kind !== "line";
+  $("addClip").hidden = track?.kind === "audio" || track?.kind === "line";
+  $<HTMLButtonElement>("split").disabled = !one || one.clip.kind === "transition" || one.clip.kind === "sequence" || one.clip.kind === "line";
   $("addTrack").hidden = seqMode;
   $("gamePlay").hidden = seqMode;
   $("saveSeq").hidden = seqMode || track?.kind !== "actor";
@@ -1366,6 +1416,8 @@ canvas.addEventListener("dblclick", (ev) => {
   if (h.clip) return $<HTMLInputElement>("f-name")?.select();
   // D6b: on an audio lane, a sound file is asked for.
   if (h.track.kind === "audio") return send({ type: "sound", do: "file", track: h.track.id, at: Math.max(0, timeAt(px)) });
+  // Lines: on a line lane, a line is asked for.
+  if (h.track.kind === "line") return send({ type: "line", do: "add", track: h.track.id, at: Math.max(0, timeAt(px)) });
   // An empty place in a lane: a new clip there, a second long.
   newClip(h.track.id, timeAt(px));
 });
@@ -1492,6 +1544,7 @@ function newClip(trackId: string, at: number, kind?: "transition") {
 $("addClip").addEventListener("click", () => selTrack && newClip(selTrack, playhead));
 $("addSound").addEventListener("click", () => selTrack && send({ type: "sound", do: "file", track: selTrack, at: playhead }));
 $("addGameSound").addEventListener("click", () => selTrack && send({ type: "sound", do: "event", track: selTrack, at: playhead }));
+$("addLine").addEventListener("click", () => selTrack && send({ type: "line", do: "add", track: selTrack, at: playhead }));
 $("saveSeq").addEventListener("click", () => sel.size && vscode.postMessage({ type: "saveSeq", clips: [...sel] }));
 $("addTransition").addEventListener("click", () => {
   if (!selTrack) return;
@@ -1550,9 +1603,12 @@ function copySelected(): boolean {
 function copyTrack(): boolean {
   const track = doc && findTrack(doc, selTrack);
   if (!track) return false;
+  if (track.kind === "line") return say("A line lane is copied with its actor: select the actor's track", true), false;
+  // An actor's line lane goes along.
+  const lane = track.kind === "actor" ? lineTrackOf(doc!, track.id) : undefined;
   // The actor's place goes along as numbers: a place by the track's order would be another in the scene it lands in.
-  hold({ track: track.actor ? { ...track, actor: { ...track.actor, at: { ...(track.actor.at as object | undefined), ...markOf(doc!, track.id) } } } : track });
-  say(`The track "${track.name}" is copied with ${count(track.clips.length, "clip")}. Paste here or in another scene's tab`);
+  hold({ track: track.actor ? { ...track, actor: { ...track.actor, at: { ...(track.actor.at as object | undefined), ...markOf(doc!, track.id) } } } : track, ...(lane ? { line: lane } : {}) });
+  say(`The track "${track.name}" is copied with ${count(track.clips.length, "clip")}${lane ? ` and ${count(lane.clips.length, "line")}` : ""}. Paste here or in another scene's tab`);
   return true;
 }
 
@@ -1566,7 +1622,7 @@ function pasteHeld(held: Held) {
   if (!doc) return;
   if ("track" in held) {
     if (seqMode) return say("A sequence has one track: copy the track's clips and paste those", true);
-    const made = attempt((d) => pasteTrack(d, held.track));
+    const made = attempt((d) => pasteTrack(d, held.track, held.line));
     if (!made) return;
     sel = new Set();
     selTrack = made.id;
@@ -1585,6 +1641,8 @@ function pasteHeld(held: Held) {
 // Add Track: a menu of the kinds.
 const menu = $("kindMenu");
 for (const kind of TrackKinds) {
+  // A line lane is added from its actor's track, not from this menu.
+  if (kind === "line") continue;
   const b = document.createElement("button");
   b.textContent = TrackKindNames[kind];
   b.className = `kind-${kind}`;

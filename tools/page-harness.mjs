@@ -62,7 +62,8 @@ ${body}
       window.harness.toPage = toPage;
       // Sound files (D6b): window.harness.sounds = { "audio/line.wav": "<an address this page can fetch>" }, then resend().
       // What the page asks about sounds is kept whole in window.harness.asked; a measured answer is kept there too.
-      if (m.type === "sound" || m.type === "measured") (window.harness.asked ??= []).push(m);
+      // Lines: what the page asks about a line lane is kept there too.
+      if (m.type === "sound" || m.type === "measured" || m.type === "line") (window.harness.asked ??= []).push(m);
       if (m.type === "want") toPage({ type: "got", key: m.key, ...(files[m.key] ?? { error: "the harness has no file for it (run tools/preview-sample.ts)" }) });
       if (m.type === "edit") { window.harness.doc = m.doc; window.harness.edits++; toPage({ type: "doc", doc: m.doc, dirty: true, stage: window.harness.stage, weathers: window.harness.weathers, sounds: window.harness.sounds }); }
     },

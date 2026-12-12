@@ -2,6 +2,7 @@
 // cast, each actor's workspot clips, the jumps in time order, and the notes on what the game will
 // not match. No VS Code, no page, no files, nothing read from the game. docs/d5-play-in-game.md.
 import { clipEnd, markOf, playOf, sceneLength, transitionOf, unfit, type Clip, type Mark, type SceneDoc, type Track } from "./doc";
+import { lineNotes } from "./line";
 import { flat, joinOf } from "./pose";
 import { soundCues, type Category } from "./sound";
 import { weatherCues, weatherTrack } from "./weather";
@@ -62,7 +63,7 @@ export interface CueSheet {
 /** Whether a cue sheet has anything for the game: somebody to play, a weather to hold, or a sound. */
 export const playable = (sheet: CueSheet): boolean => sheet.cast.length > 0 || (sheet.weather?.length ?? 0) > 0 || (sheet.sounds?.length ?? 0) > 0;
 
-export type GameNoteKind = "in" | "speed" | "made" | "transition" | "cut" | "player" | "noActor" | "noRig" | "standIn" | "weather" | "sound";
+export type GameNoteKind = "in" | "speed" | "made" | "transition" | "cut" | "player" | "noActor" | "noRig" | "standIn" | "weather" | "sound" | "line";
 
 /** One thing the game will not play as the preview shows it. */
 export interface GameNote {
@@ -159,6 +160,8 @@ export function cuesOf(doc: SceneDoc): { sheet: CueSheet; notes: GameNote[] } {
   const sounds = soundCues(doc);
   for (const n of sounds.notes) notes.push({ kind: "sound", track: n.track, clip: n.clip, text: n.text });
   if (sounds.cues.length) sheet.sounds = sounds.cues.map(({ clip: _clip, track: _track, ...cue }) => cue);
+  // Lines (LN1): placed in the editor only; the sheet carries none until their scenes are written.
+  for (const n of lineNotes(doc)) notes.push({ kind: "line", track: n.track, ...(n.clip ? { clip: n.clip } : {}), text: n.text });
   return { sheet, notes };
 }
 
