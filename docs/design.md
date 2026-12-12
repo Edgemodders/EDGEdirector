@@ -427,7 +427,7 @@ All agreed as recommended on 2026-11-18 (N1 to N3 with EDGEdirector's plan, N4 t
 
 ## Lines: an actor speaks
 
-**Proposed, not agreed, nothing built.** From the owner on 2026-12-08: an actor's spoken lines must be triggered during their animation, for example Judy walks to a pin and, while she walks, says a line with her lips moving. The owner's shape: a second track for the actor, so a line runs at the same time as the body's clips and is not crammed onto them. It is step 7 and step 8 of REDcode's [The Speaking Scene](https://edgemodders.github.io/REDcode/design/speaking-scene.html), the platform's goal set by the owner on 2026-11-25. This supersedes "faces and lipsync" under "Later, not planned" as a plan to make; they stay unbuilt.
+**Proposed, not agreed, nothing built. REDnode's spike answered on 2026-12-12 (a line inside a small game scene gives the lips): the plan on that answer is [Lines](lines.html), which replaces this section's "In the game" row.** From the owner on 2026-12-08: an actor's spoken lines must be triggered during their animation, for example Judy walks to a pin and, while she walks, says a line with her lips moving. The owner's shape: a second track for the actor, so a line runs at the same time as the body's clips and is not crammed onto them. It is step 7 and step 8 of REDcode's [The Speaking Scene](https://edgemodders.github.io/REDcode/design/speaking-scene.html), the platform's goal set by the owner on 2026-11-25. This supersedes "faces and lipsync" under "Later, not planned" as a plan to make; they stay unbuilt.
 
 | What | Proposed |
 |---|---|

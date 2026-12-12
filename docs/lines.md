@@ -1,0 +1,86 @@
+---
+title: Lines
+---
+
+# <span class="y">Lines</span>: an actor speaks
+
+**Status: a plan for the owner's review, written on 2026-12-12. Not agreed, nothing built.** Seven questions, L1 to L7, are at [the end](#questions-for-the-owner). It answers [EDGEdirector #4](https://github.com/Edgemodders/EDGEdirector/issues/4), which the REDnode session filed and asked to start at the owner's word; that word came relayed, so agreement to this plan is the owner's word in EDGEdirector's own session.
+
+The owner asked for spoken lines on 2026-12-08: an actor says a line, lips moving, while their body plays its clips. The design's section [Lines: an actor speaks](design.html#lines-an-actor-speaks) proposed a line track beside the actor's and left the game's side open until REDnode's spike. The spike has answered. This plan is the whole feature on that answer.
+
+## What it ends with
+
+Judy stands with her arms crossed and, two seconds in, says one of her own lines from the game. In the editor the line is a clip on a lane under Judy's; the preview plays her voice and shows the words. In the game her lips move with the voice and the subtitle shows, while her body goes on with its clips.
+
+## What it rests on
+
+| Fact | Source |
+|---|---|
+| A person REDnode spawned, playing a written workspot, spoke one of the game's lines with voice, lips and subtitle; a jump to another clip played while she spoke | REDnode #69 round 3, passed in the game on 2026-12-12 (game 2.51); REDnode's docs/world.md |
+| Lips come only from a line inside a `.scene`. A dialog line event, a voice tag, a face event in the workspot and the lip clip as a body clip all gave voice and no lips | The same |
+| The scene finds the person by an entity tag, set at the spawn: `world.spawn({ tags, workspot })` | The same; built |
+| A scene is started by a fact that a quest phase waits on. The phase is added through ArchiveXL's `quest` key and **merged only when a save loads** | The same |
+| A `.scene` swapped into the running game is read again: a new line played after a swap of about 100 ms | The same (REDswap). A swap while that scene plays is untested |
+| A scene with no body event leaves the body to the workspot | The same |
+| The rules a scene must keep, each a crash or dead lips when missed: its own actors numbered from 0 and V after them; never a line whose speaker is not there; no spawns of its own; each speaker's lip sync set listed; a facial idle and no body idle; each line's words in the scene's own text store | REDnode's docs/world.md, "#69 next"; EDGEquest #12 |
+| EDGEquest is asked for a scene writer other tools call: actors by tag, lines by string id, a fact that starts the scene and a second fact set at its end | EDGEquest #12, filed 2026-12-12, not built; no EDGEquest session was running that day |
+| REDcode's `lipsync_lines` names a game line by its lip sync set's path, the clip's name in it, the string id, the voice file (`.wem`), the words and the length | REDcode, 2026-12-08 |
+| REDnode plans, not built: starting a scene by its fact and telling when it ends; refusing to start a scene whose tagged people are not in the world | EDGEdirector #4 |
+
+**Unverified, REDnode's spikes S1 to S4:** a scene that ends after its line and lets the person go (the spike held her 10 minutes); a speaker other than Angie; lines from two of the game's scenes in one of ours; a made line. **Also unverified:** stopping a scene in the middle of a line; two scenes that hold the same person one after the other; where the voice comes from in the world.
+
+## The shape
+
+| Thing | Proposed |
+|---|---|
+| The lane | A **line** lane that belongs to one actor track, drawn under it with the actor's name. An actor has none or one. It mutes, moves, copies and is removed with its actor |
+| A line clip | One line: `clip.line = { id, set, clip, voice, text, seconds }`, the names REDcode gives for a game line (the string id, the lip sync set's path, the clip's name in it, the voice file's path, the words, the length). Its length is the voice's and cannot be stretched. Line clips do not overlap on a lane |
+| One scene for each line | Each line clip becomes one small `.scene` with one actor and one line, started by its own fact. The timeline keeps the time: the game app sets the fact at the clip's start, as it sends a jump. So a line is edited, moved and swapped by itself, and the open question of two game scenes' lines in one scene (S3) does not arise |
+| The actor's tag | Each speaking actor is spawned with a tag of the play (`edgedirector_<track>`); every scene of that actor finds them by it |
+| Slots, while authoring | A phase is merged only at a save's load, so a new line cannot bring a new phase into a running game. The game app's own download carries one phase with a fixed number of slots (say 32): slot `n` waits on the fact `edgedirector_line_<n>` and plays the scene file `edgedirector\lines\slot_<n>.scene`. A scene's lines take slots in time order; writing a line means swapping its scene into its slot. The phase never changes. **Unverified:** an empty scene in a slot nobody starts; that a slot's file swapped many times in one session stays right |
+| Where the scenes are kept | Written by the extension into `lines` beside the scene's file, with the packed archive, when a line is added or changed. The game app swaps that archive in when it opens or plays the scene and its copy is older, so a scene with lines also plays with VS Code closed |
+| In the cue sheet | A cast member gains `tag`; `sheet.lines = [{ t, track, slot, seconds }]`. Notes: a line whose scene is not written yet; a line on an actor who is left out |
+| In the game app | At a play: the lines' archive swapped in if needed (never while a line plays), speaking actors spawned with their tags, each line's fact set at its time through REDnode's call, which refuses when the speaker is gone. Stop, seek and the loop end a line by REDnode's way, once it has one |
+| In the preview | The voice is heard at the clip and the words show as a subtitle in the view. The face is not drawn |
+| In a packed mod (D7) | The same scenes with the mod's own names and one phase of exactly its lines, in the mod's archive. Not in this plan's build: D7 packs nothing yet |
+
+## The parts
+
+| Part | What | Waits on |
+|---|---|---|
+| **LN1 The lane and the clip** | The line lane under an actor, the clip in the document (pure, in `src/line.ts`), the inspector (the words, the speaker, the length), copy and paste, the tooltip. A line is added by its string id typed in, to start with | Nothing |
+| **LN2 Choosing a line, hearing it** | **Add Line**: a search of the game's lines for the track's actor (the words, the length), through REDcode's line list. The preview plays the voice and shows the words | How EDGEdirector reaches the line list and the voice as sound (below) |
+| **LN3 The scenes** | Each line's scene written through EDGEquest's writer, packed, kept beside the scene's file; rewritten when the line changes | EDGEquest #12 |
+| **LN4 The game** | The slots' phase in the game app's download; the swap; tags at the spawn; facts at the lines' times; Stop | REDnode's start-by-fact call; S1 (a scene that ends); the slots tried in the game |
+| **LN5 The owner's test** | **Test L**, in the game: one actor, one line; a line through a clip change; two actors who speak in turn; a line changed in VS Code and played again with no reload; Stop in the middle of a line | LN4 |
+
+LN1 can be built at once and run by script. LN2 to LN4 each wait on another tool, named in the table.
+
+## Asked of other tools
+
+| Of | What |
+|---|---|
+| REDnode (on #4) | The slots idea, for its view and a try in the game; the call that sets a line's fact and tells its end; how a line is stopped part way; whether two scenes may hold one person one after the other; S1 first of its spikes, since every line needs it |
+| EDGEquest (on #12) | That EDGEdirector's use is one actor and one line for each scene, a scene path and a fact given by the caller, and no phase of its own while authoring (the slots' phase is fixed); for a packed mod, one phase over a list of scenes |
+| REDcode | How another extension reads its line list (an API of its extension, or the same data through REDbridge), and how the voice file becomes sound the preview can play (EDGEwave already plays game lines) |
+
+## Not in this plan
+
+| Thing | Why |
+|---|---|
+| Made lines (typed words, a voice from EDGEwave, lips from REDcode) | REDcode's Lip Sync L2 does not write them yet; REDnode's S4 follows it. The clip's shape already fits them |
+| V speaking | V is not a spawned person; it goes with [V as an actor](v-as-an-actor.html) |
+| A face in the preview | The preview's bodies are plain; a head that speaks needs REDcode's shared viewer |
+| Lines in a packed mod | D7 |
+
+## Questions for the owner
+
+| | Question | Recommended |
+|---|---|---|
+| L1 | A line lane under its actor, one for each actor, as the design proposed? | Yes |
+| L2 | One small scene for each line, with the timeline keeping the time? | Yes. The other way, one scene for a whole conversation, makes the game keep the time and every edit rewrite all of it |
+| L3 | Slots: the game app's download carries a fixed phase, so a new line needs no reload of the save? | Yes, if REDnode's try in the game holds. Without it a new line plays only after a save is loaded |
+| L4 | The game app then needs ArchiveXL, as a new requirement of its download? | Yes: the phase cannot be added without it |
+| L5 | The game's own lines first; made lines when REDcode writes them? | Yes |
+| L6 | Build LN1 now, and LN2 to LN4 as each tool's part lands, ahead of V as an actor and the camera? | Yes: it is the feature you asked for first |
+| L7 | Until EDGEquest's writer exists, wait for it, not write scenes with a copy of REDnode's spike generator? | Yes. The rules that crash the game belong in one writer. If EDGEquest has no session soon, say so and I ask REDnode for a stopgap |
