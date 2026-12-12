@@ -41,6 +41,18 @@ const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : und
 const round = (n: number) => Math.round(n * 1e4) / 1e4;
 const sorted = (clips: Clip[]) => [...clips].sort((a, b) => a.start - b.start);
 
+/**
+ * A line's words as read: the game writes a line spoken in another language as markup,
+ * `<kiroshi l="jpn" o="..." t="Good evening, V." .../>`, whose `t` is the translation the subtitle
+ * shows. Any other markup is taken out.
+ */
+export function plainWords(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const shown = raw.replace(/<kiroshi\b[^>]*?\bt="([^"]*)"[^>]*>/gi, "$1").replace(/<[^>]*>/g, "");
+  const out = shown.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+  return out || undefined;
+}
+
 /** A line clip's line, when it names one. */
 export function lineOf(clip: Clip): Line | undefined {
   const l = clip.line as Partial<Line> | undefined;
@@ -50,7 +62,7 @@ export function lineOf(clip: Clip): Line | undefined {
   const name = text(l.clip);
   if (!id || !set || !name || !isNumber(l.seconds) || l.seconds <= 0) return undefined;
   const voice = text(l.voice);
-  const words = text(l.text);
+  const words = plainWords(text(l.text));
   const language = text(l.language);
   return { id, set, clip: name, ...(voice ? { voice } : {}), ...(words ? { text: words } : {}), seconds: l.seconds, ...(language && language !== "en-us" ? { language } : {}) };
 }

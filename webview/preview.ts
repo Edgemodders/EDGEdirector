@@ -10,6 +10,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { markOf, type Mark, type SceneDoc, type Track } from "../src/doc";
 import { bodies, bodyKey, bodyWant, clipKey, clipWant, clipsNear, poseAt, type BodyWant, type ClipWant } from "../src/pose";
+import { lineOf, speakerOf } from "../src/line";
 import { skyAt, weatherAt, weatherLabel, type SkyLayer, type Tint } from "../src/weather";
 
 /** The host's answer to a `want`. */
@@ -40,7 +41,7 @@ export interface Preview {
   /** The view as a viewpoint: where its camera is over the ground, and the way it looks. */
   viewNow(): Mark | undefined;
   /** What the preview has, for tests of the page: bodies standing, files waited for, and the note. */
-  state(): { bodies: number; props: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
+  state(): { bodies: number; props: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
 }
 
 interface Loaded {
@@ -202,6 +203,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   };
   const NoWeather = new THREE.Color(0xffffff);
   let shownSun = 0;
+  let shownSaid: { who: string; text: string }[] = [];
   // DR3: the scene's pins, as thin posts with their titles.
   const posts = new THREE.Group();
   scene.add(posts);
@@ -551,6 +553,18 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     const under = sky ? shownSky.find((l) => l.state === sky.state) : undefined;
     if (sky) lines.unshift(`Weather: ${shownWeather}${under && under.share < 0.995 ? ", coming in" : ""}`);
     else if (shownSky.length) lines.unshift(`Weather: ${weatherLabel(shownSky[shownSky.length - 1].state)}, going back`);
+    // Lines (LN2): the words of each line under the playhead, with who says them, first in the view's line.
+    shownSaid = [];
+    if (doc)
+      for (const lane of doc.tracks) {
+        if (lane.kind !== "line" || lane.mute) continue;
+        const said = lane.clips.find((c) => time >= c.start - 1e-6 && time < c.start + c.length);
+        const l = said && lineOf(said);
+        if (!l) continue;
+        const who = speakerOf(doc, lane);
+        shownSaid.push({ who: who?.actor?.name ?? who?.name ?? "Nobody", text: l.text ?? "(a line with no words)" });
+      }
+    lines.unshift(...shownSaid.map((s) => `${s.who}: "${s.text}"`));
     noteEl.textContent = lines.join("  ·  ");
     noteEl.title = [...lines, ...new Set(tracks.flatMap((t) => { const w = bodyWant(t.actor); return w ? (files.get(bodyKey(w))?.notes ?? []).map((n) => `${t.actor?.name ?? t.name}: ${n}`) : []; }))].join("\n");
     draw();
@@ -618,6 +632,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       weather: shownWeather,
       sky: shownSky.map((l) => ({ tint: l.tint, share: l.share })),
       sun: shownSun,
+      said: shownSaid,
       light: Math.round(sun.intensity * 100) / 100,
       waiting: [...files.values()].filter((f) => f.state === "asked").length,
       failed: [...files.values()].filter((f) => f.state === "failed").length,

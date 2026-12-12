@@ -5,7 +5,7 @@
 // and the game's text and voice maps give the words and the voice file.
 import * as vscode from "vscode";
 import { lipsyncCharacters, lipsyncLines, type BridgeCall, type LipsyncCharacter } from "./core/lipsyncLines";
-import { guessVoice, type Line, type Voice } from "./line";
+import { guessVoice, plainWords, type Line, type Voice } from "./line";
 
 /** How many of a voice's scenes are read at a time: the list fills as they come. */
 const Page = 30;
@@ -64,13 +64,16 @@ export function pickLine(call: BridgeCall, voice: Voice, note: (text: string) =>
           const offset = store.next;
           const page = await lipsyncLines(call, { character: voice.id, offset, limit: Page });
           page.scenes.forEach((s, i) => {
-            for (const l of s.lines)
+            for (const raw of s.lines) {
+              // A line in another language comes as markup: its translation is the words.
+              const l = { ...raw, text: plainWords(raw.text) };
               store.rows.push({
                 label: l.text ?? l.clip,
                 description: `${Number(l.seconds.toFixed(2))} s${l.audio ? "" : " · no voice file"}`,
                 detail: `${fileName(s.scene)} · scene ${offset + i + 1} of ${page.total}`,
                 line: { id: l.lineId, set: s.set, clip: l.clip, ...(l.audio ? { voice: l.audio } : {}), ...(l.text ? { text: l.text } : {}), seconds: l.seconds },
               });
+            }
           });
           store.next = offset + page.scenes.length;
           if (!page.scenes.length || store.next >= page.total) store.done = true;

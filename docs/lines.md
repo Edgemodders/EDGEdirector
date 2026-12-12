@@ -85,7 +85,16 @@ LN1 can be built at once and run by script. LN2 to LN4 each wait on another tool
 
 Found on the real game (2.51, a script outside VS Code): 810 voices, read in about 4 s the first time; Judy's first 30 scenes of 58 in 3 s (826 lines, 821 with words, 823 with a voice file), the next 30 in under a second.
 
-**Not built:** the voice heard and the words shown in the preview (the rest of LN2); the scenes (LN3); anything in the game (LN4). A line's language is always `en-us`. An older game app (0.9.0 and before) refuses a scene that has a line lane.
+**0.0.55 (2026-12-12):** the preview shows a line's words, with who says them, while the playhead is in it (`state().said` in `webview/preview.ts`); a line in another language reads as its translation (`plainWords`). LN1's round by script passed steps 1 to 14 on 0.0.54 ([the tests](testing.html#lines-in-the-editor)).
+
+**What the other tools have now (their messages of 2026-12-12; neither has run in the game):**
+
+| Tool | What |
+|---|---|
+| EDGEquest | The writer of #12 is on its main, not released: `api.writeSpeakingFiles({ outDir, scenes: [{ path, actors: [{ name, tag, from: { scene, actor }, lipsync }], lines: [{ speaker, stringId, ms, at }] }] })` through its extension API (`apiVersion === 1`); `phase: { path, slots: [{ scene, fact }] }` and `xl` for a packed mod; the answer is `{ files, errors, warnings, lines }`, and nothing is written when `errors` is not empty. `from` names a game scene and its actor, for the face idle and the cinematic sets; `lipsync` is the language's own set (`base\localization\en-us\lipsync\...`). Its docs/api.md has the shape. So **LN3 can be built** |
+| REDnode | `scenes.play(fact, { people, timeoutMs, startMs })` is built in 0.92.3, not run in the game: it refuses while a person of `people` is not in the world or the same fact still plays, sets `<fact>_done` to 0 and the fact, and resolves `{ ended: true, ms }` when the phase sets `<fact>_done` to 1. So each slot is: wait for the fact, set it to 0, play the scene, set `<fact>_done` to 1, wait again. The slots' phase is EDGEquest's to write. A scene's end shorter than 3 s (0.5 s) is in its next round. A line id the game did not know at its start most likely needs a restart before it plays (unverified); the game's own lines are fine |
+
+**Not built:** the voice heard in the preview (the rest of LN2: a voice file is a `.wem`, and no tool here plays one in VS Code yet); the scenes (LN3); anything in the game (LN4). A line's language is always `en-us`. An older game app (0.9.0 and before) refuses a scene that has a line lane.
 
 ## Asked of other tools
 

@@ -5,7 +5,7 @@ import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { cuesOf, notesFor } from "../src/cues";
 import { addClip, addTrack, EditError, formatDoc, moveClips, moveTrack, newDoc, parseDoc, pasteTrack, removeTrack, setActor, setTrack, splitClip, trimClip, type SceneDoc } from "../src/doc";
-import { addLineClip, addLineTrack, guessVoice, lineLabel, lineNotes, lineOf, lineTrackOf, SceneTail, setVoice, speakerOf, voiceOf, type Line } from "../src/line";
+import { addLineClip, addLineTrack, guessVoice, lineLabel, lineNotes, lineOf, lineTrackOf, plainWords, SceneTail, setVoice, speakerOf, voiceOf, type Line } from "../src/line";
 import { clipTip } from "../src/tip";
 
 const hello: Line = { id: "1001", set: "base\\localization\\en-us\\lipsync\\made_up\\scene_a.anims", clip: "f_00000000000003E9", voice: "base\\localization\\en-us\\vo\\ana_scene_a_f_00000000000003e9.wem", text: "Hello there.", seconds: 1.5 };
@@ -150,6 +150,19 @@ test("the voice offered first for an actor: its name, its first name, or the one
   assert.equal(guessVoice(all, "Cora"), undefined); // two do: no guess
   assert.equal(guessVoice(all, "Dee"), undefined);
   assert.equal(guessVoice(all, undefined), undefined);
+});
+
+test("a line spoken in another language reads as its translation, not as the game's markup", () => {
+  const raw = '<kiroshi l="jpn" o="made up" t="Good evening, friend." b="" a=""/>';
+  assert.equal(plainWords(raw), "Good evening, friend.");
+  assert.equal(plainWords('Wait. <kiroshi l="jpn" o="x" t="Not &quot;yet&quot;." /> Go.'), 'Wait. Not "yet". Go.');
+  assert.equal(plainWords("Plain  words."), "Plain words.");
+  assert.equal(plainWords("<i></i>"), undefined);
+  // A clip saved with the markup is shown without it.
+  const { doc, ana } = scene();
+  const lane = addLineTrack(doc, ana);
+  const made = addLineClip(lane.doc, lane.id, { ...hello, text: raw }, 0);
+  assert.equal(lineLabel(lineTrackOf(made.doc, ana)!.clips[0]), "Good evening, friend.");
 });
 
 test("a line's tooltip has its words in full, its speaker and its time", () => {

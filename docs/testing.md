@@ -15,7 +15,7 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-12 | Pass, 128 tests |
-| [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | | Not run (15 steps, one a Look) |
+| [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | 2026-12-12 | By script: round 1, steps 1 to 14 as expected (0.0.54); step 15 is a Look for the owner; one fault found and fixed in 0.0.55, whose steps 16 and 17 are not run |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
 | [The viewpoint](#the-viewpoint) | Hand, in VS Code, and a stand-in for the game | 0.0.48, the game app 0.9.0 | 2026-12-08 | Passed by script: 10 of 10 (on 0.0.51), and by the owner's hand in the editor. In the game it is the owner's (Test E, E15 and E16) |
@@ -520,8 +520,14 @@ EDGEdirector 0.0.54, built 2026-12-12 on the owner's yes to [the lines plan](lin
 | 13 | Select the lane and click **Change Voice...**; choose another voice; click **Add Line** | The list shows `judy` first as "chosen now". After the choice the lane's Voice is the new one, and Add Line lists that voice's lines. The lines already on the lane stay |
 | 14 | Add a line lane to the track with no actor, and a line to it | The voice list has no "fits" row. The line's **In the game** says it has nobody to say it |
 | 15 | Look: are a line lane and its lines easy to tell from the actor's own clips, and do the words read well on the clips? | A picture of the editor with Judy's track, her lane with two lines, and one line selected |
+| 16 | (0.0.55) Put the playhead inside a line, then outside it; mute the lane | Inside, the preview's line at the bottom of the view starts with the speaker and the words in quotes (`Judy Álvarez: "..."`), and `edgedirectorPreview.state().said` has one entry with `who` and `text`. Outside, and with the lane muted, it does not |
+| 17 | (0.0.55) Give a lane the voice `takemura` (or another who speaks Japanese) and add one of the Japanese lines | The list, the clip and Says show the translation in plain words, with no `<kiroshi ...>` markup |
 
-Not run yet.
+| Round | Date | Result |
+|---|---|---|
+| 1 | 2026-12-12 | **By script (EDGEweb, 0.0.54 at `1d4abce`, its own REDbridge 0.23.0, no game running): steps 1 to 14 as expected; step 15 pictured for the owner's Look, not judged.** 810 voices; `judy` first with "58 scenes · fits Judy Álvarez"; typing "happy" narrowed Judy's 1,709 lines to 6; the too-soon note read 0.57 s and went when the line was dragged to 3 s after. Timings, the first time: the voices list had its rows 0.3 s after Add Line; Judy's lines showed "Reading the game's lines..." until 2.5 s and were complete at 3.3 s; Panam's (84 scenes, 2,677 lines) first rows at 1.1 s, complete at 2.4 s; no row seen to jump while filling. **Found: Takemura's Japanese lines showed the game's markup as their words** (`<kiroshi l="jpn" o="..." t="Good evening, V." .../>`), in the list, in Says and on the clip: **fixed in 0.0.55** (`plainWords` in `src/line.ts`: the translation is the words; step 17). Seen, left as they are: a voice chosen and then Escape on the line list still sets the lane's voice; no status line after Add Line Lane or Paste; with Snap on a ruler click near a clip's edge lands on the edge (as built) |
+
+**0.0.55 (2026-12-12), not run in VS Code:** the fix above, and the preview shows a line's words with who says them while the playhead is in the line (step 16; `state().said`; seen in a headless browser with the harness).
 
 ## Copy and paste across scenes
 
