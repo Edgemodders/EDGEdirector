@@ -14,7 +14,8 @@ Last updated 2026-12-02.
 
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
-| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-12 | Pass, 128 tests |
+| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-12 | Pass, 134 tests |
+| [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | | Not run (9 steps) |
 | [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | 2026-12-12 | By script: round 1, steps 1 to 14 as expected (0.0.54); round 2, steps 16 and 17 as expected (0.0.55). Step 15 is a Look for the owner |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
@@ -530,6 +531,26 @@ EDGEdirector 0.0.54, built 2026-12-12 on the owner's yes to [the lines plan](lin
 | 2 | 2026-12-12 | **By script (EDGEweb, 0.0.55 at `ef9beb6`): steps 16 and 17 as expected.** Inside a line the preview read `Judy Álvarez: "Heeeeey, V!"` with one entry in `said`; outside, and with the lane muted, none. Takemura's 1,113 lines listed in plain words ("Good evening, V."), no markup in the list, on the clip or in Says. Seen, as meant: a line on a lane whose actor's track has no character still shows in the preview (the preview shows what the lane holds; **In the game** says it is left out). Every step but the Look has passed |
 
 **0.0.55 (2026-12-12):** the fix above, and the preview shows a line's words with who says them while the playhead is in the line (step 16; `state().said`).
+
+## Lines, the scenes
+
+EDGEdirector 0.0.56, built 2026-12-12 (LN3 of [the lines plan](lines.html)): when a scene with lines is saved, each line is written as a small game scene by EDGEquest's writer and packed into `lines` beside the scene's file. `src/lineScenes.ts`, `src/lineFiles.ts`, `writeSceneLines` in `src/extension.ts`; 5 unit tests in `test/lineScenes.test.ts`. The request was tried against EDGEquest's real writer and the game's files by a script. Not run in VS Code.
+
+**Before you start:** as for "Lines, in the editor", and **EDGEquest with its speaking scene writer** in the same VS Code (EDGEquest's main at `e2242a3` or later; its 0.2.0 when released). A scene saved on the Desk with Judy on a track with an animation clip.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Add a line lane to Judy's track and a line at 2 s. Save | Within a few seconds the output channel (EDGEdirector) has "Lines: 1 line's scene is written and packed". The scene's folder on the Desk has `lines` beside the scene's file, with `archive\mod\edgedirector\lines\slot_01.scene`, `packed\edgedirector_lines.archive` and `lines.json` (`"lines": 1`) |
+| 2 | Run **EDGEdirector: Write the Lines' Scenes** from the Command Palette | A message says the lines' scenes are up to date. Nothing in `lines` changed (the files' times) |
+| 3 | Drag the line to 5 s and save | Nothing is written: a line that only moves keeps its scene. `lines.json` has the same `at` |
+| 4 | Add a second line 10 s later and save | The output says 2 lines' scenes are written and packed; `slot_02.scene` is there; `lines.json` says 2 |
+| 5 | Select the clip of the second line and look at **In the game**; then delete Judy's animation clip and look again | With the animation: only "Lines do not play in the game yet". Without it: also "its actor has no clip the game can play, so nobody is there to say it". Undo |
+| 6 | Change something that is not saved, and run **Write the Lines' Scenes** | A warning: save the scene first |
+| 7 | Delete both lines and save | The output says the scene has no line the game can speak. `lines\archive` and `lines\packed` are gone; `lines.json` says 0 |
+| 8 | Disable EDGEquest (or use a window without it), add a line and save; then run the command | The output says the lines' scenes were not written and that it needs EDGEquest with its speaking scene writer; the command says the same in a warning. The line stays on the lane |
+| 9 | Open a scene whose line was added with 0.0.54 or 0.0.55 (round 1's "Line one") and select that line | **In the game** says it was picked by an older EDGEdirector and to delete it and add it again |
+
+Not run yet.
 
 ## Copy and paste across scenes
 

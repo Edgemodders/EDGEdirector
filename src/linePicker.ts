@@ -71,7 +71,7 @@ export function pickLine(call: BridgeCall, voice: Voice, note: (text: string) =>
                 label: l.text ?? l.clip,
                 description: `${Number(l.seconds.toFixed(2))} s${l.audio ? "" : " · no voice file"}`,
                 detail: `${fileName(s.scene)} · scene ${offset + i + 1} of ${page.total}`,
-                line: { id: l.lineId, set: s.set, clip: l.clip, ...(l.audio ? { voice: l.audio } : {}), ...(l.text ? { text: l.text } : {}), seconds: l.seconds, ...(/\.scene$/i.test(s.scene) ? { scene: s.scene } : {}) },
+                line: { id: l.lineId, set: s.set, clip: l.clip, ...(l.audio ? { voice: l.audio } : {}), ...(l.text ? { text: l.text } : {}), seconds: l.seconds, ...(/\.scene$/i.test(s.scene) ? { scene: s.scene } : {}), voiceTag: voice.id },
               });
             }
           });

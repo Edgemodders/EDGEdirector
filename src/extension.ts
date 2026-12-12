@@ -15,6 +15,7 @@ import { addEventClip, addSoundClip, setSound, SoundEndings, soundOf } from "./s
 import { keepSound, soundPath } from "./soundFiles";
 import { addLineClip, setVoice, speakerOf, voiceOf, type Voice } from "./line";
 import { pickLine, pickVoice } from "./linePicker";
+import { linesCurrent, linesState, writeLines } from "./lineFiles";
 import { callOf } from "./core/lipsyncLines";
 import { addAnimClip, addSeqClip, EditError, findClip, findTrack, newDoc, refreshSeqs, linkState, replaceWithSeq, runOf, seqOf, setActor, unfit, type Actor, type SceneDoc, type SeqRef } from "./doc";
 import { rigName } from "./core/entity";
@@ -695,6 +696,69 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       }
     },
   };
+  // Lines (LN3): a scene's lines are written as small game scenes by EDGEquest's writer and packed,
+  // into `lines` beside the scene's file, when the scene is saved with lines that changed.
+  type QuestApi = { apiVersion: number; writeSpeakingFiles(request: { outDir: string; scenes: unknown[] }): Promise<{ files?: string[]; errors?: string[]; warnings?: string[] }> };
+  const quest = async (): Promise<QuestApi | undefined> => {
+    const ext = vscode.extensions.getExtension<QuestApi>("edgemodders.edgequest");
+    if (!ext) return undefined;
+    try {
+      const api = ext.isActive ? ext.exports : await ext.activate();
+      return api?.apiVersion === 1 && typeof api.writeSpeakingFiles === "function" ? api : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  /** Brings a saved scene's `lines` folder up to it. `asked`: the modder's own command, which says the outcome in a message too. */
+  const linesBusy = new Set<string>();
+  const writeSceneLines = async (document: vscode.TextDocument, asked: boolean): Promise<void> => {
+    const tell = (text: string, bad = false) => {
+      game.note(`Lines: ${text}`);
+      if (asked) void (bad ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(`EDGEdirector: ${text}`);
+    };
+    if (document.uri.scheme !== "file" || isSeqFile(document.uri.path)) return;
+    const file = document.uri.fsPath;
+    let doc: SceneDoc;
+    try {
+      doc = sceneIn(document);
+    } catch {
+      return;
+    }
+    if (!doc.tracks.some((t) => t.kind === "line") && !linesState(file)) return asked ? tell("this scene has no line lane") : undefined;
+    if (linesCurrent(file, doc)) return asked ? tell("the lines' scenes are up to date") : undefined;
+    if (linesBusy.has(file)) return;
+    linesBusy.add(file);
+    try {
+      const api = await quest();
+      if (!api) return tell("the lines' scenes were not written: that needs EDGEquest with its speaking scene writer (EDGEquest 0.2.0 or later). The lines stay in the scene", true);
+      const bridge = await game.bridge();
+      const done = await writeLines(
+        file,
+        doc,
+        async (request) => {
+          const r = await api.writeSpeakingFiles(request);
+          return { files: r.files ?? [], errors: r.errors ?? [], warnings: r.warnings ?? [] };
+        },
+        (dir, outDir, name) => bridge.pack(dir, outDir, name),
+      );
+      if (done.state === "refused") return tell(`the lines' scenes were not written: ${done.errors.join("; ")}`, true);
+      if (done.state === "none") return tell("the scene has no line the game can speak: no scenes are kept for it");
+      if (done.state === "written") tell(`${done.lines} ${done.lines === 1 ? "line's scene is" : "lines' scenes are"} written and packed${done.warnings.length ? `. EDGEquest says: ${done.warnings.join("; ")}` : ""}`, done.warnings.length > 0);
+    } catch (e) {
+      tell(`the lines' scenes were not written: ${(e as Error).message}`, true);
+    } finally {
+      linesBusy.delete(file);
+    }
+  };
+  context.subscriptions.push(
+    vscode.workspace.onDidSaveTextDocument((saved) => void writeSceneLines(saved, false)),
+    vscode.commands.registerCommand("edgedirector.writeLines", () => {
+      const front = scenes.current();
+      if (!front) return warn("open a scene first.");
+      if (front.document.isDirty) return warn("save the scene first: the lines' scenes are written from the saved scene.");
+      return writeSceneLines(front.document, true);
+    }),
+  );
   const sounds: SoundHost = {
     async addFile(document, track, at, measure) {
       try {

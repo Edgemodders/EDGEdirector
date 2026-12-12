@@ -4,18 +4,20 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { cuesOf, notesFor } from "../src/cues";
-import { addClip, addTrack, EditError, formatDoc, moveClips, moveTrack, newDoc, parseDoc, pasteTrack, removeTrack, setActor, setTrack, splitClip, trimClip, type SceneDoc } from "../src/doc";
+import { addAnimClip, addClip, addTrack, EditError, formatDoc, moveClips, moveTrack, newDoc, parseDoc, pasteTrack, removeTrack, setActor, setTrack, splitClip, trimClip, type SceneDoc } from "../src/doc";
 import { addLineClip, addLineTrack, guessVoice, lineLabel, lineNotes, lineOf, lineTrackOf, plainWords, SceneTail, setVoice, speakerOf, voiceOf, type Line } from "../src/line";
 import { clipTip } from "../src/tip";
 
-const hello: Line = { id: "1001", set: "base\\localization\\en-us\\lipsync\\made_up\\scene_a.anims", clip: "f_00000000000003E9", voice: "base\\localization\\en-us\\vo\\ana_scene_a_f_00000000000003e9.wem", text: "Hello there.", seconds: 1.5 };
-const later: Line = { id: "1002", set: hello.set, clip: "f_00000000000003EA", text: "Later.", seconds: 0.8 };
+const hello: Line = { id: "1001", set: "base\\localization\\en-us\\lipsync\\made_up\\scene_a.anims", clip: "f_00000000000003E9", voice: "base\\localization\\en-us\\vo\\ana_scene_a_f_00000000000003e9.wem", text: "Hello there.", seconds: 1.5, scene: "base\\quest\\made_up\\scene_a.scene", voiceTag: "42" };
+const later: Line = { id: "1002", set: hello.set, clip: "f_00000000000003EA", text: "Later.", seconds: 0.8, scene: hello.scene, voiceTag: "42" };
 
 /** A scene with two actor tracks, Ana with a character and Ben with none, and a weather track between them. */
 function scene() {
   let doc: SceneDoc = addTrack(addTrack(addTrack(newDoc("Alley"), "actor", "Ana"), "weather"), "actor", "Ben");
   const [ana, , ben] = doc.tracks.map((t) => t.id);
   doc = setActor(doc, ana, { record: "Character.Ana", name: "Ana Example", rig: "base\\rigs\\woman_base.rig" });
+  // Ana has a clip the game can play, so she is in the cast and can speak there.
+  doc = addAnimClip(doc, ana, { set: "base\\animations\\made_up\\stand.anims", name: "stand_idle", rig: "base\\rigs\\woman_base.rig", seconds: 4 }, 0).doc;
   return { doc, ana, ben };
 }
 
@@ -122,9 +124,8 @@ test("the notes: not in the game yet, too soon after the line before, nobody to 
   const notes = lineNotes(d);
   assert.deepEqual(notes.map((n) => [n.kind, n.clip]), [["tooSoon", second.id], ["notYet", undefined]]);
   assert.match(notes[0].text, /starts 0\.5 s after the line before it/);
-  // The cue sheet carries the notes and no lines; each line's inspector shows its own and the lane's.
-  const { sheet, notes: all } = cuesOf(d);
-  assert.equal((sheet as unknown as { lines?: unknown }).lines, undefined);
+  // Each line's inspector shows its own notes and the lane's.
+  const { notes: all } = cuesOf(d);
   const laneNow = lineTrackOf(d, ana)!;
   assert.deepEqual(notesFor(all, laneNow, first).map((n) => n.kind), ["line"]);
   assert.equal(notesFor(all, laneNow, second).length, 2);

@@ -28,6 +28,8 @@ export interface Line {
   language?: string;
   /** The game scene the line is spoken in, by its game path: where the speaker's face idle is copied from (LN3). */
   scene?: string;
+  /** The id of the voice tag the line's lip sync set belongs to: who says it in the game's own scene (LN3). */
+  voiceTag?: string;
 }
 
 /** Whose voice a line lane's lines are picked from: a voice tag's name and id, as the game's lip sync map holds them. */
@@ -68,7 +70,8 @@ export function lineOf(clip: Clip): Line | undefined {
   const words = plainWords(text(l.text));
   const language = text(l.language);
   const scene = text(l.scene);
-  return { id, set, clip: name, ...(voice ? { voice } : {}), ...(words ? { text: words } : {}), seconds: l.seconds, ...(language && language !== "en-us" ? { language } : {}), ...(scene ? { scene } : {}) };
+  const voiceTag = text(l.voiceTag);
+  return { id, set, clip: name, ...(voice ? { voice } : {}), ...(words ? { text: words } : {}), seconds: l.seconds, ...(language && language !== "en-us" ? { language } : {}), ...(scene ? { scene } : {}), ...(voiceTag ? { voiceTag } : {}) };
 }
 
 /** What a line clip is called on the lane when it has no name of its own: its words, or its clip's name. */

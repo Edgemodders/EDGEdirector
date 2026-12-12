@@ -3,6 +3,7 @@
 // not match. No VS Code, no page, no files, nothing read from the game. docs/d5-play-in-game.md.
 import { clipEnd, markOf, playOf, sceneLength, transitionOf, unfit, type Clip, type Mark, type SceneDoc, type Track } from "./doc";
 import { lineNotes } from "./line";
+import { actorTag, lineCue, spokenLines, type LineCue } from "./lineScenes";
 import { flat, joinOf } from "./pose";
 import { soundCues, type Category } from "./sound";
 import { weatherCues, weatherTrack } from "./weather";
@@ -27,6 +28,8 @@ export interface CastMember {
   /** Where the person stands, from the scene's anchor. */
   at: Mark;
   clips: CueClip[];
+  /** Lines: the entity tag the person is spawned with, when they speak: their lines' scenes find them by it. */
+  tag?: string;
 }
 
 /** One timed order: at `t`, the track's person jumps to the entry `jump`. */
@@ -58,6 +61,11 @@ export interface CueSheet {
    * game's sounds by name. Absent when the scene has none.
    */
   sounds?: { t: number; end: number; file?: string; event?: string; in?: number; volume?: number; fadeIn?: number; fadeOut?: number; category?: Category }[];
+  /**
+   * Lines: the spoken lines, each a slot whose fact is set at `t` (src/lineScenes.ts). A speaker's
+   * cast member has `tag`. Absent when the scene has none.
+   */
+  lines?: LineCue[];
 }
 
 /** Whether a cue sheet has anything for the game: somebody to play, a weather to hold, or a sound. */
@@ -160,8 +168,22 @@ export function cuesOf(doc: SceneDoc): { sheet: CueSheet; notes: GameNote[] } {
   const sounds = soundCues(doc);
   for (const n of sounds.notes) notes.push({ kind: "sound", track: n.track, clip: n.clip, text: n.text });
   if (sounds.cues.length) sheet.sounds = sounds.cues.map(({ clip: _clip, track: _track, ...cue }) => cue);
-  // Lines (LN1): placed in the editor only; the sheet carries none until their scenes are written.
+  // Lines: each spoken line in its slot, for a speaker who is in the cast, who then carries a tag
+  // the line's scene finds them by (LN3). The game app plays none of them yet (LN4).
   for (const n of lineNotes(doc)) notes.push({ kind: "line", track: n.track, ...(n.clip ? { clip: n.clip } : {}), text: n.text });
+  const spoken = spokenLines(doc);
+  for (const n of spoken.left) notes.push({ kind: "line", track: n.lane, clip: n.clip, text: n.text });
+  const said: LineCue[] = [];
+  for (const l of spoken.lines) {
+    const member = cast.find((m) => m.track === l.track);
+    if (!member) {
+      notes.push({ kind: "line", track: l.lane, clip: l.clip, text: "Left out of the game: its actor has no clip the game can play, so nobody is there to say it. Give the actor's track an animation." });
+      continue;
+    }
+    member.tag = actorTag(l.track);
+    said.push(lineCue(l));
+  }
+  if (said.length) sheet.lines = said;
   return { sheet, notes };
 }
 
