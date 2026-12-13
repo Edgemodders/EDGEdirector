@@ -256,9 +256,16 @@ export function install(source: string, gamePath: string): string {
 /** A play's state as one line for the editor, and whether it is bad news. */
 export function lineOf(s: PlayState): { text: string; bad: boolean } {
   if (s.state === "failed") return { text: `Not played: ${s.text}`, bad: true };
+  // The play's own notes: what the game app left out or could not do. A line that only tells of
+  // something (the scene speaks lines) is not bad news; one that leaves a thing out is.
+  const notes = s.notes ?? [];
+  const lost = notes.filter((n) => /left out|was not|were not|did not|could not/i.test(n));
+  const more = notes.length ? `; ${notes.length} ${notes.length === 1 ? "note" : "notes"} from the game${lost.length ? `, ${lost.length} of something left out` : ""}: see EDGEdirector's output, or the game app's window` : "";
   if (s.state === "playing") {
     const missed = (s.late ?? []).filter((c) => !c.ok).length;
-    return { text: missed ? `Playing in the game; ${missed} jump${missed === 1 ? "" : "s"} did not land` : "Playing in the game", bad: missed > 0 };
+    // The game app says when it waits for a line to end before it stops.
+    const doing = /^Waiting/.test(s.text) ? `${s.text} in the game` : "Playing in the game";
+    return { text: `${missed ? `${doing}; ${missed} jump${missed === 1 ? "" : "s"} did not land` : doing}${more}`, bad: missed > 0 || lost.length > 0 };
   }
-  return { text: s.text, bad: false };
+  return { text: s.state === "ended" ? `${s.text}${more}` : s.text, bad: s.state === "ended" && lost.length > 0 };
 }

@@ -341,7 +341,14 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     let last = "";
     let busy = false;
     let silent = 0;
+    /** The play's own notes (what the game app left out or could not do), each written to the output once. */
+    const noted = new Set<string>();
     const take = (s: PlayState) => {
+      for (const n of s.id === id ? (s.notes ?? []) : []) {
+        if (noted.has(n)) continue;
+        noted.add(n);
+        game.note(`In the game: ${n}`);
+      }
       // The game app plays one scene at a time: its own window, or another mod, started another.
       if (s.id !== id) {
         over();

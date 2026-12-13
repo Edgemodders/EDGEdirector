@@ -12,6 +12,7 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **Changed**
 
+- The window's **In the game** list now also has the notes of the play that is in the game, first and in yellow: what was left out or could not be done this time (the lines left out and why, a sound file that is missing, a weather that was not set). They were kept and not shown.
 - A scene with spoken lines opens here: each actor's line lane shows in the strip under the actor, with the lines' words. The lines do not play in the game yet, and the scene's notes say so. An older app refuses such a scene as one it cannot read.
 
 - **Play in Game** and **Stop in Game** in VS Code now come through REDnode's own call for tools, not a folder of files. The first time, REDnode's **Editor request** window asks whether the tool EDGEdirector may call this mod: **Allow** lets VS Code play scenes here until the game is restarted; **Deny** refuses it until then. The app needs REDnode 0.70.0 or later, and EDGEdirector 0.0.40 or later in VS Code (an older extension's Play in Game is not heard). Another mod may call `play`, `stop` and `state` too; the window then names it.

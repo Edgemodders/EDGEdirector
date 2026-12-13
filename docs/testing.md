@@ -15,8 +15,8 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
-| [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | | Not run (8 steps). In the game: the owner's Test K |
-| [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | | Not run (9 steps) |
+| [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | 2026-12-13 | By script: round 1, steps 1 to 8 as expected but for the play's notes, which were shown nowhere: fixed in 0.0.59 with the game app 0.11.1, whose steps 9 and 10 are not run. In the game: the owner's Test K |
+| [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | 2026-12-13 | Passed by script: 10 of 10 (steps 1 to 9 on 0.0.56, step 10 on 0.0.57) |
 | [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | 2026-12-12 | By script: round 1, steps 1 to 14 as expected (0.0.54); round 2, steps 16 and 17 as expected (0.0.55). Step 15 is a Look for the owner |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
@@ -576,8 +576,12 @@ EDGEdirector 0.0.58 with the game app 0.11.0, built 2026-12-13 (LN4 of [the line
 | 6 | Start the stand-in with `--no-lines` and play the saved scene | The notes say the lines are left out and need REDnode 0.92.3 or later; the cast plays; the `spawn` has no tags |
 | 7 | Open the scene in the game app's window (the stand-in's page) and press **Play** there | The same as step 1: the swap, the tag, the lines |
 | 8 | Select a line in VS Code and look at **In the game** | No "Lines do not play in the game yet" any more. A line too soon after the one before still says so |
+| 9 | (0.0.59, the game app 0.11.1) Play the saved scene and look at the stand-in's page, at the tab's line in VS Code and at the output channel; then repeat step 5 (the lines changed and not saved) | The page's **In the game** list has the play's notes first, in yellow: that the scene speaks lines and not to save while one is said. The tab reads "Playing in the game; 1 note from the game: see EDGEdirector's output, or the game app's window", and the output has the note after "In the game:". With the lines left out the tab's line is red and says "1 of something left out"; the page and the output have the reason |
+| 10 | (0.0.59) With `--line-ms 6000`, press **Stop in Game** during a line | The tab reads "Waiting for a line to end in the game" until the line has ended, then Stopped |
 
-Not run yet.
+| Round | Date | Result |
+|---|---|---|
+| 1 | 2026-12-13 | **By script (EDGEweb, 0.0.58 with the game app 0.11.0 at `39fd11b`, against the stand-in with its channel; EDGEquest's main at `e2242a3`): steps 1 to 8 as expected, but for the play's notes.** The swap came before the spawn; Judy's spawn had `"tags":["edgedirector_t1"]`; `line "edgedirector_line_01"` 2.0 s after the first jump for a line at 3 s, the second at 11.0 s for one at 12 s; a second play made no swap; with `--line-ms 6000` Stop waited ("Waiting for a line to end"), and `remove` came at the line's end; a third line saved gave a new swap and three lines; lines changed and not saved, and `--no-lines`, played without tags, swap or lines. **Found: the play's notes were written to the play's state and shown nowhere**, neither in the app's window nor in VS Code, so "This scene speaks lines..." and "The lines are left out..." were not seen: **fixed in 0.0.59 with the game app 0.11.1** (steps 9 and 10). Seen: the VS Code tab kept "Playing in the game" while the app waited for a line (step 10 now); the stand-in started the line the editor marks too soon, since its made-up line had ended by then (the game decides that by whether the first scene still runs) |
 
 ## Lines, the scenes
 
@@ -598,7 +602,9 @@ EDGEdirector 0.0.56, built 2026-12-12 (LN3 of [the lines plan](lines.html)): whe
 | 9 | Open a scene whose line was added with 0.0.54 or 0.0.55 (round 1's "Line one") and select that line | **In the game** says it was picked by an older EDGEdirector and to delete it and add it again |
 | 10 | (0.0.57) Add a line to a scene and save; look in `lines\archive\mod\edgedirector\lines` and at the output | 32 scene files, `slot_01.scene` to `slot_32.scene`, and `slots.questphase`. The output's line names no warning about scenes with no lines. `lines.json` says 1 line |
 
-Not run yet.
+| Round | Date | Result |
+|---|---|---|
+| 1 | 2026-12-12 and 13 | **By script (EDGEweb; steps 1 to 9 on 0.0.56 at `3da4ab4`, step 10 on 0.0.57 at `8fe0ce4`; its own REDbridge 0.23.0, EDGEquest's main at `e2242a3`): all ten as expected.** One line: `slot_01.scene` 8,352 bytes, the packed archive 8,192 bytes, `lines.json` with `"lines": 1`, a second or two after the save; a moved line wrote nothing; two lines wrote `slot_02.scene` too; the command said up to date, or to save first; no lines left removed `archive` and `packed`; without EDGEquest the output and the command said what is needed. Step 10: 32 scene files (the empty ones 3,525 bytes each) and `slots.questphase` (53,360 bytes), the archive 69,632 bytes, within 165 ms. **Found, EDGEquest's (told to its session by EDGEweb):** with REDcode in the same window EDGEquest's writer is handed REDcode's shared bridge, which has no `locLines`, so every write warns that the line "has no subtitle entry in the game (it could not be looked up)" though it is one of the game's own lines. The scenes are written all the same; EDGEdirector passes the warning on as EDGEquest's |
 
 ## Copy and paste across scenes
 

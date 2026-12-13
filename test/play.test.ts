@@ -150,6 +150,17 @@ test("the play folder's quiet files, and a developer's copy of the player into t
     assert.deepEqual(lineOf(readState(dir)!), { text: "Playing in the game; 1 jump did not land", bad: true });
     assert.deepEqual(lineOf({ state: "failed", text: "Bo could not be spawned" }), { text: "Not played: Bo could not be spawned", bad: true });
     assert.deepEqual(lineOf({ state: "spawning", text: "Spawning 2 people" }), { text: "Spawning 2 people", bad: false });
+    // The play's own notes are counted in the line; one that leaves something out is bad news.
+    assert.deepEqual(lineOf({ state: "playing", text: "Playing", notes: ["This scene speaks lines. Do not save the game while a line is being said."] }), {
+      text: "Playing in the game; 1 note from the game: see EDGEdirector's output, or the game app's window",
+      bad: false,
+    });
+    assert.deepEqual(lineOf({ state: "playing", text: "Playing", notes: ["The lines are left out: they need REDnode 0.92.3 or later.", "A note."] }), {
+      text: "Playing in the game; 2 notes from the game, 1 of something left out: see EDGEdirector's output, or the game app's window",
+      bad: true,
+    });
+    // The game app says when it waits for a line to end before it stops.
+    assert.deepEqual(lineOf({ state: "playing", text: "Waiting for a line to end" }), { text: "Waiting for a line to end in the game", bad: false });
 
     // The Director EDGEdirector needs is the one in this repo's director folder.
     const source = path.resolve("director");

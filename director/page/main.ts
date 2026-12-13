@@ -93,7 +93,7 @@ function drawScene(s: Snapshot) {
       const lane = el("div", `lane${t.cast ? " cast" : ""}${s.chosen === t.id ? " on" : ""}`);
       lane.dataset.track = t.id;
       const name = el("div", "lane-name", t.who ?? t.name);
-      name.title = t.mark ? "Choose this actor: Adjust works on them, and a pin marks them in the game" : t.kind === "actor" ? "No actor is chosen for this track yet" : t.kind === "weather" ? "The weather track: each clip holds its weather in the game" : t.kind === "audio" ? "An audio track: each clip is a sound heard in the game" : `${t.kind} tracks do not play in the game yet`;
+      name.title = t.mark ? "Choose this actor: Adjust works on them, and a pin marks them in the game" : t.kind === "actor" ? "No actor is chosen for this track yet" : t.kind === "weather" ? "The weather track: each clip holds its weather in the game" : t.kind === "audio" ? "An audio track: each clip is a sound heard in the game" : t.kind === "line" ? "A line lane: each line is said by its actor in the game" :`${t.kind} tracks do not play in the game yet`;
       if (t.mark) name.addEventListener("click", () => post({ type: "choose", track: s.chosen === t.id ? undefined : t.id }));
       const clips = el("div", "lane-clips");
       for (const c of t.clips) {
@@ -108,8 +108,14 @@ function drawScene(s: Snapshot) {
       return lane;
     }),
   );
-  $("notesTitle").textContent = v.notes.length ? `In the game (${v.notes.length})` : "In the game";
-  $("notes").replaceChildren(...(v.notes.length ? v.notes.map((n) => el("div", "note", n)) : [el("div", "note", "The game plays this scene as the preview shows it.")]));
+  // The scene's own notes (what the game will not match), then the notes of the play that is in the
+  // game, when it is this scene's: what the game app left out or could not do this time.
+  const playing = s.playing === v.file && s.play.state !== "idle" && s.play.state !== "stopped" ? (s.play.notes ?? []).filter((n) => !v.notes.includes(n)) : [];
+  const count = v.notes.length + playing.length;
+  $("notesTitle").textContent = count ? `In the game (${count})` : "In the game";
+  $("notes").replaceChildren(
+    ...(count ? [...playing.map((n) => el("div", "note now", n)), ...v.notes.map((n) => el("div", "note", n))] : [el("div", "note", "The game plays this scene as the preview shows it.")]),
+  );
 }
 
 let castWas = "";
