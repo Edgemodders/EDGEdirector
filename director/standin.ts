@@ -38,6 +38,7 @@ const arg = (name: string) => {
 const fail = arg("--fail");
 const writeMs = Number(arg("--write-ms") ?? 300);
 const port = Number(arg("--port") ?? 4173);
+const lineMs = Number(arg("--line-ms") ?? 1500);
 const kit = arg("--kit");
 
 let n = 0;
@@ -77,6 +78,21 @@ const player = new Player({
   },
   soundFile: async (from: string) => fetchSound(from, path.join(playDir(), "standin-data")),
   freeze: (id: Id, on: boolean) => call(on ? "hold" : "release", [id.hash], undefined, 5),
+  // Lines (LN4): the swap and each line's scene are printed. A line's scene ends after --line-ms
+  // (1500 by default), as REDnode's scenes.play answers at the scene's end; --no-lines stands in for
+  // a REDnode from before 0.92.3, which has neither call.
+  ...(process.argv.includes("--no-lines")
+    ? {}
+    : {
+        archives: { reload: (files: string[], o: unknown) => call("swap", [files.map((f) => path.basename(f)), o], { reloaded: files, failed: [], via: "standin", ms: 1 }, 5) },
+        scenes: {
+          play: async (fact: string, o: { people: Id[] }) => {
+            await call("line", [fact, o.people.map((p) => p.hash)], undefined, lineMs);
+            said("line-end", fact);
+            return { ended: true, ms: lineMs };
+          },
+        },
+      }),
   report: (state: PlayNow) => {
     put(playDir(), "state.json", { ...state, version });
     said("state", state.state, state.text);

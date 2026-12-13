@@ -70,6 +70,22 @@ export function linesCurrent(sceneFile: string, doc: SceneDoc): boolean {
   return !!s && s.key === linesKey(lines) && !!linesArchive(sceneFile);
 }
 
+/** What a play is given of a scene's lines: the packed archive on this PC and what it is known by, or why there is none to use. */
+export type PlayLines = { archive: string; key: string } | { why: string };
+
+/**
+ * A scene's lines for a play: its packed archive when it is the one the document asks for. A scene
+ * with no line the game can speak gives undefined.
+ */
+export function linesFor(sceneFile: string, doc: SceneDoc): PlayLines | undefined {
+  const { lines } = spokenLines(doc);
+  if (!lines.length) return undefined;
+  const archive = linesArchive(sceneFile);
+  if (!archive) return { why: "The lines are left out: their game scenes are not written yet. Save the scene in VS Code, with EDGEquest installed." };
+  if (!linesCurrent(sceneFile, doc)) return { why: "The lines are left out: the scene's lines changed since their game scenes were written. Save the scene in VS Code, with EDGEquest installed." };
+  return { archive, key: linesState(sceneFile)!.key };
+}
+
 export interface Written {
   /** `same`: what is on disk is current, nothing was done. `none`: the scene has no line to write. */
   state: "written" | "same" | "none" | "refused";

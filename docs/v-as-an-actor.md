@@ -52,7 +52,7 @@ Scenes saved with NPC clips on V's track stay readable; those clips show as unfi
 | **VA2 V in the preview** | The base body plays a V clip by bone name; the control bones have no bone on it and are skipped. A spike first: export one V clip with `options.animations` and see it on the body. If the hands or feet look wrong (the rest poses differ by up to 10 degrees on the feet), V's own body mesh on V's own skeleton is the second way, as REDcode's animation view draws it | No |
 | **VA3 The cue sheet** | `sheet.player = { track, body, rig, clips, tier }` beside `cast`; V's jumps are in the same `timeline`. Notes: V is seen in first person; a made clip is left out (as for any actor, today); `in` and `speed` as for others | No |
 | **VA4 The game app** | At a play: the body is checked; V's workspot is written with the others; at V's first clip `useWorkspot("player", { workspot, entry, tier: 3 })`; jumps as for the cast; at the end of V's last clip, at Stop, and when anything fails, `stopWorkspot("player")`. Pause, seek and loop treat V as an actor. Adjust never moves V. The app asks for REDnode 0.81.0. The stand-in plays V too, for the rounds by script | To pass |
-| **VA5 The owner's test** | **Test K**, in the game: a scene with two people and V, in each kind of place; Stop in the middle; the app switched off in the middle; the wrong body | Yes |
+| **VA5 The owner's test** | The owner's next lettered test (Test K is spoken lines since 2026-12-13), in the game: a scene with two people and V, in each kind of place; Stop in the middle; the app switched off in the middle; the wrong body | Yes |
 
 VA1 to VA4 can be built and run by script while the game is down. VA5 waits for the frameworks.
 

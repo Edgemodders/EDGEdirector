@@ -6,6 +6,10 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 ## Unreleased
 
+**New**
+
+- Spoken lines: an actor says the lines on their line lane, with lips, voice and subtitle, while their body goes on with its clips. Each line is a small game scene; the scene's own lines archive is swapped into the game when the scene is played, and each line is started at its time. It needs REDnode 0.92.3 or later and ArchiveXL, and the download now puts `edgedirector_lines.archive` and its `.archive.xl` into the game's `archive\pc\mod`: after installing, load a save once, since the game reads them then. The lines' scenes are written by EDGEdirector in VS Code when the scene is saved (with EDGEquest installed); a scene whose lines are not written plays without them and says so. Stop lets a line that has started end before the cast is removed. Do not save the game while a line is being said: a save made then may leave lines silent until the game is started again.
+
 **Changed**
 
 - A scene with spoken lines opens here: each actor's line lane shows in the strip under the actor, with the lines' words. The lines do not play in the game yet, and the scene's notes say so. An older app refuses such a scene as one it cannot read.

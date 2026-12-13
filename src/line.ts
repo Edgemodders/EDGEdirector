@@ -165,7 +165,7 @@ export interface LineNote {
   track: string;
   /** The line it is about; absent for a note about the whole lane. */
   clip?: string;
-  kind: "tooSoon" | "noSpeaker" | "notYet";
+  kind: "tooSoon" | "noSpeaker";
   text: string;
 }
 
@@ -190,8 +190,6 @@ export function lineNotes(doc: SceneDoc): LineNote[] {
       const gap = before ? c.start - clipEnd(before) : Infinity;
       if (gap < SceneTail - 1e-6) notes.push({ track: lane.id, clip: c.id, kind: "tooSoon", text: `Too soon for the game: "${said}" starts ${String(Number(Math.max(0, gap).toFixed(2)))} s after the line before it. The game needs about ${SceneTail} s after a line before the same actor speaks again.` });
     });
-    // Said once for the lane, and shown on each of its lines.
-    if (lines.length) notes.push({ track: lane.id, kind: "notYet", text: "Lines do not play in the game yet: this build places them and plays nothing of them there." });
   }
   return notes;
 }

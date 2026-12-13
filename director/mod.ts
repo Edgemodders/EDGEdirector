@@ -5,6 +5,7 @@
 // after the player's Allow in the game (REDnode 0.70.0; director/calls.ts has the calls). A folder
 // in the player's own Windows profile (inbox.mjs) carries the quiet things: that the app is alive,
 // where sets are, which scenes VS Code has unsaved.
+import * as rednode from "rednode";
 import { api, audio, channel, game, pkg, world } from "rednode";
 import * as fs from "node:fs";
 import { deskDir } from "../src/desk";
@@ -35,6 +36,10 @@ const player = new Player({
   // the package REDnode plays from; a game sound is posted on V.
   audio,
   soundFile: async (from: string) => fetchSound(from, pkg.dataDir),
+  // Lines (LN4): REDnode 0.92.3 has `scenes`; an older one has not, and the lines are then left out
+  // with a note. Read from the module as a whole, so an older REDnode still loads the app.
+  archives: (rednode as { archives?: unknown }).archives,
+  scenes: (rednode as { scenes?: unknown }).scenes,
   // Time stops for one person, or runs again: the game's own slow motion for a single character.
   // (Unverified in the game on a person in a workspot.)
   freeze: async (id: unknown, on: boolean) => {

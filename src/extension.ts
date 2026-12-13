@@ -15,7 +15,7 @@ import { addEventClip, addSoundClip, setSound, SoundEndings, soundOf } from "./s
 import { keepSound, soundPath } from "./soundFiles";
 import { addLineClip, setVoice, speakerOf, voiceOf, type Voice } from "./line";
 import { pickLine, pickVoice } from "./linePicker";
-import { linesCurrent, linesState, writeLines } from "./lineFiles";
+import { linesCurrent, linesFor, linesState, writeLines } from "./lineFiles";
 import { callOf } from "./core/lipsyncLines";
 import { addAnimClip, addSeqClip, EditError, findClip, findTrack, newDoc, refreshSeqs, linkState, replaceWithSeq, runOf, seqOf, setActor, unfit, type Actor, type SceneDoc, type SeqRef } from "./doc";
 import { rigName } from "./core/entity";
@@ -525,7 +525,9 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         clearInterval(watching);
         telling = tell;
         try {
-          const first = await sendPlay({ id, file: document.uri.fsPath, sheet, stage, ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}) });
+          // Lines (LN4): the scene's packed lines, by where they are on this PC, or why the game app leaves them out.
+          const spoken = sheet.lines?.length && document.uri.scheme === "file" ? linesFor(document.uri.fsPath, doc) : undefined;
+          const first = await sendPlay({ id, file: document.uri.fsPath, sheet, stage, ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}), ...(spoken ? { lines: spoken } : {}) });
           if (mine !== followed) return;
           follow(id, tell, first);
         } catch (e) {

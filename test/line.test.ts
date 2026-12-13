@@ -114,7 +114,7 @@ test("a copied actor track takes its line lane along", () => {
   assert.throws(() => pasteTrack(made, lineTrackOf(made, ana)!), /copied with its actor/);
 });
 
-test("the notes: not in the game yet, too soon after the line before, nobody to say it", () => {
+test("the notes: too soon after the line before, nobody to say it", () => {
   const { doc, ana, ben } = scene();
   const lane = addLineTrack(doc, ana);
   let d = addLineClip(lane.doc, lane.id, hello, 0).doc; // 0 to 1.5
@@ -122,14 +122,14 @@ test("the notes: not in the game yet, too soon after the line before, nobody to 
   d = addLineClip(d, lane.id, { ...later, id: "1003" }, 2.8 + SceneTail).doc; // far enough
   const [first, second, third] = lineTrackOf(d, ana)!.clips;
   const notes = lineNotes(d);
-  assert.deepEqual(notes.map((n) => [n.kind, n.clip]), [["tooSoon", second.id], ["notYet", undefined]]);
+  assert.deepEqual(notes.map((n) => [n.kind, n.clip]), [["tooSoon", second.id]]);
   assert.match(notes[0].text, /starts 0\.5 s after the line before it/);
-  // Each line's inspector shows its own notes and the lane's.
+  // Each line's inspector shows its own notes: only the second has one.
   const { notes: all } = cuesOf(d);
   const laneNow = lineTrackOf(d, ana)!;
-  assert.deepEqual(notesFor(all, laneNow, first).map((n) => n.kind), ["line"]);
-  assert.equal(notesFor(all, laneNow, second).length, 2);
-  assert.equal(notesFor(all, laneNow, third).length, 1);
+  assert.equal(notesFor(all, laneNow, first).length, 0);
+  assert.deepEqual(notesFor(all, laneNow, second).map((n) => n.kind), ["line"]);
+  assert.equal(notesFor(all, laneNow, third).length, 0);
   // Ben has no character: his line has nobody to say it. A muted lane says nothing.
   const bens = addLineTrack(d, ben);
   const withBen = addLineClip(bens.doc, bens.id, hello, 0).doc;
@@ -175,7 +175,7 @@ test("a line's tooltip has its words in full, its speaker and its time", () => {
   const tip = clipTip(d, track, track.clips[0], { labelShown: true });
   assert.equal(tip.title, "Line");
   assert.deepEqual(tip.facts, [["Says", "Hello there."], ["Speaker", "Ana Example"], ["When", "0:00.00 to 0:01.50 (1.5 s)"]]);
-  assert.deepEqual(tip.warnings, ["In the game: 1 note in the inspector"]);
+  assert.deepEqual(tip.warnings, []);
   const soon = clipTip(d, track, track.clips[1], { labelShown: true });
   assert.ok(soon.warnings.some((w) => /no voice file/.test(w)));
   assert.ok(soon.warnings.some((w) => /Too soon/.test(w)));

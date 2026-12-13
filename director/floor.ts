@@ -13,6 +13,7 @@ import { follow, formatPins, linkPins, markPin, parsePins, PinsEnding, pinsOf, p
 import { soundsFor, stageFor, type PlayStage } from "../src/play";
 import { soundLabel, soundOf } from "../src/sound";
 import { lineLabel } from "../src/line";
+import { linesFor, type PlayLines } from "../src/lineFiles";
 import { readScene, writeScene } from "../src/seq";
 import { fromOf, setOf } from "../src/set";
 import { fileOf } from "../src/setFiles";
@@ -84,6 +85,8 @@ export interface Playable {
   stage?: PlayStage;
   /** D6b: where each of the sheet's sound files is on this PC. */
   sounds?: Record<string, string>;
+  /** Lines (LN4): the scene's packed lines on this PC, or why they are left out. */
+  lines?: PlayLines;
 }
 
 /** Where sets are looked for: the Library's root, and the folder of the project VS Code has open. */
@@ -148,7 +151,10 @@ export function viewOf(file: string, doc: SceneDoc, roots: Roots): { view: Scene
   // D6b: the scene's sound files, from its own folder. One that is not there is said, and the rest play.
   const heard = soundsFor(file, sheet);
   for (const f of heard.missing) view.notes.push(`The sound file "${f}" is not in the scene's folder: it is left out.`);
-  return view.why ? { view } : { view, play: { file, sheet, ...(stage ? { stage } : {}), ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}) } };
+  // Lines (LN4): the scene's packed lines, when they are the ones it asks for; else why they are left out.
+  const lines = sheet.lines?.length ? linesFor(file, doc) : undefined;
+  if (lines && "why" in lines) view.notes.push(lines.why);
+  return view.why ? { view } : { view, play: { file, sheet, ...(stage ? { stage } : {}), ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}), ...(lines ? { lines } : {}) } };
 }
 
 /** Reads a scene's file. Throws with words fit to show when it is gone or is not a scene. */

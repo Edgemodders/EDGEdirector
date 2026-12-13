@@ -1,0 +1,5 @@
+# Made by EDGEquest: speaking scenes played by their facts.
+quest:
+  phases:
+    - path: mod\edgedirector\lines\slots.questphase
+      parent: cyberpunk2077.quest

@@ -99,6 +99,8 @@ const Abandoned = Symbol("abandoned");
  *   deps.freeze   optional: async (id, on) stops time for one person, or lets it run again
  *   deps.audio    optional: REDnode's `audio` (play, event), for the scene's sounds (D6b)
  *   deps.soundFile optional: async (path) puts a sound file where REDnode may play it, and answers that path
+ *   deps.archives optional: REDnode's `archives` (reload), to swap a scene's lines archive in (LN4)
+ *   deps.scenes   optional: REDnode's `scenes` (play), to start a line's scene by its fact (LN4)
  *   deps.warmMs   how long the cast is given after its first play, for the T pose to pass (1500)
  *   deps.leadMs   from the last step to the scene's start (300)
  */
@@ -107,6 +109,8 @@ export class Player {
     this.deps = { warmMs: 1500, leadMs: 300, now: Date.now, report: () => {}, ...deps };
     /** Workspots written in this run of the package, by name: what they were written from, and their path. */
     this.written = new Map();
+    /** Lines: the key of the lines archive last swapped into the game in this run of the package. */
+    this.swapped = undefined;
     this.run = 0;
     this.ctx = null;
     this.st = { state: "idle", text: "Ready" };
@@ -132,6 +136,9 @@ export class Player {
     const { world } = this.deps;
     // D6b: Stop fades every sound out.
     await this.hush(ctx, 300);
+    // Lines: a line that has started is let end before its speaker is removed. Removing a speaker
+    // part way through a line is untried in the game, and a line with no speaker crashes it.
+    await this.quiet(ctx);
     for (const a of ctx.cast.splice(0)) await world.remove(a.id).catch(() => false);
     // D6a: a weather the scene holds is given back. REDnode does the same when the package is ended.
     if (ctx.held) {
@@ -142,6 +149,38 @@ export class Player {
       ctx.loaded = false;
       await world.unload(SET).catch(() => 0);
     }
+  }
+
+  /** Waits until no line's scene of this play is running. Each ends by itself, or at its own time limit. */
+  async quiet(ctx) {
+    const running = [...(ctx?.saying?.values() ?? [])];
+    if (!running.length) return;
+    this.set({ text: running.length === 1 ? "Waiting for a line to end" : `Waiting for ${running.length} lines to end` });
+    await Promise.allSettled(running);
+  }
+
+  /**
+   * Lines: starts a line's scene by its fact, for its speaker. The scene finds the speaker by their
+   * tag; REDnode refuses while the speaker is not in the world. A person is in one scene at a time,
+   * so a line that comes while the same actor's line still runs is left out, and said.
+   */
+  async say(ctx, run, cue) {
+    const { scenes } = this.deps;
+    const a = ctx.cast.find((x) => x.track === cue.track);
+    const add = (text) => run === this.run && this.set({ notes: [...(this.st.notes ?? []), text] });
+    if (!a || !ctx.speaks || !scenes?.play) return;
+    if (ctx.saying.has(cue.track)) return add(`A line of ${a.name} at ${cue.t} s was left out: the line before it had not ended in the game.`);
+    const done = (async () => {
+      try {
+        const r = await scenes.play(cue.fact, { people: [a.id], timeoutMs: Math.round((cue.seconds + 10) * 1000) });
+        if (r && r.ended === false) add(`A line of ${a.name} at ${cue.t} s did not end in the game as expected: ${r.why ?? "no reason given"}`);
+      } catch (e) {
+        add(`A line of ${a.name} at ${cue.t} s was not said: ${e.message}`);
+      }
+    })();
+    ctx.saying.set(cue.track, done);
+    await done;
+    if (ctx.saying.get(cue.track) === done) ctx.saying.delete(cue.track);
   }
 
   /** Stops the play and removes the cast and the set. */
@@ -250,6 +289,13 @@ export class Player {
       const due = t0 + Math.max(0, cue.t - from) * 1000;
       ctx.timers.push(setTimeout(() => void this.sound(ctx, run, token, cue, offset), Math.max(0, due - now())));
     }
+    // Lines: each line's scene is started at its time. A line whose start has passed is not said
+    // part way in: a seek into a line, or a play from the middle of one, leaves it out.
+    if (ctx.speaks)
+      for (const cue of sheet.lines ?? []) {
+        if (cue.t < from) continue;
+        ctx.timers.push(setTimeout(() => run === this.run && void this.say(ctx, run, cue), Math.max(0, t0 + (cue.t - from) * 1000 - now())));
+      }
     // The end: the cast holds its last clips, looping, until Stop. A looping play starts again.
     const nobody = !sheet.cast.length;
     ctx.timers.push(
@@ -413,7 +459,7 @@ export class Player {
   async play(request) {
     await this.stop(true);
     const run = ++this.run;
-    const ctx = { cast: [], timers: [], loaded: false };
+    const ctx = { cast: [], timers: [], loaded: false, saying: new Map(), speaks: false };
     this.ctx = ctx;
     const from = Math.max(0, Number(request?.from) || 0);
     const { world, now } = this.deps;
@@ -439,6 +485,35 @@ export class Player {
         this.written.set(name, { from: fromOf(m), path: w.path });
       }
 
+      // Lines: the scene's own lines archive is swapped into the game, replacing the one of the same
+      // name, unless the game has it already. No line's scene runs now: the play before was stopped,
+      // and a stop waits for its lines to end. When anything is missing the lines are left out, and
+      // said; the rest of the scene plays.
+      if (sheet.lines?.length) {
+        const lines = request.lines;
+        const { archives, scenes } = this.deps;
+        const out = (why) => this.set({ notes: [...(this.st.notes ?? []), why] });
+        if (!scenes?.play || !archives?.reload) out("The lines are left out: they need REDnode 0.92.3 or later.");
+        else if (!lines) out("The lines are left out: their game scenes did not come with the scene. Save the scene in VS Code, with EDGEquest installed.");
+        else if (lines.why) out(lines.why);
+        else {
+          try {
+            if (this.swapped !== lines.key) {
+              this.set({ text: "Swapping the lines in" });
+              const r = await step(archives.reload([lines.archive], { refresh: false }));
+              const failed = r?.failed?.[0];
+              if (failed) throw new Error(failed.why ?? "REDnode gave no reason");
+              this.swapped = lines.key;
+            }
+            ctx.speaks = true;
+            out("This scene speaks lines. Do not save the game while a line is being said: a save made then may leave the lines silent until the game is started again.");
+          } catch (e) {
+            if (e === Abandoned) throw e;
+            out(`The lines are left out: their archive was not swapped into the game: ${e.message}`);
+          }
+        }
+      }
+
       // 2. Place.
       const onSet = sheet.anchor?.mode === "set";
       if (onSet && !Array.isArray(stage?.origin)) throw new Error("The scene plays on a set, and the set did not come with it.");
@@ -457,7 +532,7 @@ export class Player {
       // 3. Spawn, and start everyone once so the first play's T pose is over before the scene starts.
       if (sheet.cast.length) this.set({ state: "spawning", text: `Spawning ${sheet.cast.length} ${sheet.cast.length === 1 ? "person" : "people"}` });
       for (const m of sheet.cast) {
-        const { id } = await world.spawn({ record: m.record, ...(m.appearance ? { appearance: m.appearance } : {}), ...places[m.track], workspot: this.written.get(nameOf(sheet, m)).path }).catch((e) => {
+        const { id } = await world.spawn({ record: m.record, ...(m.appearance ? { appearance: m.appearance } : {}), ...places[m.track], workspot: this.written.get(nameOf(sheet, m)).path, ...(ctx.speaks && m.tag ? { tags: [m.tag] } : {}) }).catch((e) => {
           throw new Error(`${m.name} could not be spawned: ${e.message}`);
         });
         // Kept before the check, so a Stop during the spawn still removes the person.

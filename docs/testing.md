@@ -14,7 +14,8 @@ Last updated 2026-12-02.
 
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
-| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-12 | Pass, 134 tests |
+| [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
+| [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | | Not run (8 steps). In the game: the owner's Test K |
 | [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | | Not run (9 steps) |
 | [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | 2026-12-12 | By script: round 1, steps 1 to 14 as expected (0.0.54); round 2, steps 16 and 17 as expected (0.0.55). Step 15 is a Look for the owner |
 | [The rename](#the-rename) | Hand, in VS Code and a browser, with a stand-in for the game; two steps with the game's files and REDbridge | The rename, 0.0.37 | 2026-12-03 | By script: round 1, steps 1 to 9 and 11 as expected (0.0.37); a fault of the rename found (unsaved scenes not told to the game app), fixed in 0.0.38. Round 2: step 12, which checks the fix, and step 10 as reworded, as expected. Every step has passed |
@@ -89,6 +90,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [H](#test-h-weather) | Weather: in the editor, then in the game | As E, with REDnode 0.67.2 or later | 10 minutes | Not run yet |
 | [I](#test-i-sound) | Sound: in the editor, then in the game | As E, with the game app 0.7.0, and a sound file of your own (a spoken line is best) | 15 minutes | Not run yet |
 | [J](#test-j-the-camera-spike) | The camera spike, before D6c Camera is built: cuts, the lens, V during a shot, the scene tier. Needs none of the tests before it | The game with REDnode 0.70.0 or later, and the spike package copied in | 15 minutes | Not run yet |
+| [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
 
 Tests A to D are the spot tests S1 to S12 and S15, one short test for each major feature; each names the full test it is drawn from, which has the detail. S13 and S14 (play in game, EDGEdirector) are Test E now.
 
@@ -324,6 +326,28 @@ EDGEdirector camera spike 0.1.0 (`spikes/camera-spike`, a small REDnode package 
 |---|---|---|
 | 1 | | Not run yet |
 
+### Test K: Spoken lines
+
+EDGEdirector 0.0.58 with the game app 0.11.0 (LN4 of [the lines plan](lines.html)). It needs: REDnode 0.92.3 or later and ArchiveXL in the game; the game app 0.11.0, whose download puts `edgedirector_lines.archive` and its `.archive.xl` into the game's `archive\pc\mod`; a save loaded after that install; and, in VS Code, EDGEquest with its speaking scene writer. The scene: Judy on a track with an animation of 20 s or more, a line lane with two of her lines 8 s apart, the first at 3 s; a second actor with an animation and one line of their own between Judy's two. Save it, and see in the output channel that the lines' scenes were written.
+
+| Step | Do | Say |
+|---|---|---|
+| K1 | Load a save outdoors, open the game app, open the scene and press **Play** | Whether the window's notes say the scene speaks lines, and whether anything says the lines are left out (and why) |
+| K2 | Watch Judy at 3 s | Whether she says the line: her voice, her lips moving, the subtitle. Whether her body goes on with its animation meanwhile |
+| K3 | Watch the second actor's line, then Judy's second | Whether each is said by the right person, at about the right moment (a second early or late is worth saying) |
+| K4 | Walk round the speaker while a line is said | Whether the voice comes from them or sounds flat at V |
+| K5 | Press **Play** again when the scene has ended | Whether the lines are said again, with no wait at the start |
+| K6 | Press **Stop** while a line is being said | The window reads "Waiting for a line to end", and the cast goes when the line has ended. Say whether the game stayed up |
+| K7 | In VS Code, delete Judy's first line, add another of her lines in its place, and save. Play again from the game app | Whether the new line is said, with no reload of the save. The window reads "Swapping the lines in" for a moment |
+| K8 | Press **Play in Game** in VS Code | The same scene plays with its lines, started from VS Code |
+| K9 | Turn **Loop** on and let the scene go round twice | Whether the lines are said on each round; whether a note says a line was left out |
+| K10 | Move a line so that it starts within 3 s of the same actor's line before it (the editor marks it), save and play | What the game does with the second line: the window should note that it was left out |
+| K11 | Close the game app's window with a scene playing and its lines running, then load the save | Whether the game is as before, and whether a new play still speaks |
+
+| Round | Date | Result |
+|---|---|---|
+| 1 | | Not run yet |
+
 ## Type check, build and unit tests
 
 ```powershell
@@ -535,6 +559,25 @@ EDGEdirector 0.0.54, built 2026-12-12 on the owner's yes to [the lines plan](lin
 | The owner's Look, step 15 | 2026-12-12 | On the Overnight Results page, from round 1's picture on 0.0.54 (relayed by EDGEweb): "The one line track seems to be showing markup <kiroshi l="jpn" o="". That is the fault fixed in 0.0.55, seen in the old picture; the question itself is not answered. A fresh picture on the newest build is asked of EDGEweb, with the same question |
 
 **0.0.55 (2026-12-12):** the fix above, and the preview shows a line's words with who says them while the playhead is in the line (step 16; `state().said`).
+
+## Lines, in the game app
+
+EDGEdirector 0.0.58 with the game app 0.11.0, built 2026-12-13 (LN4 of [the lines plan](lines.html)): the game app swaps a scene's lines archive in, spawns each speaker with a tag, starts each line's scene at its time and lets a line end before its speaker is removed. `director/play.mjs` (`say`, `quiet`, the swap in `play`), `linesFor` in `src/lineFiles.ts`, the stand-in's `swap`, `line` and `line-end`; 5 unit tests in `test/linePlay.test.ts`. Not run in VS Code or against the stand-in by hand. In the game it is the owner's [Test K](#test-k-spoken-lines).
+
+**Before you start:** as for "Lines, the scenes" (EDGEquest's writer in the same VS Code), and the stand-in for the game with its channel: `node dist/director-standin.mjs --channel` with a scratch `LOCALAPPDATA`, as for "Play in Game through REDnode". A saved scene with Judy on a track with an animation of 20 s, a line lane with a line at 3 s and one at 12 s; the output channel says the lines' scenes were written.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Press **Play in Game** | The stand-in prints `swap ["edgedirector_lines.archive"] {"refresh":false}` before any `spawn`; Judy's `spawn` has `"tags":["edgedirector_t1"]` (her track's id); about 2 s into the scene (a second before the line) it prints `line "edgedirector_line_01"` with her id, then `line-end`; the second line follows as `edgedirector_line_02`. The game app's notes (its window at http://127.0.0.1:4173/) say the scene speaks lines and not to save the game while one is said |
+| 2 | Press **Play in Game** again when it has ended | No second `swap`: the game has this scene's lines already |
+| 3 | Start the stand-in with `--line-ms 6000`, play, and press **Stop in Game** just after the first `line` | The window reads "Waiting for a line to end"; `remove` is printed only after `line-end`; then Stopped |
+| 4 | Add a third line, save (the output says 3 lines' scenes are written), and play | A new `swap`, and three `line` prints |
+| 5 | Change a line (delete it and add another) and press **Play in Game** without saving | The scene plays without lines: the notes say the scene's lines changed since their game scenes were written, and to save. No `swap`, no `line` |
+| 6 | Start the stand-in with `--no-lines` and play the saved scene | The notes say the lines are left out and need REDnode 0.92.3 or later; the cast plays; the `spawn` has no tags |
+| 7 | Open the scene in the game app's window (the stand-in's page) and press **Play** there | The same as step 1: the swap, the tag, the lines |
+| 8 | Select a line in VS Code and look at **In the game** | No "Lines do not play in the game yet" any more. A line too soon after the one before still says so |
+
+Not run yet.
 
 ## Lines, the scenes
 

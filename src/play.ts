@@ -15,6 +15,7 @@ import manifest from "../director/rednode-app.json";
 import { call, ChannelError, info, RednodeNeeded, type ChannelOptions } from "./channel";
 import type { CueSheet } from "./cues";
 import type { SceneDoc } from "./doc";
+import type { PlayLines } from "./lineFiles";
 import { fromOf, setOf } from "./set";
 import { soundPath } from "./soundFiles";
 
@@ -62,6 +63,8 @@ export interface PlayRequest {
   stage?: PlayStage;
   /** D6b: where each of the sheet's sound files is on this PC, by the name the sheet has it under. */
   sounds?: Record<string, string>;
+  /** Lines (LN4): the scene's packed lines on this PC, or why they are left out. */
+  lines?: PlayLines;
 }
 
 /**
@@ -235,6 +238,17 @@ export function install(source: string, gamePath: string): string {
   // The Director is a handful of files in one folder: its own are replaced, nothing else is touched.
   for (const name of fs.readdirSync(source)) {
     if (fs.statSync(path.join(source, name)).isFile()) fs.copyFileSync(path.join(source, name), path.join(to, name));
+  }
+  // Lines: the app's own lines archive and its ArchiveXL file, where the game reads mods from, when
+  // they are beside the built app (`<source>/../../director/lines` in this repo). An archive that is
+  // there already is left: it may be a scene's own, which holds the same phase.
+  const lines = path.resolve(source, "..", "..", "director", "lines");
+  const mods = path.join(gamePath, "archive", "pc", "mod");
+  for (const name of ["edgedirector_lines.archive", "edgedirector_lines.archive.xl"]) {
+    const from = path.join(lines, name);
+    if (!fs.existsSync(from) || fs.existsSync(path.join(mods, name))) continue;
+    fs.mkdirSync(mods, { recursive: true });
+    fs.copyFileSync(from, path.join(mods, name));
   }
   return to;
 }
