@@ -405,6 +405,7 @@ EDGEdirector 0.0.41, built 2026-12-07 ([the plan](views.html), agreed that day f
 | 1 | 2026-12-08, by script (EDGEweb's nightly; 0.0.42 at `65d36f3`, a fresh clone, 118 unit tests pass; a scratch EDGE Library and `LOCALAPPDATA`, REDbridge 0.23.0, the released REDcode 0.10.18) | 1 to 13 | **13 of 13 as expected.** Step 12's words were wrong, not the build: the menu reads Reveal in File Explorer, Add to Track, Copy Animation Name, Copy Path (reworded above). Step 3: the row read "Mesh 1". Step 9: on a drive with no Recycle Bin the delete first asks **Delete for Good**. Step 11: the view filled without Refresh; an empty project reads "The open project has nothing for EDGEdirector yet…" |
 
 | 2 | 2026-12-08, by script (EDGEweb; 0.0.43 at `b5d7f35`) | 3 | **As expected.** `Old crate`'s row has one button, Reveal in File Explorer (an open folder); it opened File Explorer on the folder that holds the item, with `Crate.mesh.asset` selected, which is what is meant |
+| The owner's Look | 2026-12-12 | | On the Overnight Results page (relayed by EDGEweb): "The funnel, then the magnifier; the eye on the Library: the order and icons read right. Right?": "Yes" |
 
 From round 1's notes, in **0.0.43**: Reveal in File Explorer is also a button on a row of another kind (`Old crate`), whose row had no button. Left as they are: an EDGEbuilder scene's row has no Copy Path, and group rows have no menu.
 
@@ -433,6 +434,7 @@ EDGEdirector 0.0.42, built 2026-12-07 at the owner's ask: a **Filter** beside th
 | 1 | 2026-12-08, by script (EDGEweb's nightly; 0.0.42 at `65d36f3`; the game's files through REDbridge 0.23.0) | 1 to 11 | **11 of 11 as expected.** Step 2: `w` gives the two-letter line; `wa` keeps 2,560 files, `wal` 1,186, `walk` 990, `walk*` 408 files and 3,419 animations, each change 150 to 650 ms after the key; **Game** reads "408 of 14,016 files". Step 4: a file read "1 of 3" with one animation under it, and its **+** added it. Step 6: `wheelchair *.anims`, 17 files, the folders opened by themselves. Step 8: "No animation or animation file matches "zzqq"." **Seen once, not explained:** 1.2 s after `*_loop` was typed the tree was still whole with no line; right after Enter it was right |
 
 | 2 | 2026-12-08, by script (EDGEweb; 0.0.43 at `b5d7f35`) | 9 | **As expected.** The line read: Filter "walk*" is set aside while the search is on: Clear the Search goes back to the filtered tree. After **Clear the Search**: Filter "walk*": 408 files, 3,419 animations |
+| The owner's Look | 2026-12-12 | | On the Overnight Results page (relayed by EDGEweb): "Are the filter and the search both worth keeping? Yes or no.": "Yes". The owner had said the same in the EDGEdirector session on 2026-12-08 |
 
 From round 1's notes, in **0.0.43**: with a search on over a filter, the view's line says the filter is set aside while the search is on (step 9); it read Filter "walk*" with its counts above a list the filter does not narrow. The round's view for the owner's question: the filter is not redundant (wildcards, and the tree with counts), but its box and the search's look alike. With both on, the title has seven buttons in a narrow view.
 
