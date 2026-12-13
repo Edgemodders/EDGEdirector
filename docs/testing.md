@@ -587,7 +587,7 @@ EDGEdirector 0.0.58 with the game app 0.11.0, built 2026-12-13 (LN4 of [the line
 
 EDGEdirector 0.0.56, built 2026-12-12 (LN3 of [the lines plan](lines.html)): when a scene with lines is saved, each line is written as a small game scene by EDGEquest's writer and packed into `lines` beside the scene's file. `src/lineScenes.ts`, `src/lineFiles.ts`, `writeSceneLines` in `src/extension.ts`; 5 unit tests in `test/lineScenes.test.ts`. The request was tried against EDGEquest's real writer and the game's files by a script. Not run in VS Code.
 
-**Before you start:** as for "Lines, in the editor", and **EDGEquest with its speaking scene writer** in the same VS Code (EDGEquest's main at `e2242a3` or later; its 0.2.0 when released). A scene saved on the Desk with Judy on a track with an animation clip.
+**Before you start:** as for "Lines, in the editor", and **EDGEquest with its speaking scene writer** in the same VS Code (EDGEquest's main at `7ca0b72` or later, which looks a line up through REDcode's bridge too; its 0.2.0 when released). With that EDGEquest step 1's output names no warning for one of the game's own lines. A scene saved on the Desk with Judy on a track with an animation clip.
 
 | Step | Do | Expect |
 |---|---|---|
