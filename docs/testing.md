@@ -330,6 +330,8 @@ EDGEdirector camera spike 0.1.0 (`spikes/camera-spike`, a small REDnode package 
 
 EDGEdirector 0.0.58 with the game app 0.11.0 (LN4 of [the lines plan](lines.html)). It needs: REDnode 0.92.3 or later and ArchiveXL in the game; the game app 0.11.0, whose download puts `edgedirector_lines.archive` and its `.archive.xl` into the game's `archive\pc\mod`; a save loaded after that install; and, in VS Code, EDGEquest with its speaking scene writer. The scene: Judy on a track with an animation of 20 s or more, a line lane with two of her lines 8 s apart, the first at 3 s; a second actor with an animation and one line of their own between Judy's two. Save it, and see in the output channel that the lines' scenes were written.
 
+After a round of this test, say on REDnode #69 whether `scenes.play` with the game's own lines covers what EDGEdirector needs, so REDnode can close it or hear what is missing (REDnode's ask of 2026-12-13).
+
 | Step | Do | Say |
 |---|---|---|
 | K1 | Load a save outdoors, open the game app, open the scene and press **Play** | Whether the window's notes say the scene speaks lines, and whether anything says the lines are left out (and why) |
