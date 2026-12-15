@@ -226,6 +226,8 @@ EDGEdirector 0.0.26 with the game app 0.4.0. The in-game test of DR2. Go on from
 
 **Known before the first run (REDnode's scene spike, 2026-11-27):** `world.move` moves nobody who is playing a workspot. So in F2, F3 and F10 expect the actor to stay where they are while the scene plays; the numbers and the scene's file still change, and the next Play has them. F7 (moved while stopped) is not touched by this. The player is to be changed to stop, move and play again once REDnode has tried that route. REDnode tried it on 2026-11-30: the person stayed in place after the stop too, so Adjust on a playing actor waits for a move from REDnode that holds.
 
+**Changed with REDnode 0.88.0 or later (in the released 0.97.0; read on 2026-12-14 on REDnode #50 and in its docs/world.md, "world.move on a person: results"):** `world.move` on a person a package spawned now leaves the workspot, moves them with the AI's own teleport and plays the workspot again; it passed in the game on 2026-12-07 with REDnode's own spike, each move taking 1.5 to 6 s. The game app calls `world.move` as it always did, so with that REDnode F2, F3, F10 and G6 are expected to move the actor as their steps say, after a wait of some seconds, with the clip starting again and perhaps a brief T pose. **Unverified with the game app itself.** With an older REDnode the limit above holds.
+
 | Step | Do | Expect, and say |
 |---|---|---|
 | F1 | Press **Play**. Click the first actor's name at the left of the strip | Their lane's name is lit, a pin with their name is over them in the world, and **Adjust** shows their name with Right, Forward and Turn |
@@ -246,7 +248,7 @@ EDGEdirector 0.0.26 with the game app 0.4.0. The in-game test of DR2. Go on from
 
 ### Test G: EDGEdirector in the game: pins
 
-EDGEdirector 0.0.26 with the game app 0.4.0. The in-game test of DR3's first part. Go on from Test F, with the scene open in EDGEdirector's window and nothing playing. Test F's known limit holds here too: in G6 expect the playing actor to stay until the next Play.
+EDGEdirector 0.0.26 with the game app 0.4.0. The in-game test of DR3's first part. Go on from Test F, with the scene open in EDGEdirector's window and nothing playing. Test F's note holds here too: in G6 the playing actor moves only with REDnode 0.88.0 or later, after a wait of some seconds; with an older REDnode they stay until the next Play.
 
 | Step | Do | Expect, and say |
 |---|---|---|
