@@ -46,6 +46,8 @@ nav:
     url: /v-as-an-actor.html
   - title: Lines
     url: /lines.html
+  - title: Made animations in the game
+    url: /made-animations-in-the-game.html
   - title: Extension API
     url: /api.html
   - title: Tests
