@@ -147,7 +147,9 @@ document.addEventListener("click", (e) => {
   const b = (e.target as Element | null)?.closest?.("button");
   if (!b || b.disabled) return;
   b.classList.add("hit");
-  setTimeout(() => b.classList.remove("hit"), 100);
+  // The tenth of a second counts from the next frame: a click whose own work takes longer than that
+  // (Play starts the preview) would else be over before the button was ever drawn pressed.
+  requestAnimationFrame(() => setTimeout(() => b.classList.remove("hit"), 100));
 }, true); // In the capture phase: some of the page's buttons stop their clicks, and those would never be heard.
 
 window.addEventListener("message", (e) => {
