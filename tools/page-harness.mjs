@@ -43,7 +43,7 @@ fs.writeFileSync(
   "dist/harness.html",
   `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><title>EDGEdirector page harness</title>
-<link rel="stylesheet" href="../media/editor.css"></head>
+<link rel="stylesheet" href="../media/editor.css"><link rel="stylesheet" href="../media/buttons.css"></head>
 <body class="vscode-dark">
 ${body}
 <script>

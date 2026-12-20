@@ -15,6 +15,7 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
+| [Button states](#button-states) | Hand, in VS Code | 0.0.60 | | Not run: 8 steps, one a Look |
 | [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | 2026-12-13 | By script: round 1, steps 1 to 8 as expected but for the play's notes, which were shown nowhere: fixed in 0.0.59 with the game app 0.11.1; round 2 (2026-12-14), steps 9 and 10 as expected. Every step has passed by script. In the game: the owner's Test K |
 | [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | 2026-12-13 | Passed by script: 10 of 10 (steps 1 to 9 on 0.0.56, step 10 on 0.0.57) |
 | [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | 2026-12-12 | By script: round 1, steps 1 to 14 as expected (0.0.54); round 2, steps 16 and 17 as expected (0.0.55). Step 15 is a Look for the owner |
@@ -611,6 +612,23 @@ EDGEdirector 0.0.56, built 2026-12-12 (LN3 of [the lines plan](lines.html)): whe
 |---|---|---|
 | 1 | 2026-12-12 and 13 | **By script (EDGEweb; steps 1 to 9 on 0.0.56 at `3da4ab4`, step 10 on 0.0.57 at `8fe0ce4`; its own REDbridge 0.23.0, EDGEquest's main at `e2242a3`): all ten as expected.** One line: `slot_01.scene` 8,352 bytes, the packed archive 8,192 bytes, `lines.json` with `"lines": 1`, a second or two after the save; a moved line wrote nothing; two lines wrote `slot_02.scene` too; the command said up to date, or to save first; no lines left removed `archive` and `packed`; without EDGEquest the output and the command said what is needed. Step 10: 32 scene files (the empty ones 3,525 bytes each) and `slots.questphase` (53,360 bytes), the archive 69,632 bytes, within 165 ms. **Found, EDGEquest's (told to its session by EDGEweb):** with REDcode in the same window EDGEquest's writer is handed REDcode's shared bridge, which has no `locLines`, so every write warns that the line "has no subtitle entry in the game (it could not be looked up)" though it is one of the game's own lines. The scenes are written all the same; EDGEdirector passes the warning on as EDGEquest's |
 | 2 | 2026-12-14 | **By script (EDGEweb, 0.0.59 at `84147aa`, EDGEquest built from `7ca0b72`, REDcode's main 0.10.19 in the same window): step 1 as expected, with no warning.** The output has "Lines: 1 line's scene is written and packed" and no "EDGEquest says"; `lines.json` has `"warnings": []`; EDGEquest's own log has only its note for the 31 slots with no line, which EDGEdirector does not pass on |
+
+## Button states
+
+EDGEdirector 0.0.60. The scene editor's buttons answer as EDGEfx's do: `media/buttons.css` is EDGEfx's file, taken as it is (the owner's word to EDGEweb, 2026-12-19, for every tool). No feature changed. The game app's window keeps REDnode's UI kit. F5, **Run EDGEdirector**, a scene open with an actor and two clips.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Point at **Split**, at the play button, and at a number box's neighbour button in the inspector | Each gets a yellow border and yellow text with a faint yellow fill, at once, with no shadow and nothing moving |
+| 2 | Click the snap button, then the loop button | Each flashes a stronger yellow fill for a moment at the click, and stays yellow (border and text) while it is on. It was cyan before |
+| 3 | Press and hold a button | The stronger fill stays while it is held |
+| 4 | Select nothing and point at **Split** (greyed) | Faded, and it does not answer the pointer |
+| 5 | Open the **+ Track** menu and point at its rows | A row gets yellow text and a faint fill, with no frame round it; its kind's coloured stripe stays at the left |
+| 6 | Have a script call `click()` on the play button (the harness, or the page's console) | The same flash as a real click |
+| 7 | Switch VS Code to a light theme and point at a button | The yellow is a dark yellow that reads on white |
+| 8 | **Look:** do the editor's buttons answer clearly, and fit the rest of the page? | Yes or no |
+
+Not run yet.
 
 ## Copy and paste across scenes
 

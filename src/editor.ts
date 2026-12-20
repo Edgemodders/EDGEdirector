@@ -427,6 +427,7 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
   private html(webview: vscode.Webview, dist: vscode.Uri, media: vscode.Uri): string {
     const nonce = [...Array(32)].map(() => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 62)]).join("");
     const css = webview.asWebviewUri(vscode.Uri.joinPath(media, "editor.css"));
+    const buttons = webview.asWebviewUri(vscode.Uri.joinPath(media, "buttons.css"));
     const js = webview.asWebviewUri(vscode.Uri.joinPath(dist, "editor.js"));
     return `<!DOCTYPE html>
 <html lang="en">
@@ -435,6 +436,7 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; connect-src ${webview.cspSource};">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${css}">
+<link rel="stylesheet" href="${buttons}">
 <title>EDGEdirector scene</title>
 </head>
 <body>

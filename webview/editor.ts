@@ -142,6 +142,14 @@ function applyPendingSelect() {
   render();
 }
 
+// A button says it was pressed, at once, for a tenth of a second: buttons.css's .hit, for a script's click too.
+document.addEventListener("click", (e) => {
+  const b = (e.target as Element | null)?.closest?.("button");
+  if (!b || b.disabled) return;
+  b.classList.add("hit");
+  setTimeout(() => b.classList.remove("hit"), 100);
+});
+
 window.addEventListener("message", (e) => {
   const m = e.data;
   if (m.type === "invalid") {
