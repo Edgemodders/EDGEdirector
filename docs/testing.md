@@ -15,7 +15,7 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
-| [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-19 | By script: steps 1 to 5 and 7 as expected; step 6's flash on Play was nearly lost, fixed in 0.0.61 (step 9, not run); step 8 is the owner's Look |
+| [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed by script: steps 1 to 7 and 9 (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61); step 8 is the owner's Look |
 | [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | 2026-12-13 | By script: round 1, steps 1 to 8 as expected but for the play's notes, which were shown nowhere: fixed in 0.0.59 with the game app 0.11.1; round 2 (2026-12-14), steps 9 and 10 as expected. Every step has passed by script. In the game: the owner's Test K |
 | [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | 2026-12-13 | Passed by script: 10 of 10 (steps 1 to 9 on 0.0.56, step 10 on 0.0.57) |
 | [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | 2026-12-12 | By script: round 1, steps 1 to 14 as expected (0.0.54); round 2, steps 16 and 17 as expected (0.0.55). Step 15 is a Look for the owner |
@@ -633,7 +633,9 @@ EDGEdirector 0.0.60. The scene editor's buttons answer as EDGEfx's do: `media/bu
 |---|---|---|---|---|
 | 1 | 2026-12-19 | The EDGEweb session, by script (real pointer moves; values read from the page) | 0.0.60 at `a3f0b5d`, the theme REDnode HUD, a scene "Button Test" | Steps 1 to 5 and 7 as expected: pointed at, the border and text are `rgb(252,238,10)` with a faint fill and no transition; held or hit, a stronger fill; on, a yellow border and text; disabled, opacity 0.45 and no answer; the menu's rows with no frame and their stripe; `#7a6b00` in a light theme. The inspector's buttons kept their flash (no redraw). **Step 6 nearly failed:** on the play button `hit` showed for about 2 ms, since starting the preview took longer than the flash. Step 1's words were wrong (a clip's inspector has no button): reworded. Step 8's Look is on the owner's page |
 
-**EDGEdirector 0.0.61** counts the flash from the next frame drawn (step 9). Not run.
+| 2 | 2026-12-20 | The EDGEweb session, by script | 0.0.61 at `73f182c`, the same scene | Step 9 as expected: on Play, `hit` stayed for about 104 ms after the first frame (which came 111 ms after the call in one run, 2 ms in another). A fast real click on Snap: about 106 ms, twice |
+
+**EDGEdirector 0.0.61** counts the flash from the next frame drawn (step 9): passed in round 2. Every step has passed by script; step 8 is the owner's Look.
 
 ## Copy and paste across scenes
 
