@@ -148,7 +148,7 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   b.classList.add("hit");
   setTimeout(() => b.classList.remove("hit"), 100);
-});
+}, true); // In the capture phase: some of the page's buttons stop their clicks, and those would never be heard.
 
 window.addEventListener("message", (e) => {
   const m = e.data;
