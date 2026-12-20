@@ -99,7 +99,7 @@ const Abandoned = Symbol("abandoned");
  *   deps.freeze   optional: async (id, on) stops time for one person, or lets it run again
  *   deps.audio    optional: REDnode's `audio` (play, event), for the scene's sounds (D6b)
  *   deps.soundFile optional: async (path) puts a sound file where REDnode may play it, and answers that path
- *   deps.archives optional: REDnode's `archives` (reload), to swap a scene's lines archive in (LN4)
+ *   deps.archives optional: REDnode's `archives` (reload), to swap a scene's lines archive in (LN4) and its made clips (MA3)
  *   deps.scenes   optional: REDnode's `scenes` (play), to start a line's scene by its fact (LN4)
  *   deps.warmMs   how long the cast is given after its first play, for the T pose to pass (1500)
  *   deps.leadMs   from the last step to the scene's start (300)
@@ -111,6 +111,8 @@ export class Player {
     this.written = new Map();
     /** Lines: the key of the lines archive last swapped into the game in this run of the package. */
     this.swapped = undefined;
+    /** Made animations: the key of the clips archive last swapped into the game in this run of the package. */
+    this.swappedClips = undefined;
     this.run = 0;
     this.ctx = null;
     this.st = { state: "idle", text: "Ready" };
@@ -474,6 +476,28 @@ export class Player {
     try {
       const why = refusal(sheet);
       if (why) throw new Error(why);
+
+      // Made animations (MA3): the scene's own archive of made clips is swapped into the game before
+      // any workspot names them and before anybody is spawned, replacing the one of the same name,
+      // unless the game has it already. The sheet names each clip's path in it. When the swap cannot
+      // be made the scene still plays, and it is said that those clips may not.
+      if (request.clips?.archive && this.swappedClips !== request.clips.key) {
+        const { archives } = this.deps;
+        const out = (why) => this.set({ notes: [...(this.st.notes ?? []), why] });
+        if (!archives?.reload) out("The made animations may not play: swapping them into the game needs REDnode 0.92.3 or later.");
+        else {
+          try {
+            this.set({ text: "Swapping the made animations in" });
+            const r = await step(archives.reload([request.clips.archive], { refresh: false }));
+            const failed = r?.failed?.[0];
+            if (failed) throw new Error(failed.why ?? "REDnode gave no reason");
+            this.swappedClips = request.clips.key;
+          } catch (e) {
+            if (e === Abandoned) throw e;
+            out(`The made animations may not play: their archive was not swapped into the game: ${e.message}`);
+          }
+        }
+      }
 
       // 1. Write: one workspot for each actor. One whose clips have not changed is not written again.
       const todo = sheet.cast.filter((m) => this.written.get(nameOf(sheet, m))?.from !== fromOf(m));

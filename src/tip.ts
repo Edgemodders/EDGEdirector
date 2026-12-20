@@ -3,7 +3,7 @@
 // and whatever is not as usual (a trim, a speed, loops, a rig that does not fit, a note on the game).
 // Pure, so it is unit tested; the page (webview/editor.ts) draws it.
 import { clipEnd, playOf, seqOf, transitionOf, unfit, type Clip, type SceneDoc, type Track } from "./doc";
-import { cuesOf, notesFor } from "./cues";
+import { cuesOf, notesFor, type MadeClips } from "./cues";
 import { lineNotes, lineOf, SceneTail, speakerOf } from "./line";
 import { joinOf } from "./pose";
 import { CategoryNames, soundOf } from "./sound";
@@ -27,6 +27,8 @@ export interface TipOptions {
   soundMissing?: boolean;
   /** In a sequence's own tab the game's notes are left out, as in the inspector. */
   sequence?: boolean;
+  /** The scene's made animations that have a game file at hand (the page's `made`). */
+  made?: MadeClips;
 }
 
 const num = (n: number, digits = 2) => String(Number(n.toFixed(digits)));
@@ -130,7 +132,7 @@ export function clipTip(doc: SceneDoc, track: Track, clip: Clip, options: TipOpt
   if (track.lock) warnings.push("The track is locked");
   // What the game will not play as the preview shows: counted here, read in the inspector.
   if (track.kind === "actor" || track.kind === "weather" || track.kind === "audio" || track.kind === "line") {
-    const said = notesFor(cuesOf(doc).notes, track, clip).filter((n) => n.kind !== "cut" && !(options.sequence && n.kind === "standIn"));
+    const said = notesFor(cuesOf(doc, options.made).notes, track, clip).filter((n) => n.kind !== "cut" && !(options.sequence && n.kind === "standIn"));
     if (said.length) warnings.push(`In the game: ${said.length} ${said.length === 1 ? "note" : "notes"} in the inspector`);
   }
   return { title, facts, warnings };

@@ -65,6 +65,8 @@ export interface PlayRequest {
   sounds?: Record<string, string>;
   /** Lines (LN4): the scene's packed lines on this PC, or why they are left out. */
   lines?: PlayLines;
+  /** Made animations (MA3): the scene's packed made clips on this PC and what they are known by. The sheet names each clip's path already. */
+  clips?: { archive: string; key: string };
 }
 
 /**

@@ -14,6 +14,7 @@ How to keep it (the Edgemodders convention):
 <!-- nexus
 New: The scene editor: a timeline of tracks and clips for .edgedir scenes, with a Desk for your scenes
 New: Actors from your game's characters, V among them, and a search of the game's animations
+New: Animations you made in REDcode or EDGEanim play on your actors, in the preview and in the game
 New: A 3D preview: each actor's body plays the clip under the playhead
 New: Transitions (Blend, Inertial) and sequences, stored runs of clips you can reuse
 New: Sets: a scene can play on an EDGEbuilder scene, with its props and people
@@ -25,6 +26,7 @@ Needs: REDnode 0.70.0 or later with REDbridge and Codeware, and the game app's z
 
 **New**
 
+- Made animations play in the game: a clip made in REDcode or EDGEanim, from the open project or the Library, plays on its actor in the game as it does in the preview. When a scene is saved, the game files of the made clips it uses are copied and packed into a `clips` folder beside the scene's file, and the game app swaps them in before it plays; **Play in Game** brings them up to date first, so a clip changed in REDcode a moment ago plays as changed. **EDGEdirector: Write the Scene's Made Clips** does it by hand. A made clip with no game file is left out and named. Needs the game app 0.12.0.
 - The scene editor's buttons answer as the other EDGE tools' do: yellow when pointed at, a short flash at each click, and yellow while they are on (the toggles were cyan).
 - Spoken lines, in the editor: an actor's track gets a line lane under it (**Add Line Lane** in the track's inspector), and **Add Line** puts one of the game's own lines on it, picked from a voice of the game by its words or its scene's name. A line is as long as its voice; it moves, and cannot be trimmed or split. The lane goes, moves and is copied with its actor. The preview shows a line's words, with who says them, while the playhead is in it; it does not speak them yet. When a scene with lines is saved, each line is written as a small game scene and packed into a `lines` folder beside the scene's file, ready for the game (it needs EDGEquest with its speaking scene writer; **Write the Lines' Scenes** does it on demand and says how it went). With the game app 0.11.0, REDnode 0.92.3 or later and ArchiveXL, **Play in Game** has the actors say their lines, with lips, voice and subtitle (not tried in the game yet). A line that starts too soon after the one before it says so. It needs the game's files.
 - The viewpoint: where V stands and looks when a scene starts in front of V. Under **Viewpoint** in the scene's inspector: Right, Forward and Turn, in the scene's own space, with a pink mark in the preview. In the game the scene is put so that V's place and view match it, so an actor placed behind the viewpoint starts behind V. **Look from Viewpoint** puts the preview's view there; **Viewpoint from View** puts the viewpoint where the preview's view is. With nothing set it is 3 m back from the scene's origin, which is how scenes played before. It needs the game app 0.9.0.

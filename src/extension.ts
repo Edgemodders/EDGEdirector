@@ -16,6 +16,7 @@ import { keepSound, soundPath } from "./soundFiles";
 import { addLineClip, setVoice, speakerOf, voiceOf, type Voice } from "./line";
 import { pickLine, pickVoice } from "./linePicker";
 import { linesCurrent, linesFor, linesState, writeLines } from "./lineFiles";
+import { clipsFor, clipsState, madeAtHand, madeIds, writeClips } from "./clipFiles";
 import { callOf } from "./core/lipsyncLines";
 import { addAnimClip, addSeqClip, EditError, findClip, findTrack, newDoc, refreshSeqs, linkState, replaceWithSeq, runOf, seqOf, setActor, unfit, type Actor, type SceneDoc, type SeqRef } from "./doc";
 import { rigName } from "./core/entity";
@@ -29,7 +30,7 @@ import { ChannelError, RednodeNeeded } from "./channel";
 import { appsDir, askState, DirectorDownload, DirectorVersion, install, installState, lineOf, PlayerId, playerVersion, playId, ready, sendPlay, sendStop, soundsFor, stageFor, writeRoots, writeUnsaved, type PlayState } from "./play";
 import { Game } from "./game";
 import { castLabel } from "./core/cast";
-import { libraryRoot } from "./core/made";
+import { findMade, libraryRoot } from "./core/made";
 import { addSetPeople, chooseSet, freshPeople, linkTo, parseSet, removeSet, setOf, stageOf, syncSet, type SetPerson } from "./set";
 import { fileOf, hashOf, readSet, type SetFile } from "./setFiles";
 import { SetsView, type SetItem } from "./setsView";
@@ -470,12 +471,23 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     { dispose: () => (clearInterval(unsavedTimer), writeUnsaved([])) },
   );
   tellUnsaved();
+  /** Set further down, where the made clips' writer is: a play brings a scene's clips up to date first. */
+  let writeClipsNow: ((document: vscode.TextDocument, asked: boolean) => Promise<void>) | undefined;
   const plays: PlayHost = {
+    made(doc) {
+      const { project, library } = game.made();
+      return madeAtHand(doc, (id) => findMade(id, project, library));
+    },
     async play(document, tell) {
       try {
         if (isSeqFile(document.uri.path)) return warn("a sequence plays in the game on an actor, in a scene.");
         const doc = sceneIn(document);
-        const { sheet, notes: every } = cuesOf(doc);
+        // Made animations: their game files are brought up to this moment first, so a clip changed in
+        // REDcode since the scene's last save plays as changed; the sheet then names each by its path.
+        const onDisk = document.uri.scheme === "file";
+        if (onDisk && madeIds(doc).length) await writeClipsNow?.(document, false);
+        const clips = onDisk ? clipsFor(document.uri.fsPath, doc) : undefined;
+        const { sheet, notes: every } = cuesOf(doc, clips?.made);
         // D6b: a clip whose file is not in the scene's folder is left out of the play, and said by itself
         // below: what the game does with it is not in the question.
         const heard = soundsFor(document.uri.fsPath, sheet);
@@ -534,7 +546,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         try {
           // Lines (LN4): the scene's packed lines, by where they are on this PC, or why the game app leaves them out.
           const spoken = sheet.lines?.length && document.uri.scheme === "file" ? linesFor(document.uri.fsPath, doc) : undefined;
-          const first = await sendPlay({ id, file: document.uri.fsPath, sheet, stage, ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}), ...(spoken ? { lines: spoken } : {}) });
+          const first = await sendPlay({ id, file: document.uri.fsPath, sheet, stage, ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}), ...(spoken ? { lines: spoken } : {}), ...(clips ? { clips: { archive: clips.archive, key: clips.key } } : {}) });
           if (mine !== followed) return;
           follow(id, tell, first);
         } catch (e) {
@@ -759,6 +771,57 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       linesBusy.delete(file);
     }
   };
+  // Made animations in the game (MA2): the game files of the made clips a scene uses are copied and
+  // packed into `clips` beside the scene's file, when the scene is saved and before a play from here.
+  const clipsBusy = new Map<string, Promise<void>>();
+  /** Brings a scene's `clips` folder up to a document. `asked`: the modder's own command, which says the outcome in a message too. */
+  const writeSceneClips = (document: vscode.TextDocument, asked: boolean): Promise<void> => {
+    const tell = (text: string, bad = false) => {
+      game.note(`Made clips: ${text}`);
+      if (asked) void (bad ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(`EDGEdirector: ${text}`);
+    };
+    if (document.uri.scheme !== "file" || isSeqFile(document.uri.path)) return Promise.resolve();
+    const file = document.uri.fsPath;
+    // One write at a time for a scene: a play waits for the save's.
+    const run = (clipsBusy.get(file) ?? Promise.resolve()).then(async () => {
+      let doc: SceneDoc;
+      try {
+        doc = sceneIn(document);
+      } catch {
+        return;
+      }
+      if (!madeIds(doc).length && !clipsState(file)) return asked ? tell("this scene uses no made animation") : undefined;
+      try {
+        const { project, library } = game.made(true);
+        const done = await writeClips(
+          file,
+          doc,
+          (id) => findMade(id, project, library),
+          async (dir, outDir, name) => (await game.bridge()).pack(dir, outDir, name),
+        );
+        for (const l of done.left) tell(`a made animation is left out of the game: ${l.why}`, true);
+        if (done.state === "refused") return tell(`the made clips were not written: ${done.errors.join("; ")}`, true);
+        if (done.state === "none") return tell("the scene has no made animation with a game file: no clips are kept for it");
+        if (done.state === "written") tell(`${done.clips} made ${done.clips === 1 ? "clip's game file is" : "clips' game files are"} copied and packed for the game`);
+        else if (asked) tell("the made clips are up to date");
+      } catch (e) {
+        tell(`the made clips were not written: ${(e as Error).message}`, true);
+      }
+    });
+    clipsBusy.set(file, run);
+    void run.finally(() => clipsBusy.get(file) === run && clipsBusy.delete(file));
+    return run;
+  };
+  writeClipsNow = writeSceneClips;
+  context.subscriptions.push(
+    vscode.workspace.onDidSaveTextDocument((saved) => void writeSceneClips(saved, false)),
+    vscode.commands.registerCommand("edgedirector.writeClips", () => {
+      const front = scenes.current();
+      if (!front) return warn("open a scene first.");
+      if (front.document.isDirty) return warn("save the scene first: the made clips are written from the saved scene.");
+      return writeSceneClips(front.document, true);
+    }),
+  );
   context.subscriptions.push(
     vscode.workspace.onDidSaveTextDocument((saved) => void writeSceneLines(saved, false)),
     vscode.commands.registerCommand("edgedirector.writeLines", () => {

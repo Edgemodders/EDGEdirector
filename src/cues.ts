@@ -82,6 +82,17 @@ export interface GameNote {
   text: string;
 }
 
+/**
+ * The made animations a scene may play in the game, by their id: each one's game file as the game
+ * names it, and the animation's name in it. A made clip in the document names only its id, since
+ * the path changes when the clip is carried to another project. docs/made-animations-in-the-game.md.
+ */
+export type MadeClips = Record<string, { set: string; anim: string; loopClip?: string }>;
+
+/** What the game plays for a clip's animation: the game's own by its set, a made one by its id. */
+const gameClip = (anim: { set?: string; id?: string; name: string }, made?: MadeClips): { set: string; anim: string } | undefined =>
+  anim.set ? { set: anim.set, anim: anim.name } : anim.id && made?.[anim.id]?.set ? { set: made[anim.id].set, anim: made[anim.id].anim } : undefined;
+
 const entryName = (id: string) => id.replace(/[^A-Za-z0-9_]/g, "_");
 const label = (c: Clip) => c.name ?? (c.anim as { name?: string } | undefined)?.name ?? "the clip";
 const num = (n: number) => String(Number(n.toFixed(3)));
@@ -90,8 +101,10 @@ const num = (n: number) => String(Number(n.toFixed(3)));
  * The cue sheet of a scene and its notes. A track is in the cast when it has one of the game's
  * characters as its actor, is not muted, and has a clip the game can play. Each such clip is one
  * looping workspot entry and one jump at its start; what ends a clip is the next clip's jump.
+ * `made` is the made animations whose game files are at hand; one that is not among them is left
+ * out, and said.
  */
-export function cuesOf(doc: SceneDoc): { sheet: CueSheet; notes: GameNote[] } {
+export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; notes: GameNote[] } {
   const cast: CastMember[] = [];
   const timeline: Cue[] = [];
   const ends: { t: number; track: string }[] = [];
@@ -119,12 +132,13 @@ export function cuesOf(doc: SceneDoc): { sheet: CueSheet; notes: GameNote[] } {
     let played = false;
     for (const c of anims) {
       const p = playOf(c)!;
-      if (!p.anim.set) {
-        notes.push({ kind: "made", track: lane.id, clip: c.id, text: `Left out of the game: "${label(c)}" is a made animation, and a made animation cannot reach the game yet.${played ? " The clip before it goes on looping." : ""}` });
+      const game = gameClip(p.anim, made);
+      if (!game) {
+        notes.push({ kind: "made", track: lane.id, clip: c.id, text: `Left out of the game: "${label(c)}" is a made animation, and its game file is not with the scene. Save the scene in VS Code with the animation's REDcode project open, or with the animation in the Library.${played ? " The clip before it goes on looping." : ""}` });
         continue;
       }
       const name = entryName(c.id);
-      member.clips.push({ name, set: p.anim.set, anim: p.anim.name });
+      member.clips.push({ name, ...game });
       timeline.push({ t: c.start, track: lane.id, jump: name });
       if (p.in > 1e-6) notes.push({ kind: "in", track: lane.id, clip: c.id, text: `In the game "${label(c)}" starts from the animation's beginning, not from ${num(p.in)} s: a clip in the game has no start point.` });
       if (Math.abs(p.speed - 1) > 1e-6) notes.push({ kind: "speed", track: lane.id, clip: c.id, text: `In the game "${label(c)}" plays at normal speed, not at ${num(p.speed)}: a clip in the game has no speed.` });
@@ -134,7 +148,7 @@ export function cuesOf(doc: SceneDoc): { sheet: CueSheet; notes: GameNote[] } {
     for (const tr of track.clips) {
       if (tr.kind !== "transition") continue;
       const { a, b } = joinOf(track, tr);
-      if (!a || !b || !playOf(b)?.anim.set) continue;
+      if (!a || !b || !playOf(b) || !gameClip(playOf(b)!.anim, made)) continue;
       const { method } = transitionOf(tr);
       notes.push({
         kind: "transition",
@@ -149,7 +163,7 @@ export function cuesOf(doc: SceneDoc): { sheet: CueSheet; notes: GameNote[] } {
     if (member.clips.length) {
       cast.push(member);
       // A clip's end holds when no played clip starts there: before a gap, and at the last clip.
-      const played = anims.filter((c) => playOf(c)?.anim.set);
+      const played = anims.filter((c) => gameClip(playOf(c)!.anim, made));
       played.forEach((c, i) => {
         const next = played[i + 1];
         if (!next || next.start - clipEnd(c) > 0.001) ends.push({ t: clipEnd(c), track: lane.id });

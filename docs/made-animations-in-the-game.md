@@ -4,7 +4,7 @@ title: Made animations in the game
 
 # Made animations <span class="y">in the game</span>
 
-**Status: a plan for the owner's review, written 2026-12-18. Not agreed, nothing built.** Five questions for the owner are at [the end](#questions-for-the-owner).
+**Status: agreed by the owner on 2026-12-20, all five questions as recommended** (M1 to M5, at [the end](#questions-for-the-owner)). Written 2026-12-18. What is built of it is at [What is built](#what-is-built).
 
 The owner said on 2026-12-15 what EDGEdirector is for: giving characters new animations, made with REDcode and EDGEanim, so they move in new ways for a specific scene. The game's own animations are part of it, not the appeal. Today a made animation goes on a track and plays in the 3D preview, and Play in Game leaves it out with a note. This plan closes that gap for actors who are the game's people. V is in [V as an actor](v-as-an-actor.html).
 
@@ -77,6 +77,23 @@ Nothing changes in the scene's document: a clip still names a made animation by 
 | MA5 | The owner's test in the game, the next letter (Test L): a made clip on a medic between two game clips with a transition; the clip changed in REDcode and played again; a Library clip with VS Code closed | The owner |
 
 A first version plays a made clip as the game's clips are played: it loops until the next clip's jump, and Loops and the out point are timed jumps. A clip's own still hold is the first thing after it (question M4).
+
+## What is built
+
+**MA1 to MA3: EDGEdirector 0.0.62 with the game app 0.12.0 (2026-12-20). 144 unit tests. Not run in VS Code, against the stand-in by hand, or in the game.**
+
+| Part | Where |
+|---|---|
+| A made animation's game file | `gameFileOf` in `src/core/made.ts`: from the clip's glTF under `source\raw` to the `.anims` at the same path under `source\archive`, for a project's clip and a Library item's alike. `MadeAnim` has `anims` (the file, empty when there is none), `set` (its path in the game) and `loopClip` |
+| The cue sheet | `cuesOf(doc, made)` in `src/cues.ts`; `MadeClips` is `{ id: { set, anim, loopClip? } }`. A made clip among them is an entry like any other; one that is not keeps a note of kind `made`, which now says its game file is not with the scene |
+| The scene's clips | `src/clipFiles.ts`: `madeIds`, `madeAtHand`, `writeClips` (copies each file to `clips/archive/<its game path>`, packs `clips/packed/edgedirector_clips.archive`, writes `clips/clips.json` with a key over the files' contents), `clipsState`, `clipsFor` (what a play is given). Two clips with one game path are refused |
+| In VS Code | `writeSceneClips` in `src/extension.ts`: at each save, by the command `edgedirector.writeClips` (**Write the Scene's Made Clips**), and before Play in Game. The page's notes and tooltip go by the made animations at hand (`PlayHost.made`, the `doc` message's `made`) |
+| A play | The request has `clips: { archive, key }` (`src/play.ts`); the game app's own plays read it with `clipsFor` in `director/floor.ts`, which also gives the cue sheet its made clips |
+| The game app | `director/play.mjs`: the clips archive is swapped in with `archives.reload([path], { refresh: false })` before the workspots are written, once for a key. When it cannot be swapped, the scene plays and a note says the made animations may not |
+
+Tests: `test/clips.test.ts` and the last test of `test/linePlay.test.ts`. The hand test is docs/testing.md, "Made animations in the game" (11 steps, with the stand-in), and the owner's Test L (8 steps, in the game).
+
+Not built: the still hold (M4), which comes after Test L.
 
 ## What it does not do
 

@@ -29,6 +29,30 @@ export interface MadeAnim {
   file: string;
   /** The item's folder (Library) or the record's file (project). */
   where: string;
+  /**
+   * The clip's game file (`.anims`) on disk; empty when there is none. REDcode writes one set for
+   * each clip, under `source\archive` at the path the record has under `source\raw`.
+   */
+  anims: string;
+  /** That file's path in the game (`<mod>\anims\<name>\<name>.anims`); empty when it is not known. */
+  set: string;
+  /** The clip's still hold, a second animation in the same set (REDcode's Freeze and Loop); absent when it has none. */
+  loopClip?: string;
+}
+
+/**
+ * Where a made clip's game file is, from where its glTF is: `<base>\source\raw\<rel>\<name>.glb`
+ * gives the game path `<rel>\<name>.anims` and the file `<base>\source\archive\<rel>\<name>.anims`.
+ * The record has no field for it (REDcode's anim-core, `madeClips`).
+ */
+export function gameFileOf(glb: string): { set: string; anims: string } {
+  const parts = glb.split(/[\\/]/);
+  const at = parts.map((p) => p.toLowerCase()).lastIndexOf("raw");
+  if (at < 1 || parts[at - 1].toLowerCase() !== "source" || at + 2 > parts.length - 1 || !/\.glb$/i.test(glb)) return { set: "", anims: "" };
+  const rel = parts.slice(at + 1, -1);
+  const file = `${parts[parts.length - 1].slice(0, -".glb".length)}.anims`;
+  const anims = path.join(parts.slice(0, at).join(path.sep), "archive", ...rel, file);
+  return { set: [...rel, file].join("\\"), anims: fs.existsSync(anims) ? anims : "" };
 }
 
 /** Where the EDGE tools keep the Library's root: `%APPDATA%\EDGE\library.json`, `{ "root": ... }`. */
@@ -75,6 +99,8 @@ function made(source: MadeAnim["source"], data: Json, title: string, file: strin
     loop: anim.loop === true,
     file: fs.existsSync(file) ? file : "",
     where,
+    ...gameFileOf(file),
+    ...(str(anim.loopClip) ? { loopClip: str(anim.loopClip) } : {}),
   };
 }
 

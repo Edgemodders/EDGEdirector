@@ -47,7 +47,7 @@ import {
   type Track,
   type TrackKind,
 } from "../src/doc";
-import { cuesOf, notesFor } from "../src/cues";
+import { cuesOf, notesFor, type MadeClips } from "../src/cues";
 import { fromOf, type Stage } from "../src/set";
 import { frameOf as placeFrame, markAtPin, markFrom, markPin, pinsOf, placeAtPin, placePin, unlinkPins } from "../src/pins";
 import { joinOf, transitionNote } from "../src/pose";
@@ -80,6 +80,8 @@ let playhead = 0;
 let seqMode = false;
 /** How each linked sequence stands, by its id: linked, missing from the Desk, or newer there than the block's copy. */
 let links: Record<string, string> = {};
+/** The scene's made animations that have a game file at hand: the In the game notes go by them. */
+let made: MadeClips = {};
 /** How the scene stands to its set (D5a); undefined when it has none. */
 let stage: Stage | undefined;
 /** D6a: the game's weather presets, when the host has read them. */
@@ -219,6 +221,7 @@ window.addEventListener("message", (e) => {
   });
   seqMode = !!m.sequence;
   links = (m.links as Record<string, string> | undefined) ?? {};
+  made = (m.made as MadeClips | undefined) ?? {};
   stage = m.stage as Stage | undefined;
   weathers = (m.weathers as string[] | undefined) ?? weathers;
   document.body.classList.toggle("sequence", seqMode);
@@ -896,7 +899,7 @@ function drawInspector() {
     // D6b: so does a sound clip.
     if (track.kind === "actor" || track.kind === "weather" || track.kind === "audio" || track.kind === "line") {
       // In a sequence's own tab every clip would say the same thing (it plays on an actor, in a scene): left out there.
-      const said = notesFor(cuesOf(d).notes, track, clip).filter((n) => n.kind !== "cut" && !(seqMode && n.kind === "standIn"));
+      const said = notesFor(cuesOf(d, made).notes, track, clip).filter((n) => n.kind !== "cut" && !(seqMode && n.kind === "standIn"));
       if (said.length) {
         // Near the top, under Name and Start: below the clip's other fields it was out of view in a short inspector.
         const before = box.children[3] ?? null;
@@ -1328,7 +1331,7 @@ function showTip(h: Hit, ev: MouseEvent) {
   if (!doc || !h.clip) return;
   const c = h.clip;
   const s = soundOf(c);
-  const said = clipTip(doc, h.track, c, { labelShown: labelShown(c, h.lane), link: links[c.id], soundMissing: !!s?.file && !(s.file in soundUrls), sequence: seqMode });
+  const said = clipTip(doc, h.track, c, { labelShown: labelShown(c, h.lane), link: links[c.id], soundMissing: !!s?.file && !(s.file in soundUrls), sequence: seqMode, made });
   tip.textContent = "";
   const head = document.createElement("h3");
   head.textContent = said.title;

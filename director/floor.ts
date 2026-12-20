@@ -14,6 +14,7 @@ import { soundsFor, stageFor, type PlayStage } from "../src/play";
 import { soundLabel, soundOf } from "../src/sound";
 import { lineLabel } from "../src/line";
 import { linesFor, type PlayLines } from "../src/lineFiles";
+import { clipsFor } from "../src/clipFiles";
 import { readScene, writeScene } from "../src/seq";
 import { fromOf, setOf } from "../src/set";
 import { fileOf } from "../src/setFiles";
@@ -87,6 +88,8 @@ export interface Playable {
   sounds?: Record<string, string>;
   /** Lines (LN4): the scene's packed lines on this PC, or why they are left out. */
   lines?: PlayLines;
+  /** Made animations (MA3): the scene's packed made clips on this PC. */
+  clips?: { archive: string; key: string };
 }
 
 /** Where sets are looked for: the Library's root, and the folder of the project VS Code has open. */
@@ -117,7 +120,9 @@ const label = (c: Clip) => c.name ?? (c.anim as { name?: string } | undefined)?.
 
 /** A scene's document as the window shows it, and what a play of it is given. `doc` is the file's, or what VS Code sent. */
 export function viewOf(file: string, doc: SceneDoc, roots: Roots): { view: SceneView; play?: Playable } {
-  const { sheet, notes } = cuesOf(doc);
+  // Made animations (MA3): the scene's own packed clips, written beside its file at its last save in VS Code.
+  const clips = clipsFor(file, doc);
+  const { sheet, notes } = cuesOf(doc, clips?.made);
   const cast = new Map(sheet.cast.map((m) => [m.track, new Set(m.clips.map((c) => c.name))]));
   const jumps = new Map(sheet.timeline.map((c) => [`${c.track} ${c.t}`, c.jump]));
   const tracks: StripTrack[] = doc.tracks.map((t) => ({
@@ -154,7 +159,7 @@ export function viewOf(file: string, doc: SceneDoc, roots: Roots): { view: Scene
   // Lines (LN4): the scene's packed lines, when they are the ones it asks for; else why they are left out.
   const lines = sheet.lines?.length ? linesFor(file, doc) : undefined;
   if (lines && "why" in lines) view.notes.push(lines.why);
-  return view.why ? { view } : { view, play: { file, sheet, ...(stage ? { stage } : {}), ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}), ...(lines ? { lines } : {}) } };
+  return view.why ? { view } : { view, play: { file, sheet, ...(stage ? { stage } : {}), ...(Object.keys(heard.sounds).length ? { sounds: heard.sounds } : {}), ...(lines ? { lines } : {}), ...(clips ? { clips: { archive: clips.archive, key: clips.key } } : {}) } };
 }
 
 /** Reads a scene's file. Throws with words fit to show when it is gone or is not a scene. */

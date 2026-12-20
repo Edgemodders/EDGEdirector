@@ -15,6 +15,7 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
+| [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.62, the game app 0.12.0 | | Not run: 11 steps |
 | [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed by script: steps 1 to 7 and 9 (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61); step 8 is the owner's Look |
 | [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | 2026-12-13 | By script: round 1, steps 1 to 8 as expected but for the play's notes, which were shown nowhere: fixed in 0.0.59 with the game app 0.11.1; round 2 (2026-12-14), steps 9 and 10 as expected. Every step has passed by script. In the game: the owner's Test K |
 | [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | 2026-12-13 | Passed by script: 10 of 10 (steps 1 to 9 on 0.0.56, step 10 on 0.0.57) |
@@ -92,6 +93,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [I](#test-i-sound) | Sound: in the editor, then in the game | As E, with the game app 0.7.0, and a sound file of your own (a spoken line is best) | 15 minutes | Not run yet |
 | [J](#test-j-the-camera-spike) | The camera spike, before D6c Camera is built: cuts, the lens, V during a shot, the scene tier. Needs none of the tests before it | The game with REDnode 0.70.0 or later, and the spike package copied in | 15 minutes | Not run yet |
 | [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
+| [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.0, REDcode with a clip of your own | 15 minutes | Not run yet |
 
 Tests A to D are the spot tests S1 to S12 and S15, one short test for each major feature; each names the full test it is drawn from, which has the detail. S13 and S14 (play in game, EDGEdirector) are Test E now.
 
@@ -353,6 +355,25 @@ After a round of this test, say on REDnode #69 whether `scenes.play` with the ga
 |---|---|---|
 | 1 | | Not run yet |
 
+### Test L: Made animations in the game
+
+EDGEdirector 0.0.62 with the game app 0.12.0 ([the plan](made-animations-in-the-game.html), MA5). It needs: the game app 0.12.0 in the game; REDnode 0.92.3 or later; REDcode with a project open that has a clip you made for a man or a woman of the game (Make, or EDGEanim), about 5 s or longer. In VS Code: a scene in front of V with one actor whose rig the clip is for (a medic for a man's clip), and on their track one of the game's animations, then your clip, joined by a transition, then a game animation again. Save it, and see in the output channel that the made clip's game file was copied and packed.
+
+| Step | Do | Say |
+|---|---|---|
+| L1 | In VS Code select your clip and read **In the game** in the inspector | It no longer says the clip is left out. Say what it says |
+| L2 | In the game, open the game app, open the scene and press **Play** | The window reads "Swapping the made animations in" for a moment. Say whether the actor plays the game's clip, then yours, then the game's again, and how each change looks (a T pose, a jump, a blend) |
+| L3 | Press **Play** again when it has ended | The same, with no swap this time |
+| L4 | In REDcode change the clip so that the change is easy to see (the timeline: raise an arm, or trim it), and keep it. In EDGEdirector press **Play in Game** | Say whether the changed clip plays, with no reload of the save |
+| L5 | In VS Code put the clip into the Library (REDcode's Add to Library), close the REDcode project, and add the Library's clip to a second scene with the same actor. Save. Close VS Code. In the game open that scene from the game app and press **Play** | Say whether the clip plays with VS Code closed |
+| L6 | With REDcode's project also packed and in the game (REDcode's Pack and Play on the same project), play the first scene again | Say whether anything differs: the same clip is then in two archives |
+| L7 | Give the scene a second actor of the other body (a woman, when the clip is a man's), put your clip on their track, and look at the clip | The clip is marked unfit, and in the game that actor does not play it |
+| L8 | Press **Stop**, then load the save | The actor is gone, and the game is as before |
+
+| Round | When | Who | Result |
+|---|---|---|---|
+| 1 | | | Not run yet |
+
 ## Type check, build and unit tests
 
 ```powershell
@@ -612,6 +633,28 @@ EDGEdirector 0.0.56, built 2026-12-12 (LN3 of [the lines plan](lines.html)): whe
 |---|---|---|
 | 1 | 2026-12-12 and 13 | **By script (EDGEweb; steps 1 to 9 on 0.0.56 at `3da4ab4`, step 10 on 0.0.57 at `8fe0ce4`; its own REDbridge 0.23.0, EDGEquest's main at `e2242a3`): all ten as expected.** One line: `slot_01.scene` 8,352 bytes, the packed archive 8,192 bytes, `lines.json` with `"lines": 1`, a second or two after the save; a moved line wrote nothing; two lines wrote `slot_02.scene` too; the command said up to date, or to save first; no lines left removed `archive` and `packed`; without EDGEquest the output and the command said what is needed. Step 10: 32 scene files (the empty ones 3,525 bytes each) and `slots.questphase` (53,360 bytes), the archive 69,632 bytes, within 165 ms. **Found, EDGEquest's (told to its session by EDGEweb):** with REDcode in the same window EDGEquest's writer is handed REDcode's shared bridge, which has no `locLines`, so every write warns that the line "has no subtitle entry in the game (it could not be looked up)" though it is one of the game's own lines. The scenes are written all the same; EDGEdirector passes the warning on as EDGEquest's |
 | 2 | 2026-12-14 | **By script (EDGEweb, 0.0.59 at `84147aa`, EDGEquest built from `7ca0b72`, REDcode's main 0.10.19 in the same window): step 1 as expected, with no warning.** The output has "Lines: 1 line's scene is written and packed" and no "EDGEquest says"; `lines.json` has `"warnings": []`; EDGEquest's own log has only its note for the 31 slots with no line, which EDGEdirector does not pass on |
+
+## Made animations in the game
+
+EDGEdirector 0.0.62 with the game app 0.12.0, built 2026-12-20 (MA1 to MA3 of [the plan](made-animations-in-the-game.html)): a scene carries its own packed copy of the game files of the made clips it uses, in `clips` beside its file, and the game app swaps that archive in before it writes the workspots. `src/clipFiles.ts`, `gameFileOf` in `src/core/made.ts`, `cuesOf(doc, made)` in `src/cues.ts`, the swap in `director/play.mjs`. This is the VS Code part, against the stand-in; in the game it is the owner's Test L.
+
+**Before you start:** REDcode in the same VS Code, with a project open that has a made clip (REDcode's Add a Clip from GLB makes one with no key; its `.anims` must be under the project's `source/archive`), and REDbridge with the game's files, for the pack. The stand-in for the game with its channel: `node dist/director-standin.mjs --channel` with a scratch `LOCALAPPDATA`, as for "Play in Game through REDnode". A saved scene on that Desk with an actor of the clip's rig and one of the game's animations on their track.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | In the Animations view (or the Project view) add the made clip to the actor's track, after the game's clip. Select it and read **In the game** in the inspector | No "Left out of the game" line for it. Its tooltip counts no note for it |
+| 2 | Save the scene. Read the output channel | "Made clips: 1 made clip's game file is copied and packed for the game". Beside the scene's file: `clips/archive/<mod>/anims/<name>/<name>.anims`, `clips/packed/edgedirector_clips.archive`, and `clips/clips.json` naming the clip's id with its `set` and `anim` |
+| 3 | Save again with nothing changed | No new line in the output; the archive's time is as it was |
+| 4 | Press **Play in Game**, then **Play Anyway** if asked | The stand-in prints `swap ["edgedirector_clips.archive"]` before `write`, and the workspot's clips name the made clip's set (`<mod>\anims\<name>\<name>.anims`) and its animation. The question, if it came, has no line about a made animation |
+| 5 | Stop, and play again | No second `swap` of the clips archive |
+| 6 | Overwrite the clip's `.anims` in the project with other bytes (a copy of another made clip's file will do), and press **Play in Game** without saving the scene | The output says the clip was copied and packed again, and the stand-in prints the swap again |
+| 7 | In the stand-in's window (http://127.0.0.1:4173/) open the same scene and press **Play** | It plays the made clip too: the strip shows it as played, and no note says it is left out |
+| 8 | Delete the folder `clips` beside the scene's file. In the stand-in's window go back to Scenes, open the scene and read its notes | A note says the made animation is left out because its game file is not with the scene, and says to save the scene in VS Code |
+| 9 | In VS Code run **EDGEdirector: Write the Scene's Made Clips** | A message says the clip's game file is copied and packed; the folder is back |
+| 10 | Close the REDcode project (the clip is not in the Library). Select the clip in the scene | **In the game** says it is left out: its game file is not with the scene. Save the scene: the output says a made animation is left out because it is not in the open project or the Library, and `clips/packed` is gone |
+| 11 | Remove the made clip from the scene and save | `clips/archive` and `clips/packed` are gone; `clips.json` names no clip |
+
+Not run yet.
 
 ## Button states
 

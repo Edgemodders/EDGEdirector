@@ -176,3 +176,30 @@ test("what a play is given of a scene's lines: the packed archive while it is cu
   assert.match((linesFor(file, changed) as { why: string }).why, /changed since their game scenes were written/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+// Made animations in the game (MA3): the scene's own clips archive, swapped in before a workspot names its clips.
+test("a scene's made clips: the archive is swapped in before the workspots are written, once for a key", async () => {
+  const clips = { archive: "D:\\scene\\clips\\packed\\edgedirector_clips.archive", key: "c1" };
+  const g = game();
+  const p = new Player({ world: g.world, player: async () => V, archives: g.archives, scenes: g.scenes, warmMs: 5, leadMs: 5 });
+  let st = await p.play({ id: "a", sheet: sheet(undefined), clips });
+  assert.equal(st.state, "playing");
+  const swap = `swap ${clips.archive} refresh:false`;
+  assert.ok(g.calls.indexOf(swap) >= 0 && g.calls.indexOf(swap) < g.calls.indexOf("write"));
+  await p.stop();
+  // Played again: the game has this archive already.
+  st = await p.play({ id: "b", sheet: sheet(undefined), clips });
+  assert.equal(g.calls.filter((c) => c === swap).length, 1);
+  await p.stop();
+  // The clip was changed and packed again: a new key, a new swap.
+  await p.play({ id: "c", sheet: sheet(undefined), clips: { ...clips, key: "c2" } });
+  assert.equal(g.calls.filter((c) => c === swap).length, 2);
+  await p.stop();
+  // A REDnode with no archives call: the scene plays, and says the made clips may not.
+  const old = game();
+  const q = new Player({ world: old.world, player: async () => V, warmMs: 5, leadMs: 5 });
+  st = await q.play({ id: "d", sheet: sheet(undefined), clips });
+  assert.equal(st.state, "playing");
+  assert.ok((q.state().notes ?? []).some((n: string) => /made animations may not play/.test(n)));
+  await q.stop();
+});
