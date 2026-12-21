@@ -8,6 +8,7 @@ import * as vscode from "vscode";
 import { defaultCacheDir } from "./core/config";
 import { deskDir, deskSequence, fileName, listDesk, newScene, newSequence, renameScene, type DeskScene } from "./desk";
 import { DeskView, type DeskItem } from "./deskView";
+import { marked } from "./viewFilter";
 import { pickActor } from "./actorPicker";
 import { AnimationsView, type AnimItem } from "./animationsView";
 import { filterWhy } from "./core/animFilter";
@@ -191,8 +192,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   // filter narrows whatever the view is showing: the tree, or the hits.
   const drawFilterLine = () => {
     animTree.message = animations.headline();
-    // Beside the view's name, where it shows with the view folded too.
-    animTree.description = animations.search && animations.pattern ? "search and filter on" : animations.search ? "search on" : animations.pattern ? "filter on" : undefined;
+    // In the view's name, which a folded view still shows.
+    marked(animTree, "Animations", animations.search && animations.pattern ? "search and filter on" : animations.search ? "search on" : animations.pattern ? "filter on" : "");
   };
   animations.onLine = drawFilterLine;
   /** Applies the Animations view's filter, or clears it with an empty pattern. */
@@ -208,10 +209,10 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   const projectTree = vscode.window.createTreeView("edgedirector.project", { treeDataProvider: projectView });
   const libraryTree = vscode.window.createTreeView("edgedirector.library", { treeDataProvider: libraryView });
   const setsTree = vscode.window.createTreeView("edgedirector.sets", { treeDataProvider: setsView });
-  desk.filter.attach(deskTree);
-  projectView.filter.attach(projectTree);
-  libraryView.filter.attach(libraryTree);
-  setsView.filter.attach(setsTree);
+  desk.filter.attach(deskTree, "Desk");
+  projectView.filter.attach(projectTree, "Project");
+  libraryView.filter.attach(libraryTree, "Library");
+  setsView.filter.attach(setsTree, "Sets");
   // The Project view, the Sets view and the made animations follow the open REDcode project.
   // Open scenes hear it too: which made animations have a game file at hand changes with the project.
   context.subscriptions.push(game.followProject(), game.onDidChangeMade(() => (setsView.refresh(), scenes.resend())));

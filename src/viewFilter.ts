@@ -21,9 +21,12 @@ export class ViewFilter {
     private readonly changed: () => void,
   ) {}
 
-  /** The view's tree, whose line says what the filter keeps. */
-  attach(tree: vscode.TreeView<unknown>): void {
+  private title = "";
+
+  /** The view's tree, whose line says what the filter keeps, and the view's name as package.json has it. */
+  attach(tree: vscode.TreeView<unknown>, title: string): void {
     this.tree = tree;
+    this.title = title;
   }
 
   get on(): boolean {
@@ -41,8 +44,7 @@ export class ViewFilter {
     void vscode.commands.executeCommand("setContext", this.contextKey, this.on);
     if (this.tree) {
       if (!this.on) this.tree.message = undefined;
-      // Beside the view's name, where it shows with the view folded too.
-      this.tree.description = this.on ? "filter on" : undefined;
+      marked(this.tree, this.title, this.on ? "filter on" : "");
     }
     this.changed();
   }
@@ -85,6 +87,16 @@ export class ViewFilter {
     });
     input.show();
   }
+}
+
+/**
+ * Says in a view's own name that a search or a filter is on, such as "Desk (filter on)": the name
+ * is what a folded view still shows. (A view's description is not drawn while it is folded: seen
+ * by script on 2026-12-21.) `name` is the view's name in package.json; an empty mark gives it back.
+ */
+export function marked(tree: vscode.TreeView<unknown>, name: string, mark: string): void {
+  tree.title = mark ? `${name} (${mark})` : name;
+  tree.description = undefined;
 }
 
 /** The row a view shows in place of its rows when its filter kept none. */

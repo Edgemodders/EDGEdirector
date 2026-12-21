@@ -212,7 +212,9 @@ window.addEventListener("message", (e) => {
   $("invalid").hidden = true;
   $("work").hidden = false;
   const before = doc;
-  const mode = `${seqMode}|${JSON.stringify(links)}|${JSON.stringify(stage)}|${weathers.length}|${Object.keys(soundUrls).join("|")}`;
+  // What the page draws by, besides the document: a change in any of it draws the page again.
+  const modeNow = () => `${seqMode}|${JSON.stringify(links)}|${JSON.stringify(stage)}|${weathers.length}|${Object.keys(soundUrls).join("|")}|${JSON.stringify(made)}`;
+  const mode = modeNow();
   soundUrls = (m.sounds as Record<string, string> | undefined) ?? {};
   // A file that has been read shows its waveform, and one that could not be read says why.
   sound.sync(soundUrls, () => {
@@ -230,7 +232,7 @@ window.addEventListener("message", (e) => {
   sel = new Set([...sel].filter((id) => findClip(doc!, id)));
   if (!findTrack(doc, selTrack)) selTrack = doc.tracks[0]?.id ?? "";
   if (!fitted && sceneLength(doc) > 0) fit();
-  if (!before || JSON.stringify(before) !== text || mode !== `${seqMode}|${JSON.stringify(links)}|${JSON.stringify(stage)}|${weathers.length}|${Object.keys(soundUrls).join("|")}`) render();
+  if (!before || JSON.stringify(before) !== text || mode !== modeNow()) render();
   // A change that came from outside the page while it plays (undo, the host's Add Sound) is heard from here on.
   if (playing && before && JSON.stringify(before) !== text) sound.play(doc, playhead);
   applyPendingSelect();
