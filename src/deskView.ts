@@ -59,8 +59,9 @@ export class DeskView implements vscode.TreeDataProvider<DeskItem> {
     if (item) return [];
     const total = every.length + everyRecent.length;
     const shown = all.length + recent.length;
-    this.filter.report(shown, total, total === 1 ? "scene" : "scenes and sequences");
-    const none = this.filter.emptied(shown, total, "scenes and sequences here");
+    const what: [string, string] = ["scene", "scenes and sequences"];
+    this.filter.report(shown, total, what);
+    const none = this.filter.emptied(shown, total, what);
     if (none) return [{ kind: "note", text: none }];
     const scenes: DeskItem[] = all.filter((s) => s.kind !== "sequence").map((scene) => ({ kind: "scene", scene }));
     if (all.some((s) => s.kind === "sequence")) scenes.push({ kind: "seqGroup" });

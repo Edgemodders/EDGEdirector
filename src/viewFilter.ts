@@ -4,7 +4,7 @@
 // each browsing view: the Desk, the Project and Library views, and Sets. The Animations view has
 // its own, since its filter also narrows a search's hits (src/animationsView.ts).
 import * as vscode from "vscode";
-import { filteredOut, filterLine, rowTest, type RowTest } from "./core/viewFilter";
+import { filteredOut, filterLine, rowTest, type Named, type RowTest } from "./core/viewFilter";
 
 export class ViewFilter {
   pattern = "";
@@ -39,17 +39,21 @@ export class ViewFilter {
     this.pattern = pattern.trim();
     this.check = rowTest(this.pattern);
     void vscode.commands.executeCommand("setContext", this.contextKey, this.on);
-    if (!this.on && this.tree) this.tree.message = undefined;
+    if (this.tree) {
+      if (!this.on) this.tree.message = undefined;
+      // Beside the view's name, where it shows with the view folded too.
+      this.tree.description = this.on ? "filter on" : undefined;
+    }
     this.changed();
   }
 
   /** Called by the view as it lists its rows: says in the view's line how many the filter keeps. */
-  report(shown: number, all: number, what: string): void {
+  report(shown: number, all: number, what: Named): void {
     if (this.tree) this.tree.message = this.on ? filterLine(this.pattern, shown, all, what) : undefined;
   }
 
   /** What the view shows when the filter kept none of its rows; undefined when it kept some, or is off. */
-  emptied(shown: number, all: number, what: string): string | undefined {
+  emptied(shown: number, all: number, what: Named): string | undefined {
     return this.on && all > 0 && shown === 0 ? filteredOut(this.pattern, all, what) : undefined;
   }
 

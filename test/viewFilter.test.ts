@@ -8,6 +8,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { AnimIndex } from "../src/core/animIndex";
 import { filteredOut, filterLine, rowTest } from "../src/core/viewFilter";
+import { hasWords, searchWords, wordForms } from "../src/core/words";
 
 test("a filter keeps a row whose name or path has every typed word, in any order", () => {
   const keeps = rowTest("alley talk");
@@ -34,9 +35,26 @@ test("wildcards anchor as in REDcode's filter", () => {
 });
 
 test("a view's line says what its filter keeps, and an emptied view says the filter did it", () => {
-  assert.equal(filterLine("", 3, 9, "scenes"), "");
-  assert.equal(filterLine(" alley ", 3, 1200, "scenes"), 'Filter "alley": 3 of 1,200 scenes');
-  assert.match(filteredOut("zzz", 9, "scenes here"), /^The filter "zzz" keeps none of the 9 scenes here\. Clear the Filter/);
+  assert.equal(filterLine("", 3, 9, ["scene", "scenes"]), "");
+  assert.equal(filterLine(" alley ", 3, 1200, ["scene", "scenes"]), 'Filter "alley": 3 of 1,200 scenes');
+  assert.equal(filterLine("alley", 0, 1, ["scene", "scenes"]), 'Filter "alley": 0 of 1 scene');
+  assert.match(filteredOut("zzz", 9, ["scene", "scenes"]), /^The filter "zzz" keeps none of the 9 scenes here\. Clear the Filter shows them again\.$/);
+  assert.equal(filteredOut("zzz", 1, ["set", "sets"]), 'The filter "zzz" does not keep the one set here. Clear the Filter shows it again.');
+});
+
+test("a search takes loose words: a word is tried in its plain stem too; a filter is not loose", () => {
+  assert.deepEqual(wordForms("sitting"), ["sitting", "sit"]);
+  assert.deepEqual(wordForms("walking"), ["walking", "walk"]);
+  assert.deepEqual(wordForms("walks"), ["walks", "walk"]);
+  assert.deepEqual(wordForms("dodged"), ["dodged", "dodg"]);
+  // Short words, and words with no ending, stay as they are.
+  assert.deepEqual(wordForms("sit"), ["sit"]);
+  assert.deepEqual(wordForms("judy"), ["judy"]);
+  assert.deepEqual(wordForms("boss"), ["boss"]);
+  assert.equal(hasWords("judy__sit_down", searchWords("Judy sitting")), true);
+  assert.equal(hasWords("judy__stand", searchWords("judy sitting")), false);
+  // The filter matches exactly what was typed.
+  assert.equal(rowTest("sitting")("judy__sit_down"), false);
 });
 
 test("a filter narrows a search's hits in the index, past the rows a limit would show", () => {
@@ -67,6 +85,9 @@ test("a filter narrows a search's hits in the index, past the rows a limit would
   const narrowed = index.search({ text: "sit", limit: 1, keep: (set, name) => keeps(set, name) });
   assert.equal(narrowed.total, 1);
   assert.deepEqual(narrowed.items.map((i) => i.clip.name), ["sit_idle"]);
+  // The view's search is loose: "sitting" finds what is named sit. The API's own search matches as typed.
+  assert.equal(index.search({ text: "sitting", loose: true }).total, 3);
+  assert.equal(index.search({ text: "sitting" }).total, 0);
   // A filter on the file's path keeps all that file's hits.
   const byFile = rowTest("crowd");
   assert.deepEqual(index.search({ text: "sit", keep: (set, name) => byFile(set, name) }).items.map((i) => i.clip.name), ["sit_bench"]);

@@ -94,8 +94,8 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
     if (row) return [];
     this.read();
     const shown = this.anims.length + this.sets.length + this.others.length;
-    this.filter.report(shown, this.total, this.total === 1 ? "row" : "rows");
-    const none = this.filter.emptied(shown, this.total, "rows here");
+    this.filter.report(shown, this.total, ["row", "rows"]);
+    const none = this.filter.emptied(shown, this.total, ["row", "rows"]);
     if (none) return [{ kind: "note", text: none }];
     const out: ShelfRow[] = [];
     if (this.anims.length) out.push({ kind: "heading", what: "anims", count: this.anims.length });
@@ -110,7 +110,9 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
         return emptiedRow(row.text);
       case "heading": {
         const mine = row.what !== "other";
-        const t = new vscode.TreeItem(row.what === "anims" ? "Animations" : row.what === "sets" ? "EDGEbuilder scenes" : kindTitle(row.type ?? ""), mine ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
+        // Under a filter every heading is open: what it kept is in sight.
+        const open = mine || this.filter.on;
+        const t = new vscode.TreeItem(row.what === "anims" ? "Animations" : row.what === "sets" ? "EDGEbuilder scenes" : kindTitle(row.type ?? ""), open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
         t.description = String(row.count);
         t.tooltip =
           row.what === "anims"
@@ -119,7 +121,8 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
               ? "Scenes made in EDGEbuilder: props, people and vehicles in the world. A scene of yours can play on one as its set: New Scene on This Set"
               : "Kept in the Library by another EDGE tool. EDGEdirector does not use this kind";
         t.iconPath = new vscode.ThemeIcon(row.what === "anims" ? "run" : row.what === "sets" ? "symbol-structure" : "package");
-        t.id = `${this.source}|${row.what}|${row.type ?? ""}`;
+        // A row with another id is a new row to VS Code, so it takes the open state a filter gives it.
+        t.id = `${this.source}|${row.what}|${row.type ?? ""}${!mine && this.filter.on ? "|filtered" : ""}`;
         return t;
       }
       case "made":

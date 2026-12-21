@@ -51,7 +51,8 @@ const call = async <T>(name: string, args: unknown[], answer: T, ms = 20): Promi
 };
 type Id = { hash: string };
 const world = {
-  writeWorkspot: (name: string, o: { rig: string; clips: { name: string }[]; swap: boolean }) => call("write", [name, { rig: o.rig, clips: o.clips.map((c) => c.name), swap: o.swap }], { path: `standin\\${name}.workspot` }, writeMs),
+  // Each clip is printed with its set and its animation, so a made clip's own set can be read here.
+  writeWorkspot: (name: string, o: { rig: string; clips: { name: string; set?: string; anim?: string }[]; swap: boolean }) => call("write", [name, { rig: o.rig, clips: o.clips.map((c) => `${c.name} = ${c.set ?? "?"} : ${c.anim ?? "?"}`), swap: o.swap }], { path: `standin\\${name}.workspot` }, writeMs),
   spawn: (o: unknown) => call("spawn", [o], { id: { hash: `standin${++n}` } }),
   useWorkspot: (id: Id, o: unknown) => call("use", [id.hash, o], { id, started: true }),
   jumpWorkspot: (id: Id, to: string) => call("jump", [id.hash, to], true, 5),

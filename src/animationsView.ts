@@ -7,6 +7,7 @@ import * as vscode from "vscode";
 import type { ClipFacts, FoundClip } from "./core/animIndex";
 import { filterAnims, type AnimFilter } from "./core/animFilter";
 import { rowTest } from "./core/viewFilter";
+import { hasWords, searchWords } from "./core/words";
 import { folderOf, setName } from "./core/animSets";
 import { rigName, sameRig } from "./core/entity";
 import type { MadeAnim } from "./core/made";
@@ -128,8 +129,8 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
   /** The made animations a search and the fits filter leave: the project's, then the Library's without the ones the project has. */
   private madeFound(rig?: string): { items: AnimItem[]; all: number } {
     const { project, library } = this.game.made();
-    const words = this.search.toLowerCase().split(/\s+/).filter(Boolean);
-    const all = [...project, ...library.filter((l) => !project.some((p) => p.id === l.id))].filter((a) => words.every((w) => `${a.title} ${a.name}`.toLowerCase().includes(w)) && (!rig || sameRig(a.rig, rig)));
+    const words = searchWords(this.search);
+    const all = [...project, ...library.filter((l) => !project.some((p) => p.id === l.id))].filter((a) => hasWords(`${a.title} ${a.name}`, words) && (!rig || sameRig(a.rig, rig)));
     // The Filter narrows the hits: a made animation is known by its title and its animation's name.
     const keeps = rowTest(this.pattern);
     return { items: all.filter((a) => keeps(a.title, a.name)).map((anim): AnimItem => ({ kind: "made", anim })), all: all.length };
@@ -146,7 +147,9 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
   private emptyNote(all: number, what: string): AnimItem {
     const more = this.game.index.complete ? "" : "Still reading the game: more will come";
     const detail = (text: string) => [text, more].filter(Boolean).join(". ") || undefined;
-    if (all > 0 && this.pattern) return { kind: "note", text: `The filter "${this.pattern}" keeps none of the ${all.toLocaleString()} ${what}`, detail: detail("Clear the Filter shows them again"), icon: "filter" };
+    // "the 1 animation", "the 12 animations": `what` comes in the plural.
+    const counted = all === 1 ? what.replace(/^animations\b/, "animation").replace(/^animation files\b/, "animation file") : what;
+    if (all > 0 && this.pattern) return { kind: "note", text: `The filter "${this.pattern}" keeps none of the ${all.toLocaleString()} ${counted}`, detail: detail("Clear the Filter shows them again"), icon: "filter" };
     // With one of the actor's toggles on, the search alone is not to blame: the row says all that was asked for.
     if (this.search && !this.fits && !this.carried) return { kind: "note", text: `The search found nothing for "${this.search}"`, detail: detail("Clear the Search goes back to the tree"), icon: "search" };
     return { kind: "note", text: `No ${what}`, detail: detail(this.search ? "The search and the actor's toggle together leave none: clear one of them" : ""), icon: this.search ? "search" : "info" };
@@ -189,8 +192,8 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
       }
     }
     // The Filter narrows the hits where they are found, so it reaches past the first rows shown.
-    const result = index.search({ text: this.search, rig, sets: only, limit: Limit, ...(this.pattern ? { keep: (set: string, name: string) => keeps(set, name) } : {}) });
-    const before = this.pattern ? index.search({ text: this.search, rig, sets: only, limit: 1 }).total : result.total;
+    const result = index.search({ text: this.search, loose: true, rig, sets: only, limit: Limit, ...(this.pattern ? { keep: (set: string, name: string) => keeps(set, name) } : {}) });
+    const before = this.pattern ? index.search({ text: this.search, loose: true, rig, sets: only, limit: 1 }).total : result.total;
     // The actor's own files are the game's, so made animations are left out of that toggle.
     const made = this.carried ? { items: [], all: 0 } : this.madeFound(rig);
     this.counted(result.total + made.items.length, before + made.all);

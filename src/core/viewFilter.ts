@@ -18,13 +18,18 @@ export function rowTest(pattern: string): RowTest {
   };
 }
 
+/** What a view's rows are called: one of them, and several. */
+export type Named = [one: string, many: string];
+
 /** How a view says what its filter keeps, in the view's own line. Empty when no filter is set. */
-export function filterLine(pattern: string, shown: number, all: number, what: string): string {
+export function filterLine(pattern: string, shown: number, all: number, what: Named): string {
   if (!pattern.trim()) return "";
-  return `Filter "${pattern.trim()}": ${shown.toLocaleString()} of ${all.toLocaleString()} ${what}`;
+  return `Filter "${pattern.trim()}": ${shown.toLocaleString()} of ${all.toLocaleString()} ${all === 1 ? what[0] : what[1]}`;
 }
 
 /** What a view shows in place of its rows when its filter kept none of them. */
-export function filteredOut(pattern: string, all: number, what: string): string {
-  return `The filter "${pattern.trim()}" keeps none of the ${all.toLocaleString()} ${what}. Clear the Filter shows them again.`;
+export function filteredOut(pattern: string, all: number, what: Named): string {
+  return all === 1
+    ? `The filter "${pattern.trim()}" does not keep the one ${what[0]} here. Clear the Filter shows it again.`
+    : `The filter "${pattern.trim()}" keeps none of the ${all.toLocaleString()} ${what[1]} here. Clear the Filter shows them again.`;
 }

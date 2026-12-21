@@ -5,6 +5,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { sameRig } from "./entity";
+import { searchWords } from "./words";
 
 export interface ClipFacts {
   name: string;
@@ -80,6 +81,8 @@ export interface ClipQuery {
   /** Leave additive clips out: they are not whole poses. */
   whole?: boolean;
   limit?: number;
+  /** The view's Search: a word is also tried in its plain stem, so "sitting" finds "sit" (src/core/words.ts). */
+  loose?: boolean;
   /** Only clips this keeps, by the set's path and the clip's name: the view's Filter, narrowing a search's hits. */
   keep?: (set: string, name: string) => boolean;
 }
@@ -214,7 +217,8 @@ export class AnimIndex {
 
   /** The animations a query finds, in the sets' order. `total` counts them all; `items` stops at the limit. */
   search(q: ClipQuery): { total: number; items: FoundClip[] } {
-    const words = (q.text ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+    // Loose: each word also in its plain stem ("sitting" finds "sit"). Else a word is matched as typed.
+    const words = q.loose ? searchWords(q.text ?? "") : (q.text ?? "").toLowerCase().split(/\s+/).filter(Boolean).map((w) => [w]);
     const only = q.sets ? new Set([...q.sets].map((s) => s.toLowerCase())) : undefined;
     const limit = Math.max(1, Math.min(q.limit ?? 200, 5000));
     const items: FoundClip[] = [];
@@ -224,12 +228,12 @@ export class AnimIndex {
     for (const [key, s] of named ?? this.bySet) {
       if (q.rig && !sameRig(s.rig, q.rig)) continue;
       // Words the set's path already has need not be in the clip's name.
-      const left = words.filter((w) => !key.includes(w));
+      const left = words.filter((forms) => !forms.some((f) => key.includes(f)));
       for (const clip of s.clips) {
         if (q.whole && clip.additive) continue;
         if (left.length) {
           const name = clip.name.toLowerCase();
-          if (!left.every((w) => name.includes(w))) continue;
+          if (!left.every((forms) => forms.some((f) => name.includes(f)))) continue;
         }
         if (q.keep && !q.keep(s.path, clip.name)) continue;
         if (++total <= limit) items.push({ set: s.path, rig: s.rig, clip });

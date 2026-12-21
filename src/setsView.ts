@@ -57,8 +57,8 @@ export class SetsView implements vscode.TreeDataProvider<SetItem> {
       .map(({ set, scenes }) => (this.filter.test(set.name, set.path) ? { set, scenes } : { set, scenes: scenes.filter((s) => this.filter.test(s.name, set.name, set.path)) }))
       .filter((u, i) => u.scenes.length > 0 || this.filter.test(used[i].set.name, used[i].set.path));
     const rows = (list: { scenes: DeskScene[] }[]) => list.reduce((n, u) => n + 1 + u.scenes.length, 0);
-    this.filter.report(rows(kept), rows(used), "sets and scenes");
-    const none = this.filter.emptied(kept.length, used.length, "sets here");
+    this.filter.report(rows(kept), rows(used), ["set", "sets and scenes"]);
+    const none = this.filter.emptied(rows(kept), rows(used), ["set", "sets and scenes"]);
     if (none) return [{ kind: "note", text: none }];
     return kept.map(({ set, scenes }) => ({ kind: "set", set, scenes }));
   }

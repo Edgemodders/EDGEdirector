@@ -191,6 +191,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   // filter narrows whatever the view is showing: the tree, or the hits.
   const drawFilterLine = () => {
     animTree.message = animations.headline();
+    // Beside the view's name, where it shows with the view folded too.
+    animTree.description = animations.search && animations.pattern ? "search and filter on" : animations.search ? "search on" : animations.pattern ? "filter on" : undefined;
   };
   animations.onLine = drawFilterLine;
   /** Applies the Animations view's filter, or clears it with an empty pattern. */
@@ -211,7 +213,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   libraryView.filter.attach(libraryTree);
   setsView.filter.attach(setsTree);
   // The Project view, the Sets view and the made animations follow the open REDcode project.
-  context.subscriptions.push(game.followProject(), game.onDidChangeMade(() => setsView.refresh()));
+  // Open scenes hear it too: which made animations have a game file at hand changes with the project.
+  context.subscriptions.push(game.followProject(), game.onDidChangeMade(() => (setsView.refresh(), scenes.resend())));
   const readLinked = (doc: SceneDoc) => {
     const link = setOf(doc);
     const { library, project } = roots();
@@ -808,6 +811,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
           async (dir, outDir, name) => (await game.bridge()).pack(dir, outDir, name),
         );
         for (const l of done.left) tell(`a made animation is left out of the game: ${l.why}`, true);
+        // The open tabs' In the game notes go by the scene's copy: they are told when it changed.
+        if (done.state === "written" || done.state === "none") scenes.resend();
         if (done.state === "refused") return tell(`the made clips were not written: ${done.errors.join("; ")}`, true);
         if (done.state === "none") return tell("the scene has no made animation with a game file: no clips are kept for it");
         const fromCopy = done.kept ? ` (${done.kept} from the scene's own copy: ${done.kept === 1 ? "it is" : "they are"} not in the open project or the Library now)` : "";

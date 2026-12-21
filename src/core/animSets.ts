@@ -5,6 +5,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { BridgeInfo, FileList } from "./types";
+import { hasWords, searchWords } from "./words";
 
 /** What the index needs of a bridge. */
 export interface SetsBridge {
@@ -93,11 +94,11 @@ export class AnimSets {
     return folderOf(this.sets, at);
   }
 
-  /** The sets whose path holds every word. */
+  /** The sets whose path holds every word, a word also in its plain stem (the view's Search: src/core/words.ts). */
   search(text: string, limit = 500): { total: number; sets: string[] } {
-    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = searchWords(text);
     if (!words.length) return { total: 0, sets: [] };
-    const hits = this.sets.filter((s) => words.every((w) => s.toLowerCase().includes(w)));
+    const hits = this.sets.filter((s) => hasWords(s, words));
     return { total: hits.length, sets: hits.slice(0, limit) };
   }
 }
