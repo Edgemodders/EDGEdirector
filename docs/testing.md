@@ -15,8 +15,8 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
-| [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 to 0.0.65 | 2026-12-21 | By script: steps 1 to 18 as expected; step 19 is the owner's Look; steps 20 to 23 (0.0.65, from the round's notes) not run |
-| [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.63 to 0.0.65, the game app 0.12.1 | 2026-12-21 | By script, against the stand-in: steps 1 to 3, 5 to 10 and 11 as expected; 4 in part and 10b not, fixed in 0.0.65 (to run again, with step 12); 10c was a wrong step, now a unit test |
+| [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 to 0.0.66 | 2026-12-21 | Passed by script: steps 1 to 18 and 20 to 23, in three rounds (step 21 on 0.0.66). Open: the owner's two Looks, step 19 and the folded names |
+| [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.63 to 0.0.66, the game app 0.12.1 | 2026-12-21 | Passed by script, against the stand-in: every hand step, in three rounds (4 on 0.0.65; 10b and 12 on 0.0.66); 10c was a wrong step, now a unit test. In the game: the owner's Test L |
 | [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed: steps 1 to 7 and 9 by script (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61), and step 8, the owner's Look: "Yes" |
 | [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | 2026-12-13 | By script: round 1, steps 1 to 8 as expected but for the play's notes, which were shown nowhere: fixed in 0.0.59 with the game app 0.11.1; round 2 (2026-12-14), steps 9 and 10 as expected. Every step has passed by script. In the game: the owner's Test K |
 | [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | 2026-12-13 | Passed by script: 10 of 10 (steps 1 to 9 on 0.0.56, step 10 on 0.0.57) |
@@ -530,7 +530,9 @@ EDGEdirector 0.0.63, built 2026-12-20 at the owner's word to EDGEweb the same da
 
 | 2 | 2026-12-21 | The EDGEweb session, by script | 0.0.65 at `ea6c1fd`, the same cached lists | **Steps 20, 22 and 23 as expected; step 21 not.** 20: `judy sitting` found the same 69 as `judy sit` (most of them hold s-i-t inside "transition": a search matches parts of names, as before); the filter `sitting` kept 0 of the 69. 22: the Mesh heading stood open with its kept row. 23: "does not keep the one row here", and Sets with 0 of 3 sets and scenes in both places. **21:** an open view showed "filter on" beside its name, but a folded view showed only its name: this editor does not draw a view's description while the view is folded. **0.0.66** puts the words into the view's own name: Desk (filter on) |
 
-**EDGEdirector 0.0.66** has step 21's fix: not run.
+| 3 | 2026-12-21 | The EDGEweb session, by script | 0.0.66 at `cf7b26f`, side bar 300 px | **Step 21 as expected:** a folded view shows the words in its name. The editor draws a view's name with capital initials: Desk (Filter On), Animations (Search On), Animations (Search And Filter On); the plain names after both Clears; no folded name is cut at 300 px. **Seen beside it, no step's:** on an open view the name is cut while the view's buttons show ("Animations (Search ..."); the line under the header still says the search and the filter in full. Left until the owner's Look on the folded names (DR25) |
+
+**Every scripted step has passed (1 to 18 and 20 to 23).** Open: the owner's two Looks, step 19 (DR24) and the folded names (DR25, on the Overnight Results page: "Is the view's own name the right place to say that a filter or a search is on, so that a folded view says it too?").
 
 ## Play in Game through REDnode
 
@@ -707,7 +709,9 @@ EDGEdirector 0.0.63 with the game app 0.12.1 (0.0.62 with 0.12.0 and five fixes 
 
 | 2 | 2026-12-21 | The EDGEweb session, by script, against the stand-in | 0.0.65 at `ea6c1fd`. The project was closed by taking its folder out of a two-folder workspace, so the tab stayed open | **Step 4 as expected** (the `write` line named `c1 = base\...\wa_mantisblade_finisher.anims : finisher_mantis_blades_01` and `c2 = dirproj\anims\woman_stands_relaxed_pumps\woman_stands_relaxed_pumps.anims : woman_stands_relaxed_pumps`). **10b and 12 in part:** the open tab's tooltip gained and lost the note by itself within seconds, but the inspector, with the clip still selected, kept its old text until the clip was clicked again. **0.0.66** draws the page again when the made animations at hand change |
 
-**EDGEdirector 0.0.66** has that fix: steps 10b and 12 are to run again (the inspector follows with the clip left selected).
+| 3 | 2026-12-21 | The EDGEweb session, by script, against the stand-in | 0.0.66 at `cf7b26f` | **Steps 10b and 12 as expected.** With the clip left selected and no click, the inspector gained the Left out line 0.17 s after the save (10b), 0.18 s after the project closed, and lost it 0.16 to 0.17 s after the project was opened again (12, twice each) |
+
+**Every hand step has passed by script against the stand-in** (10c is a unit test). In the game it is the owner's Test L.
 
 ## Button states
 
