@@ -16,7 +16,7 @@ import { keepSound, soundPath } from "./soundFiles";
 import { addLineClip, setVoice, speakerOf, voiceOf, type Voice } from "./line";
 import { pickLine, pickVoice } from "./linePicker";
 import { linesCurrent, linesFor, linesState, writeLines } from "./lineFiles";
-import { clipsFor, clipsState, madeAtHand, madeIds, writeClips } from "./clipFiles";
+import { clipsDir, clipsFor, clipsState, madeAtHand, madeIds, writeClips } from "./clipFiles";
 import { callOf } from "./core/lipsyncLines";
 import { addAnimClip, addSeqClip, EditError, findClip, findTrack, newDoc, refreshSeqs, linkState, replaceWithSeq, runOf, seqOf, setActor, unfit, type Actor, type SceneDoc, type SeqRef } from "./doc";
 import { rigName } from "./core/entity";
@@ -186,26 +186,30 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   const projectView = new ShelfView("project", game);
   // The Animations view is made as a tree view, so its filter can say what it keeps in the view's own line.
   const animTree = vscode.window.createTreeView("edgedirector.animations", { treeDataProvider: animations });
-  /** Applies the Animations view's filter, or clears it with an empty pattern, and says what it keeps. */
-  /** The filter's line as it reads with no search on. */
-  let filterLine: string | undefined;
-  /** A search shows its own flat list, which the filter does not narrow: the line says so, not the filter's counts. */
+  // Search and Filter (the Edgemodders rule of 2026-12-20): the view's line says both states at once,
+  // the search and the filter, each with what it gives. A search's hits land in the view, and the
+  // filter narrows whatever the view is showing: the tree, or the hits.
   const drawFilterLine = () => {
-    animTree.message = filterLine && animations.pattern && animations.search ? `Filter "${animations.pattern}" is set aside while the search is on: Clear the Search goes back to the filtered tree.` : filterLine;
+    animTree.message = animations.headline();
   };
+  animations.onLine = drawFilterLine;
+  /** Applies the Animations view's filter, or clears it with an empty pattern. */
   const applyAnimFilter = (pattern: string) => {
     const text = pattern.trim();
     const why = text ? filterWhy(text) : undefined;
     if (why) return void (animTree.message = why);
     if (text && game.state !== "ready") return void (animTree.message = "The game's animations are not read yet: use Read the Game first.");
-    const kept = animations.setPattern(text);
-    filterLine = !text
-      ? undefined
-      : !kept || !kept.sets.length
-        ? `No animation or animation file matches "${text}".`
-        : `Filter "${kept.pattern}": ${kept.sets.length.toLocaleString()} file${kept.sets.length === 1 ? "" : "s"}, ${kept.anims.toLocaleString()} animation${kept.anims === 1 ? "" : "s"}${game.index.complete ? "" : " so far (still reading the game)"}`;
-    drawFilterLine();
+    animations.setPattern(text);
   };
+  // The other browsing views each have a Filter of their own (src/viewFilter.ts), said in the view's line.
+  const deskTree = vscode.window.createTreeView("edgedirector.desk", { treeDataProvider: desk });
+  const projectTree = vscode.window.createTreeView("edgedirector.project", { treeDataProvider: projectView });
+  const libraryTree = vscode.window.createTreeView("edgedirector.library", { treeDataProvider: libraryView });
+  const setsTree = vscode.window.createTreeView("edgedirector.sets", { treeDataProvider: setsView });
+  desk.filter.attach(deskTree);
+  projectView.filter.attach(projectTree);
+  libraryView.filter.attach(libraryTree);
+  setsView.filter.attach(setsTree);
   // The Project view, the Sets view and the made animations follow the open REDcode project.
   context.subscriptions.push(game.followProject(), game.onDidChangeMade(() => setsView.refresh()));
   const readLinked = (doc: SceneDoc) => {
@@ -474,9 +478,12 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   /** Set further down, where the made clips' writer is: a play brings a scene's clips up to date first. */
   let writeClipsNow: ((document: vscode.TextDocument, asked: boolean) => Promise<void>) | undefined;
   const plays: PlayHost = {
-    made(doc) {
+    made(doc, file) {
       const { project, library } = game.made();
-      return madeAtHand(doc, (id) => findMade(id, project, library));
+      // The scene's own copy counts too: a clip whose project is closed still plays from it.
+      const copied = file ? clipsState(file)?.clips : undefined;
+      const used = new Set(madeIds(doc));
+      return { ...Object.fromEntries(Object.entries(copied ?? {}).filter(([id]) => used.has(id))), ...madeAtHand(doc, (id) => findMade(id, project, library)) };
     },
     async play(document, tell) {
       try {
@@ -782,8 +789,9 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     };
     if (document.uri.scheme !== "file" || isSeqFile(document.uri.path)) return Promise.resolve();
     const file = document.uri.fsPath;
-    // One write at a time for a scene: a play waits for the save's.
-    const run = (clipsBusy.get(file) ?? Promise.resolve()).then(async () => {
+    // One write at a time for a clips folder: a play waits for the save's.
+    const busy = clipsDir(file).toLowerCase();
+    const run = (clipsBusy.get(busy) ?? Promise.resolve()).then(async () => {
       let doc: SceneDoc;
       try {
         doc = sceneIn(document);
@@ -802,14 +810,15 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         for (const l of done.left) tell(`a made animation is left out of the game: ${l.why}`, true);
         if (done.state === "refused") return tell(`the made clips were not written: ${done.errors.join("; ")}`, true);
         if (done.state === "none") return tell("the scene has no made animation with a game file: no clips are kept for it");
-        if (done.state === "written") tell(`${done.clips} made ${done.clips === 1 ? "clip's game file is" : "clips' game files are"} copied and packed for the game`);
-        else if (asked) tell("the made clips are up to date");
+        const fromCopy = done.kept ? ` (${done.kept} from the scene's own copy: ${done.kept === 1 ? "it is" : "they are"} not in the open project or the Library now)` : "";
+        if (done.state === "written") tell(`${done.clips} made ${done.clips === 1 ? "clip's game file is" : "clips' game files are"} copied and packed for the game${fromCopy}`);
+        else if (asked) tell(`the made clips are up to date${fromCopy}`);
       } catch (e) {
-        tell(`the made clips were not written: ${(e as Error).message}`, true);
+        tell(`the made clips were not written, and the scene's copy is as it was: ${(e as Error).message}`, true);
       }
     });
-    clipsBusy.set(file, run);
-    void run.finally(() => clipsBusy.get(file) === run && clipsBusy.delete(file));
+    clipsBusy.set(busy, run);
+    void run.finally(() => clipsBusy.get(busy) === run && clipsBusy.delete(busy));
     return run;
   };
   writeClipsNow = writeSceneClips;
@@ -1029,10 +1038,18 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       // The page keeps its place, zoom and selection while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
     }),
-    vscode.window.registerTreeDataProvider("edgedirector.desk", desk),
-    vscode.window.registerTreeDataProvider("edgedirector.project", projectView),
-    vscode.window.registerTreeDataProvider("edgedirector.library", libraryView),
-    vscode.window.registerTreeDataProvider("edgedirector.sets", setsView),
+    deskTree,
+    projectTree,
+    libraryTree,
+    setsTree,
+    vscode.commands.registerCommand("edgedirector.filterDesk", () => desk.filter.ask()),
+    vscode.commands.registerCommand("edgedirector.clearDeskFilter", () => desk.filter.set("")),
+    vscode.commands.registerCommand("edgedirector.filterProject", () => projectView.filter.ask()),
+    vscode.commands.registerCommand("edgedirector.clearProjectFilter", () => projectView.filter.set("")),
+    vscode.commands.registerCommand("edgedirector.filterLibrary", () => libraryView.filter.ask()),
+    vscode.commands.registerCommand("edgedirector.clearLibraryFilter", () => libraryView.filter.set("")),
+    vscode.commands.registerCommand("edgedirector.filterSets", () => setsView.filter.ask()),
+    vscode.commands.registerCommand("edgedirector.clearSetsFilter", () => setsView.filter.set("")),
     // Look Again in either view reads the made animations and EDGEbuilder's scenes from disk once more.
     vscode.commands.registerCommand("edgedirector.refreshLibrary", () => (game.refreshMade(), libraryView.refresh(), setsView.refresh())),
     vscode.commands.registerCommand("edgedirector.refreshProject", () => (game.refreshMade(), projectView.refresh(), setsView.refresh())),
@@ -1045,7 +1062,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       const input = vscode.window.createInputBox();
       input.title = "Filter Animations";
       input.placeholder = "Part of a path or a name: walk*, *_loop, judy sit, ep1\\*.anims (empty shows everything)";
-      input.prompt = "Matched against each animation file's path and each animation's name. Words must all match; * and ? are wildcards; case does not matter. Enter or click away keeps the filter.";
+      input.prompt = "Narrows what the view shows, the tree or a search's hits. Matched against each animation file's path and each animation's name. Words must all match; * and ? are wildcards; case does not matter. Enter or click away keeps the filter.";
       input.value = animations.pattern;
       let timer: ReturnType<typeof setTimeout> | undefined;
       input.onDidChangeValue((value) => {
@@ -1068,14 +1085,13 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     vscode.commands.registerCommand("edgedirector.searchAnimations", async () => {
       const text = await vscode.window.showInputBox({
         title: "Search Animations",
-        prompt: "Words from an animation file's name or folder. Every word must be there.",
+        prompt: "Loose words from an animation's name, its file or its folder, in any order. What is found is listed in the view until Clear the Search; the Filter narrows it.",
         placeHolder: "judy sit",
         value: animations.search,
       });
       if (text !== undefined) animations.setSearch(text);
-      drawFilterLine();
     }),
-    vscode.commands.registerCommand("edgedirector.clearAnimationSearch", () => (animations.setSearch(""), drawFilterLine())),
+    vscode.commands.registerCommand("edgedirector.clearAnimationSearch", () => animations.setSearch("")),
     vscode.commands.registerCommand("edgedirector.copyAnimPath", (item: AnimItem | undefined) => {
       if (item?.kind === "set") return vscode.env.clipboard.writeText(item.path);
       if (item?.kind === "clip") return vscode.env.clipboard.writeText(item.set);

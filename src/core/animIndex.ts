@@ -80,6 +80,8 @@ export interface ClipQuery {
   /** Leave additive clips out: they are not whole poses. */
   whole?: boolean;
   limit?: number;
+  /** Only clips this keeps, by the set's path and the clip's name: the view's Filter, narrowing a search's hits. */
+  keep?: (set: string, name: string) => boolean;
 }
 
 export class AnimIndex {
@@ -229,6 +231,7 @@ export class AnimIndex {
           const name = clip.name.toLowerCase();
           if (!left.every((w) => name.includes(w))) continue;
         }
+        if (q.keep && !q.keep(s.path, clip.name)) continue;
         if (++total <= limit) items.push({ set: s.path, rig: s.rig, clip });
       }
     }

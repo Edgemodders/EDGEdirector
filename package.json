@@ -2,7 +2,7 @@
   "name": "edgedirector",
   "displayName": "EDGEdirector: Cyberpunk 2077 Animation Director",
   "description": "A director's tool for the video game Cyberpunk 2077: design and stitch animations and acting sequences for the game's characters, and play them in the running game. A game modding tool.",
-  "version": "0.0.62",
+  "version": "0.0.63",
   "publisher": "edgemodders",
   "preview": true,
   "pricing": "Free",
@@ -231,15 +231,15 @@
       },
       {
         "command": "edgedirector.searchAnimations",
-        "title": "Search Animations...",
-        "category": "EDGEdirector",
+        "title": "Search...",
+        "category": "EDGEdirector Animations",
         "icon": "$(search)"
       },
       {
         "command": "edgedirector.clearAnimationSearch",
         "title": "Clear the Search",
-        "category": "EDGEdirector",
-        "icon": "$(clear-all)"
+        "category": "EDGEdirector Animations",
+        "icon": "$(search-stop)"
       },
       {
         "command": "edgedirector.copyAnimPath",
@@ -334,14 +334,62 @@
       },
       {
         "command": "edgedirector.filterAnimations",
-        "title": "Filter Animations",
-        "category": "EDGEdirector",
+        "title": "Filter...",
+        "category": "EDGEdirector Animations",
         "icon": "$(filter)"
       },
       {
         "command": "edgedirector.clearAnimationsFilter",
-        "title": "Clear the Animations Filter",
-        "category": "EDGEdirector",
+        "title": "Clear the Filter",
+        "category": "EDGEdirector Animations",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "edgedirector.filterDesk",
+        "title": "Filter...",
+        "category": "EDGEdirector Desk",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "edgedirector.clearDeskFilter",
+        "title": "Clear the Filter",
+        "category": "EDGEdirector Desk",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "edgedirector.filterProject",
+        "title": "Filter...",
+        "category": "EDGEdirector Project",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "edgedirector.clearProjectFilter",
+        "title": "Clear the Filter",
+        "category": "EDGEdirector Project",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "edgedirector.filterLibrary",
+        "title": "Filter...",
+        "category": "EDGEdirector Library",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "edgedirector.clearLibraryFilter",
+        "title": "Clear the Filter",
+        "category": "EDGEdirector Library",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "edgedirector.filterSets",
+        "title": "Filter...",
+        "category": "EDGEdirector Sets",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "edgedirector.clearSetsFilter",
+        "title": "Clear the Filter",
+        "category": "EDGEdirector Sets",
         "icon": "$(clear-all)"
       }
     ],
@@ -350,17 +398,17 @@
         {
           "command": "edgedirector.newScene",
           "when": "view == edgedirector.desk",
-          "group": "navigation@1"
+          "group": "navigation@2"
         },
         {
           "command": "edgedirector.newSequence",
           "when": "view == edgedirector.desk",
-          "group": "navigation@2"
+          "group": "navigation@3"
         },
         {
           "command": "edgedirector.refreshDesk",
           "when": "view == edgedirector.desk",
-          "group": "navigation@3"
+          "group": "navigation@4"
         },
         {
           "command": "edgedirector.filterAnimations",
@@ -370,17 +418,17 @@
         {
           "command": "edgedirector.clearAnimationsFilter",
           "when": "view == edgedirector.animations && edgedirector.animFiltered",
-          "group": "navigation@0"
+          "group": "navigation@1"
         },
         {
           "command": "edgedirector.searchAnimations",
           "when": "view == edgedirector.animations && edgedirector.state == ready",
-          "group": "navigation@1"
+          "group": "navigation@2"
         },
         {
           "command": "edgedirector.clearAnimationSearch",
           "when": "view == edgedirector.animations && edgedirector.animSearch",
-          "group": "navigation@2"
+          "group": "navigation@3"
         },
         {
           "command": "edgedirector.readGameAgain",
@@ -425,26 +473,66 @@
         {
           "command": "edgedirector.refreshSets",
           "when": "view == edgedirector.sets",
-          "group": "navigation@1"
+          "group": "navigation@2"
         },
         {
           "command": "edgedirector.libraryEverything",
           "when": "view == edgedirector.library && !edgedirector.libraryAll",
-          "group": "navigation@1"
+          "group": "navigation@2"
         },
         {
           "command": "edgedirector.libraryMine",
           "when": "view == edgedirector.library && edgedirector.libraryAll",
-          "group": "navigation@1"
+          "group": "navigation@2"
         },
         {
           "command": "edgedirector.refreshLibrary",
           "when": "view == edgedirector.library",
-          "group": "navigation@2"
+          "group": "navigation@3"
         },
         {
           "command": "edgedirector.refreshProject",
           "when": "view == edgedirector.project",
+          "group": "navigation@2"
+        },
+        {
+          "command": "edgedirector.filterDesk",
+          "when": "view == edgedirector.desk",
+          "group": "navigation@0"
+        },
+        {
+          "command": "edgedirector.clearDeskFilter",
+          "when": "view == edgedirector.desk && edgedirector.deskFiltered",
+          "group": "navigation@1"
+        },
+        {
+          "command": "edgedirector.filterProject",
+          "when": "view == edgedirector.project",
+          "group": "navigation@0"
+        },
+        {
+          "command": "edgedirector.clearProjectFilter",
+          "when": "view == edgedirector.project && edgedirector.projectFiltered",
+          "group": "navigation@1"
+        },
+        {
+          "command": "edgedirector.filterLibrary",
+          "when": "view == edgedirector.library",
+          "group": "navigation@0"
+        },
+        {
+          "command": "edgedirector.clearLibraryFilter",
+          "when": "view == edgedirector.library && edgedirector.libraryFiltered",
+          "group": "navigation@1"
+        },
+        {
+          "command": "edgedirector.filterSets",
+          "when": "view == edgedirector.sets",
+          "group": "navigation@0"
+        },
+        {
+          "command": "edgedirector.clearSetsFilter",
+          "when": "view == edgedirector.sets && edgedirector.setsFiltered",
           "group": "navigation@1"
         }
       ],

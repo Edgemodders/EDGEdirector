@@ -1,0 +1,94 @@
+// Search and Filter in the side bar views (src/core/viewFilter.ts): what a filter's pattern keeps,
+// what a view's line says, and the filter narrowing a search's hits in the animation index.
+// Made-up names; nothing from the game.
+import { test } from "node:test";
+import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { AnimIndex } from "../src/core/animIndex";
+import { filteredOut, filterLine, rowTest } from "../src/core/viewFilter";
+
+test("a filter keeps a row whose name or path has every typed word, in any order", () => {
+  const keeps = rowTest("alley talk");
+  assert.equal(keeps("Alley Talk"), true);
+  assert.equal(keeps("Talk in the alley"), true);
+  assert.equal(keeps("Alley"), false);
+  // The words may be shared between the name and the path.
+  assert.equal(keeps("Talk", "Scenes\\Alley\\talk.edgedir"), true);
+  assert.equal(keeps("Talk", "Scenes\\Bar"), false);
+  // Case does not matter, and / is the same as \.
+  assert.equal(rowTest("SCENES/alley")("x", "scenes\\alley\\x.edgedir"), true);
+  // An empty pattern keeps everything; a row with no text is kept by nothing else.
+  assert.equal(rowTest("  ")("anything"), true);
+  assert.equal(rowTest("a")(undefined, ""), false);
+});
+
+test("wildcards anchor as in REDcode's filter", () => {
+  assert.equal(rowTest("walk*")("walk_fast"), true);
+  assert.equal(rowTest("walk*")("slow_walk"), false);
+  assert.equal(rowTest("*_loop")("idle_loop"), true);
+  assert.equal(rowTest("*_loop")("idle_loop_02"), false);
+  // Against a set's path and an animation's name together: the name starts after the last \.
+  assert.equal(rowTest("walk*")("base\\anims\\a.anims", "walk_01"), true);
+});
+
+test("a view's line says what its filter keeps, and an emptied view says the filter did it", () => {
+  assert.equal(filterLine("", 3, 9, "scenes"), "");
+  assert.equal(filterLine(" alley ", 3, 1200, "scenes"), 'Filter "alley": 3 of 1,200 scenes');
+  assert.match(filteredOut("zzz", 9, "scenes here"), /^The filter "zzz" keeps none of the 9 scenes here\. Clear the Filter/);
+});
+
+test("a filter narrows a search's hits in the index, past the rows a limit would show", () => {
+  // The index's own file, as it keeps one for a game: a set is [path, rig's index, clips], a clip [name, seconds, frames, fps, flags].
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "edgedirector-viewfilter-"));
+  const clips = (names: string[]) => names.map((name) => [name, 1, 31, 30, 0]);
+  fs.mkdirSync(path.join(dir, "anims"));
+  fs.writeFileSync(
+    path.join(dir, "anims", "1-1.clips.json"),
+    JSON.stringify({
+      format: 1,
+      game: "1-1",
+      total: 2,
+      done: 2,
+      failed: 0,
+      rigs: ["w.rig", "m.rig"],
+      sets: [
+        ["base\\made_up\\judy.anims", 0, clips(["sit_down", "sit_idle", "walk_slow", "walk_fast"])],
+        ["base\\made_up\\crowd.anims", 1, clips(["sit_bench", "run"])],
+      ],
+    }),
+  );
+  const index = new AnimIndex(dir);
+  assert.equal(index.load("1-1"), true);
+  const keeps = rowTest("*idle");
+  // The search finds three; the filter keeps one of them, and never adds a row the search did not find.
+  assert.equal(index.search({ text: "sit" }).total, 3);
+  const narrowed = index.search({ text: "sit", limit: 1, keep: (set, name) => keeps(set, name) });
+  assert.equal(narrowed.total, 1);
+  assert.deepEqual(narrowed.items.map((i) => i.clip.name), ["sit_idle"]);
+  // A filter on the file's path keeps all that file's hits.
+  const byFile = rowTest("crowd");
+  assert.deepEqual(index.search({ text: "sit", keep: (set, name) => byFile(set, name) }).items.map((i) => i.clip.name), ["sit_bench"]);
+});
+
+test("every browsing view has Filter... and Clear the Filter, and the Animations view has Search... too", () => {
+  const manifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
+  const commands = new Map<string, { title: string; icon?: string }>(manifest.contributes.commands.map((c: { command: string; title: string; icon?: string }) => [c.command, c]));
+  const titleMenu: { command: string; when: string }[] = manifest.contributes.menus["view/title"];
+  const inView = (view: string, command: string) => titleMenu.some((m) => m.command === command && m.when.includes(`view == edgedirector.${view}`));
+  for (const [view, name] of [["desk", "Desk"], ["project", "Project"], ["library", "Library"], ["sets", "Sets"], ["animations", "Animations"]]) {
+    const filter = view === "animations" ? "edgedirector.filterAnimations" : `edgedirector.filter${name}`;
+    const clear = view === "animations" ? "edgedirector.clearAnimationsFilter" : `edgedirector.clear${name}Filter`;
+    assert.equal(commands.get(filter)?.title, "Filter...", filter);
+    assert.equal(commands.get(filter)?.icon, "$(filter)", filter);
+    assert.equal(commands.get(clear)?.title, "Clear the Filter", clear);
+    assert.ok(inView(view, filter), `${filter} is not in the ${name} view's title`);
+    assert.ok(inView(view, clear), `${clear} is not in the ${name} view's title`);
+  }
+  assert.equal(commands.get("edgedirector.searchAnimations")?.title, "Search...");
+  assert.equal(commands.get("edgedirector.searchAnimations")?.icon, "$(search)");
+  assert.equal(commands.get("edgedirector.clearAnimationSearch")?.title, "Clear the Search");
+  // No third verb: nothing is called Find.
+  for (const c of commands.values()) assert.ok(!/\bfind\b/i.test(c.title), c.title);
+});

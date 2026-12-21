@@ -4,15 +4,18 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { deskSceneOf, listDesk, type DeskScene } from "./desk";
+import { emptiedRow, ViewFilter } from "./viewFilter";
 
 const RecentKey = "edgedirector.recentScenes";
 const RecentMax = 20;
 
-export type DeskItem = { kind: "scene"; scene: DeskScene } | { kind: "seqGroup" } | { kind: "recentGroup" } | { kind: "recent"; file: string };
+export type DeskItem = { kind: "scene"; scene: DeskScene } | { kind: "seqGroup" } | { kind: "recentGroup" } | { kind: "recent"; file: string } | { kind: "note"; text: string };
 
 export class DeskView implements vscode.TreeDataProvider<DeskItem> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
+  /** The view's Filter: narrows the scenes, the sequences and Recent by name and path. */
+  readonly filter = new ViewFilter("edgedirector.deskFiltered", "the Desk", () => this.changed.fire());
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
@@ -45,16 +48,27 @@ export class DeskView implements vscode.TreeDataProvider<DeskItem> {
   }
 
   getChildren(item?: DeskItem): DeskItem[] {
-    if (item?.kind === "recentGroup") return this.recent().map((file) => ({ kind: "recent", file }));
-    const all = listDesk();
+    // A scene on the Desk is known by its name: its path is the Desk's own folders, the same words for
+    // every scene. A scene from elsewhere is known by its name and by where it is.
+    const everyRecent = this.recent();
+    const recent = everyRecent.filter((f) => this.filter.test(path.basename(f, path.extname(f)), f));
+    if (item?.kind === "recentGroup") return recent.map((file) => ({ kind: "recent", file }));
+    const every = listDesk();
+    const all = every.filter((s) => this.filter.test(s.name));
     if (item?.kind === "seqGroup") return all.filter((s) => s.kind === "sequence").map((scene) => ({ kind: "scene", scene }));
     if (item) return [];
+    const total = every.length + everyRecent.length;
+    const shown = all.length + recent.length;
+    this.filter.report(shown, total, total === 1 ? "scene" : "scenes and sequences");
+    const none = this.filter.emptied(shown, total, "scenes and sequences here");
+    if (none) return [{ kind: "note", text: none }];
     const scenes: DeskItem[] = all.filter((s) => s.kind !== "sequence").map((scene) => ({ kind: "scene", scene }));
     if (all.some((s) => s.kind === "sequence")) scenes.push({ kind: "seqGroup" });
-    return this.recent().length ? [...scenes, { kind: "recentGroup" }] : scenes;
+    return recent.length ? [...scenes, { kind: "recentGroup" }] : scenes;
   }
 
   getTreeItem(item: DeskItem): vscode.TreeItem {
+    if (item.kind === "note") return emptiedRow(item.text);
     if (item.kind === "recentGroup") {
       const t = new vscode.TreeItem("Recent", vscode.TreeItemCollapsibleState.Expanded);
       t.tooltip = "Scenes opened from a project or another folder. Scenes on the Desk are listed above";

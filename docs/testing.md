@@ -15,8 +15,9 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
-| [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.62, the game app 0.12.0 | | Not run: 11 steps |
-| [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed by script: steps 1 to 7 and 9 (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61); step 8 is the owner's Look |
+| [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 | | Not run: 19 steps, one a Look |
+| [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.63, the game app 0.12.1 | | Not run: 13 steps |
+| [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed: steps 1 to 7 and 9 by script (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61), and step 8, the owner's Look: "Yes" |
 | [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | 2026-12-13 | By script: round 1, steps 1 to 8 as expected but for the play's notes, which were shown nowhere: fixed in 0.0.59 with the game app 0.11.1; round 2 (2026-12-14), steps 9 and 10 as expected. Every step has passed by script. In the game: the owner's Test K |
 | [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | 2026-12-13 | Passed by script: 10 of 10 (steps 1 to 9 on 0.0.56, step 10 on 0.0.57) |
 | [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | 2026-12-12 | By script: round 1, steps 1 to 14 as expected (0.0.54); round 2, steps 16 and 17 as expected (0.0.55). Step 15 is a Look for the owner |
@@ -93,7 +94,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [I](#test-i-sound) | Sound: in the editor, then in the game | As E, with the game app 0.7.0, and a sound file of your own (a spoken line is best) | 15 minutes | Not run yet |
 | [J](#test-j-the-camera-spike) | The camera spike, before D6c Camera is built: cuts, the lens, V during a shot, the scene tier. Needs none of the tests before it | The game with REDnode 0.70.0 or later, and the spike package copied in | 15 minutes | Not run yet |
 | [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
-| [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.0, REDcode with a clip of your own | 15 minutes | Not run yet |
+| [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.1, REDcode with a clip of your own | 15 minutes | Not run yet |
 
 Tests A to D are the spot tests S1 to S12 and S15, one short test for each major feature; each names the full test it is drawn from, which has the detail. S13 and S14 (play in game, EDGEdirector) are Test E now.
 
@@ -358,7 +359,7 @@ After a round of this test, say on REDnode #69 whether `scenes.play` with the ga
 
 ### Test L: Made animations in the game
 
-EDGEdirector 0.0.62 with the game app 0.12.0 ([the plan](made-animations-in-the-game.html), MA5). It needs: the game app 0.12.0 in the game; REDnode 0.92.3 or later; REDcode with a project open that has a clip you made for a man or a woman of the game (Make, or EDGEanim), about 5 s or longer. In VS Code: a scene in front of V with one actor whose rig the clip is for (a medic for a man's clip), and on their track one of the game's animations, then your clip, joined by a transition, then a game animation again. Save it, and see in the output channel that the made clip's game file was copied and packed.
+EDGEdirector 0.0.63 with the game app 0.12.1 ([the plan](made-animations-in-the-game.html), MA5). It needs: the game app 0.12.1 in the game; REDnode 0.92.3 or later; REDcode with a project open that has a clip you made for a man or a woman of the game (Make, or EDGEanim), about 5 s or longer. In VS Code: a scene in front of V with one actor whose rig the clip is for (a medic for a man's clip), and on their track one of the game's animations, then your clip, joined by a transition, then a game animation again. Save it, and see in the output channel that the made clip's game file was copied and packed.
 
 | Step | Do | Say |
 |---|---|---|
@@ -488,6 +489,38 @@ EDGEdirector 0.0.42, built 2026-12-07 at the owner's ask: a **Filter** beside th
 | The owner's Look | 2026-12-12 | | On the Overnight Results page (relayed by EDGEweb): "Are the filter and the search both worth keeping? Yes or no.": "Yes". The owner had said the same in the EDGEdirector session on 2026-12-08 |
 
 From round 1's notes, in **0.0.43**: with a search on over a filter, the view's line says the filter is set aside while the search is on (step 9); it read Filter "walk*" with its counts above a list the filter does not narrow. The round's view for the owner's question: the filter is not redundant (wildcards, and the tree with counts), but its box and the search's look alike. With both on, the title has seven buttons in a narrow view.
+
+**From EDGEdirector 0.0.63 this test's words are overtaken by [Search and Filter](#search-and-filter):** the buttons read **Filter...** and **Clear the Filter**; with a search on, the filter narrows the search's hits (step 9's "set aside" line is gone); a pattern nothing has gives one row that says the filter keeps nothing (step 8).
+
+## Search and Filter
+
+EDGEdirector 0.0.63, built 2026-12-20 at the owner's word to EDGEweb the same day, for every EDGE tool: **Search decides what is in a view; Filter narrows whatever the view is showing**, the full list or a search's hits (the rule's full text is in EDGEweb's CLAUDE.md, Conventions). Every one of the five views has **Filter...** (the funnel) and **Clear the Filter**; the Animations view also has **Search...** (the magnifier) and **Clear the Search**. `src/core/viewFilter.ts` (`rowTest`), `src/viewFilter.ts` (`ViewFilter`), `headline` and `found` in `src/animationsView.ts`, `keep` in `src/core/animIndex.ts`.
+
+**Before you start:** the game's files read to the end. A Desk with four scenes or more and a sequence, two of the scenes with a word in common in their names (such as "Alley talk" and "Alley fight"); a scene opened from a folder outside the Desk, so that **Recent** has a row. An EDGE Library with a made animation and an EDGEbuilder scene (as for "The Library and Project views"). No search and no filter on.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Look at the title of each view: Desk, Project, Library, Sets, Animations | Each has a funnel whose tooltip reads **Filter...**. Animations also has a magnifier, **Search...**. No view has a button called Find |
+| 2 | In the Desk click the funnel and type `alley`, slowly | A box titled Filter the Desk. A moment after each key the list narrows to the scenes with `alley` in their name. The view's own line reads Filter "alley": 2 of so many scenes and sequences |
+| 3 | Press Enter | The box closes and the filter stays. A second button, **Clear the Filter**, is beside the funnel. New Scene and Refresh are still there |
+| 4 | Click the funnel again and type `alley talk`, then `talk alley` | One scene either way: every word must be there, in any order |
+| 5 | Type `zzqq` | One row: The filter "zzqq" keeps none of the scenes and sequences here. Clear the Filter shows them again. The Desk's welcome text does not show |
+| 6 | **Clear the Filter** | The whole Desk again; the line and the clear button are gone |
+| 7 | Filter the Desk by a word from the folder of the scene under **Recent** | That scene stays under Recent (a scene from elsewhere is known by where it is too); a Desk scene is kept only by its own name |
+| 8 | In the Library view filter by part of the made animation's name; then by part of the EDGEbuilder scene's name | Only the matching row under its heading, with the heading's count as kept; the line says how many of how many rows. The eye still shows and hides the Library's other kinds, and the filter narrows those too |
+| 9 | In the Sets view (with a set in use and two scenes on it) filter by one scene's name; then by the set's name | First: the set with only that scene under it. Then: the set with all its scenes |
+| 10 | In Animations click the funnel and type `walk*` | As before 0.0.63: the tree keeps its shape, the line reads Filter "walk*": so many files, so many animations |
+| 11 | With that filter on, click the magnifier and search `judy` | The view shows the search's hits as a flat list, **narrowed by the filter**: only animations for `judy` whose name starts with `walk`. The line reads both: Search "judy": so many found · Filter "walk*": keeps so many of them. The first row says how many, and that the filter narrowed them |
+| 12 | **Clear the Filter** (the search stays on) | All the search's hits; the line reads Search "judy": so many found. Then put the filter back |
+| 13 | **Clear the Search** (the filter stays on) | The filtered tree again, with the filter's own line |
+| 14 | Search `judy`, then filter by `zzqq` | One row: The filter "zzqq" keeps none of the so many animations for "judy". Clear the Filter shows them again |
+| 15 | Clear the filter, and search `zzqqzz` | One row: The search found nothing for "zzqqzz". Clear the Search goes back to the tree |
+| 16 | Search a word with over 500 hits (such as `idle`), then filter by a rare word that only hits past the first 500 have | The rare hits show: the filter narrows all the search's hits, not only the first 500 shown |
+| 17 | With a search on, switch **Only What Fits the Selected Actor** on (an actor track selected), then filter | The list is the search's hits that fit the actor, narrowed by the filter; the line still reads both states |
+| 18 | Open the Command Palette and type `Filter...` | Five commands, told apart by their view: EDGEdirector Desk: Filter..., EDGEdirector Project: Filter..., and so on; and EDGEdirector Animations: Search... |
+| 19 | **Look:** with a search and a filter both on in Animations, is it clear from the view's line and its buttons what each is doing, and how to clear each? | Yes or no |
+
+Not run yet.
 
 ## Play in Game through REDnode
 
@@ -637,7 +670,7 @@ EDGEdirector 0.0.56, built 2026-12-12 (LN3 of [the lines plan](lines.html)): whe
 
 ## Made animations in the game
 
-EDGEdirector 0.0.62 with the game app 0.12.0, built 2026-12-20 (MA1 to MA3 of [the plan](made-animations-in-the-game.html)): a scene carries its own packed copy of the game files of the made clips it uses, in `clips` beside its file, and the game app swaps that archive in before it writes the workspots. `src/clipFiles.ts`, `gameFileOf` in `src/core/made.ts`, `cuesOf(doc, made)` in `src/cues.ts`, the swap in `director/play.mjs`. This is the VS Code part, against the stand-in; in the game it is the owner's Test L.
+EDGEdirector 0.0.63 with the game app 0.12.1 (0.0.62 with 0.12.0 and five fixes from a review, before anything ran), built 2026-12-20 (MA1 to MA3 of [the plan](made-animations-in-the-game.html)): a scene carries its own packed copy of the game files of the made clips it uses, in `clips` beside its file, and the game app swaps that archive in before it writes the workspots. `src/clipFiles.ts`, `gameFileOf` in `src/core/made.ts`, `cuesOf(doc, made)` in `src/cues.ts`, the swap in `director/play.mjs`. This is the VS Code part, against the stand-in; in the game it is the owner's Test L.
 
 **Before you start:** REDcode in the same VS Code, with a project open that has a made clip (REDcode's Add a Clip from GLB makes one with no key; its `.anims` must be under the project's `source/archive`), and REDbridge with the game's files, for the pack. The stand-in for the game with its channel: `node dist/director-standin.mjs --channel` with a scratch `LOCALAPPDATA`, as for "Play in Game through REDnode". A saved scene on that Desk with an actor of the clip's rig and one of the game's animations on their track.
 
@@ -652,7 +685,9 @@ EDGEdirector 0.0.62 with the game app 0.12.0, built 2026-12-20 (MA1 to MA3 of [t
 | 7 | In the stand-in's window (http://127.0.0.1:4173/) open the same scene and press **Play** | It plays the made clip too: the strip shows it as played, and no note says it is left out |
 | 8 | Delete the folder `clips` beside the scene's file. In the stand-in's window go back to Scenes, open the scene and read its notes | A note says the made animation is left out because its game file is not with the scene, and says to save the scene in VS Code |
 | 9 | In VS Code run **EDGEdirector: Write the Scene's Made Clips** | A message says the clip's game file is copied and packed; the folder is back |
-| 10 | Close the REDcode project (the clip is not in the Library). Select the clip in the scene | **In the game** says it is left out: its game file is not with the scene. Save the scene: the output says a made animation is left out because it is not in the open project or the Library, and `clips/packed` is gone |
+| 10 | Close the REDcode project (the clip is not in the Library). Select the clip in the scene, then save the scene, then press **Play in Game** | **In the game** still has no "Left out" line: the scene has its own copy. The save changes nothing in `clips`. The play still names the made clip's set in the workspot, with no new `swap` |
+| 10b | With the project still closed, delete `clips/archive` (leave `clips.json`), and save the scene | The output says a made animation is left out because it is not in the open project or the Library; `clips/packed` is gone and `clips.json` names no clip. **In the game** on the clip now says it is left out |
+| 10c | Open the project again and make the pack fail: set `edgedirector.bridgePath` to a folder with no REDbridge, Reload Window, change the clip's `.anims` bytes as in step 6, and save the scene | The output says the made clips were not written, and the scene's copy is as it was: `clips/packed/edgedirector_clips.archive` and `clips.json` are unchanged. Put the setting back |
 | 11 | Remove the made clip from the scene and save | `clips/archive` and `clips/packed` are gone; `clips.json` names no clip |
 
 Not run yet.
@@ -679,7 +714,9 @@ EDGEdirector 0.0.60. The scene editor's buttons answer as EDGEfx's do: `media/bu
 
 | 2 | 2026-12-20 | The EDGEweb session, by script | 0.0.61 at `73f182c`, the same scene | Step 9 as expected: on Play, `hit` stayed for about 104 ms after the first frame (which came 111 ms after the call in one run, 2 ms in another). A fast real click on Snap: about 106 ms, twice |
 
-**EDGEdirector 0.0.61** counts the flash from the next frame drawn (step 9): passed in round 2. Every step has passed by script; step 8 is the owner's Look.
+| Look (step 8) | 2026-12-20 | The owner, on the Overnight Results page (relayed by EDGEweb, word for word) | 0.0.61, a picture of the toolbar | "Do the editor's buttons answer clearly, and fit the rest of the page?": **"Yes"** |
+
+**EDGEdirector 0.0.61** counts the flash from the next frame drawn (step 9): passed in round 2. **Passed:** every step by script, and the owner's Look.
 
 ## Copy and paste across scenes
 

@@ -46,7 +46,23 @@ export interface ClipsState {
   at: string;
 }
 
-export const clipsDir = (sceneFile: string) => path.join(path.dirname(sceneFile), ClipsFolder);
+/**
+ * The folder a scene's made clips are kept in: `clips` beside the scene's file. A scene on the Desk
+ * is alone in its folder, and a rename there keeps the folder. Where another scene's file sits in
+ * the same folder (scenes kept loose in a project), each has its own, `<scene's file name>.clips`,
+ * so the two do not write over each other.
+ */
+export function clipsDir(sceneFile: string): string {
+  const dir = path.dirname(sceneFile);
+  const mine = path.basename(sceneFile).toLowerCase();
+  let shared = false;
+  try {
+    shared = fs.readdirSync(dir).some((f) => /\.edgedir$/i.test(f) && f.toLowerCase() !== mine);
+  } catch {
+    // A folder that cannot be listed has one scene, as far as this can tell.
+  }
+  return path.join(dir, shared ? `${path.basename(sceneFile, path.extname(sceneFile))}.${ClipsFolder}` : ClipsFolder);
+}
 
 /** The ids of the made animations a scene's actors play: clips on actor tracks that are not muted, blocks opened out. */
 export function madeIds(doc: SceneDoc): string[] {
@@ -120,6 +136,8 @@ export interface WrittenClips {
   state: "written" | "same" | "none" | "refused";
   /** How many clips are in the archive. */
   clips: number;
+  /** How many of them could not be found now and are kept from the scene's own copy. */
+  kept: number;
   archive?: string;
   /** The made clips left out, each with the reason. */
   left: { id: string; why: string }[];
@@ -142,44 +160,71 @@ export async function writeClips(sceneFile: string, doc: SceneDoc, find: (id: st
   };
   const left: WrittenClips["left"] = [];
   const take: MadeSource[] = [];
+  const old = clipsState(sceneFile);
+  // A clip that cannot be found now (its project is closed, and it is not in the Library) keeps the
+  // copy the scene already has: that is what the copy is for.
+  const keptCopy = (id: string): MadeSource | undefined => {
+    const was = old?.clips[id];
+    if (!was || !plain(was.set)) return undefined;
+    const file = path.join(dir, "archive", ...was.set.split(/[\\/]/));
+    return fs.existsSync(file) ? { id, name: was.anim, set: was.set, anims: file, ...(was.loopClip ? { loopClip: was.loopClip } : {}) } : undefined;
+  };
+  let kept = 0;
   for (const id of ids) {
     const m = find(id);
-    if (!m) left.push({ id, why: "it is not in the open REDcode project or the Library" });
-    else if (!m.anims || !m.set || !plain(m.set)) left.push({ id, why: `"${m.name}" has no game file: make it again in REDcode` });
-    else take.push(m);
+    const usable = !!m && !!m.anims && !!m.set && plain(m.set);
+    const copy = usable ? undefined : keptCopy(id);
+    if (usable) take.push(m!);
+    else if (copy) {
+      take.push(copy);
+      kept++;
+    } else if (!m) left.push({ id, why: "it is not in the open REDcode project or the Library" });
+    else left.push({ id, why: `"${m.name}" has no game file: make it again in REDcode` });
   }
   if (!take.length) {
     if (fs.existsSync(dir)) {
       clear();
       save({ key: "", clips: {} });
     }
-    return { state: "none", clips: 0, left, errors: [] };
+    return { state: "none", clips: 0, kept: 0, left, errors: [] };
   }
   // Two clips at one path would be one file in the game: refused, with both named.
   for (const a of take) {
     const b = take.find((x) => x !== a && samePath(x.set, a.set));
-    if (b) return { state: "refused", clips: 0, left, errors: [`"${a.name}" and "${b.name}" are two made animations with one game path (${a.set}). Rename one of them in REDcode`] };
+    if (b) return { state: "refused", clips: 0, kept: 0, left, errors: [`"${a.name}" and "${b.name}" are two made animations with one game path (${a.set}). Rename one of them in REDcode`] };
   }
   const key = crypto
     .createHash("sha1")
     .update(JSON.stringify(take.map((m) => [m.id, m.set, m.name, m.loopClip ?? "", sha(m.anims)])))
     .digest("hex");
   const clips: MadeClips = Object.fromEntries(take.map((m) => [m.id, { set: m.set, anim: m.name, ...(m.loopClip ? { loopClip: m.loopClip } : {}) }]));
-  const old = clipsState(sceneFile);
-  if (old?.key === key && clipsArchive(sceneFile)) return { state: "same", clips: take.length, archive: clipsArchive(sceneFile), left, errors: [] };
+  if (old?.key === key && clipsArchive(sceneFile)) return { state: "same", clips: take.length, kept, archive: clipsArchive(sceneFile), left, errors: [] };
+  // Copied and packed beside what is there, and put in its place only when the pack is made: a
+  // packer that fails (no REDbridge, no game folder) leaves the scene's working copy as it was.
   const fresh = path.join(dir, "archive.new");
-  fs.rmSync(fresh, { recursive: true, force: true });
-  for (const m of take) {
-    const to = path.join(fresh, ...m.set.split(/[\\/]/));
-    fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(m.anims, to);
+  const freshPacked = path.join(dir, "packed.new");
+  const drop = () => {
+    fs.rmSync(fresh, { recursive: true, force: true });
+    fs.rmSync(freshPacked, { recursive: true, force: true });
+  };
+  drop();
+  let name: string;
+  try {
+    for (const m of take) {
+      const to = path.join(fresh, ...m.set.split(/[\\/]/));
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(m.anims, to);
+    }
+    fs.mkdirSync(freshPacked, { recursive: true });
+    name = path.basename((await pack(fresh, freshPacked, ClipsArchive)).archive);
+    if (!fs.existsSync(path.join(freshPacked, name))) throw new Error("The packer answered with no archive");
+  } catch (e) {
+    drop();
+    throw e;
   }
   clear();
-  const archiveDir = path.join(dir, "archive");
-  fs.renameSync(fresh, archiveDir);
-  const packed = path.join(dir, "packed");
-  fs.mkdirSync(packed, { recursive: true });
-  const made = await pack(archiveDir, packed, ClipsArchive);
-  save({ key, clips, archive: path.relative(dir, made.archive).replace(/\\/g, "/") });
-  return { state: "written", clips: take.length, archive: made.archive, left, errors: [] };
+  fs.renameSync(fresh, path.join(dir, "archive"));
+  fs.renameSync(freshPacked, path.join(dir, "packed"));
+  save({ key, clips, archive: `packed/${name}` });
+  return { state: "written", clips: take.length, kept, archive: path.join(dir, "packed", name), left, errors: [] };
 }

@@ -6,7 +6,7 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { clipsFor, clipsState, madeAtHand, madeIds, writeClips, type MadeSource } from "../src/clipFiles";
+import { clipsDir, clipsFor, clipsState, madeAtHand, madeIds, writeClips, type MadeSource } from "../src/clipFiles";
 import { findMade, gameFileOf, libraryAnims, projectAnims } from "../src/core/made";
 import { cuesOf } from "../src/cues";
 import { addAnimClip, addTrack, addTransition, newDoc, setActor, type Actor } from "../src/doc";
@@ -76,6 +76,60 @@ test("a made clip's game file follows from where its record sits", () => {
   assert.equal(lib.anims, path.join(item, "source", "archive", "mymod", "anims", "kneel", "kneel.anims"));
   // A glTF that is not under source\raw has no game path.
   assert.deepEqual(gameFileOf(path.join(root, "loose", "x.glb")), { set: "", anims: "" });
+  // A clip that is itself named "raw" is still found from the project's source\raw.
+  const odd = temp();
+  write(path.join(odd, "source", "raw", "mymod", "anims", "Raw", "Raw.glb"), "glb");
+  write(path.join(odd, "source", "archive", "mymod", "anims", "Raw", "Raw.anims"), "raw");
+  assert.equal(gameFileOf(path.join(odd, "source", "raw", "mymod", "anims", "Raw", "Raw.glb")).set, "mymod\\anims\\Raw\\Raw.anims");
+});
+
+test("a scene keeps its copy of a clip that cannot be found now, and a failed pack leaves the copy as it was", async () => {
+  const dir = project();
+  const sceneFile = path.join(temp(), "S.edgedir");
+  const made = projectAnims(dir);
+  const find = (id: string): MadeSource | undefined => findMade(id, made, []);
+  const doc = scene(["id-kneel"]);
+  const calls: string[][] = [];
+  assert.equal((await writeClips(sceneFile, doc, find, pack(calls))).state, "written");
+  const before = clipsFor(sceneFile, doc)!;
+  // The project is closed: nothing is found, and the scene's own copy still plays.
+  const closed = await writeClips(sceneFile, doc, () => undefined, pack(calls));
+  assert.equal(closed.state, "same");
+  assert.equal(closed.kept, 1);
+  assert.deepEqual(closed.left, []);
+  assert.deepEqual(clipsFor(sceneFile, doc), before);
+  assert.equal(calls.length, 1);
+  // The clip changed, and the packer fails: the old archive and its list stay.
+  fs.writeFileSync(made[0].anims, "kneel v2");
+  await assert.rejects(writeClips(sceneFile, doc, find, async () => Promise.reject(new Error("no bridge"))), /no bridge/);
+  assert.deepEqual(clipsFor(sceneFile, doc), before);
+  const folder = path.join(path.dirname(sceneFile), "clips");
+  assert.equal(fs.readFileSync(path.join(folder, "archive", "mymod", "anims", "kneel", "kneel.anims"), "utf8"), "kneel v1");
+  assert.deepEqual(fs.readdirSync(folder).sort(), ["archive", "clips.json", "packed"]);
+  // With the packer back, the changed clip is packed.
+  assert.equal((await writeClips(sceneFile, doc, find, pack(calls))).state, "written");
+  assert.notEqual(clipsFor(sceneFile, doc)!.key, before.key);
+});
+
+test("two scenes in one folder each keep their own clips", async () => {
+  const dir = project();
+  const made = projectAnims(dir);
+  const find = (id: string): MadeSource | undefined => findMade(id, made, []);
+  const folder = temp();
+  const a = path.join(folder, "A.edgedir");
+  const b = path.join(folder, "B.edgedir");
+  fs.writeFileSync(a, "{}");
+  fs.writeFileSync(b, "{}");
+  assert.equal(clipsDir(a), path.join(folder, "A.clips"));
+  assert.equal(clipsDir(b), path.join(folder, "B.clips"));
+  const calls: string[][] = [];
+  await writeClips(a, scene(["id-kneel"]), find, pack(calls));
+  await writeClips(b, scene([]), find, pack(calls));
+  assert.ok(clipsFor(a, scene(["id-kneel"])));
+  // A scene alone in its folder, as on the Desk, has plain `clips`.
+  const alone = path.join(temp(), "S.edgedir");
+  fs.writeFileSync(alone, "{}");
+  assert.equal(clipsDir(alone), path.join(path.dirname(alone), "clips"));
 });
 
 test("the cue sheet plays a made clip whose game file is at hand", () => {

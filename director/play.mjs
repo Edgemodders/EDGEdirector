@@ -550,7 +550,8 @@ export class Player {
         this.set({ state: "loading", text: `Loading the set "${stage.scene.name ?? "set"}"` });
         ctx.loaded = true;
         const r = await step(world.load(sceneFor(stage, sheet), { name: SET }));
-        this.set({ notes: [...(r?.skipped ?? []).map((s) => `The set's "${s.object}" is not in the game: ${s.why}`), ...(r?.notes ?? [])] });
+        // Added to the notes there are already (the lines', the made animations'), not in their place.
+        this.set({ notes: [...(this.st.notes ?? []), ...(r?.skipped ?? []).map((s) => `The set's "${s.object}" is not in the game: ${s.why}`), ...(r?.notes ?? [])] });
       }
 
       // 3. Spawn, and start everyone once so the first play's T pose is over before the scene starts.

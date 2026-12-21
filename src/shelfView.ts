@@ -9,12 +9,14 @@ import { libraryRoot, type MadeAnim } from "./core/made";
 import type { Game } from "./game";
 import { findSets, type SetFile } from "./setFiles";
 import { kindTitle, otherItems, type OtherItem } from "./shelf";
+import { emptiedRow, ViewFilter } from "./viewFilter";
 
 export type ShelfRow =
   | { kind: "heading"; what: "anims" | "sets" | "other"; type?: string; count: number }
   | { kind: "made"; anim: MadeAnim }
   | { kind: "set"; set: SetFile }
-  | { kind: "other"; item: OtherItem };
+  | { kind: "other"; item: OtherItem }
+  | { kind: "note"; text: string };
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -23,7 +25,7 @@ export function madeRow(a: MadeAnim, from = false): vscode.TreeItem {
   const t = new vscode.TreeItem(a.title);
   t.description = [`${a.seconds.toFixed(2)} s`, a.rig ? rigName(a.rig) : "", a.loop ? "loops" : "", a.rootMotion ? "moves" : "", from ? (a.source === "project" ? "Project" : "Library") : "", a.file ? "" : "its file is missing"].filter(Boolean).join(" · ");
   t.tooltip = new vscode.MarkdownString(
-    [`**${a.title}**${a.name !== a.title ? ` (${a.name})` : ""}`, `A made animation, ${a.source === "project" ? "in the open project" : "in the Library"}`, `${a.seconds.toFixed(3)} s at ${Math.round(a.fps)} frames a second`, `Rig: ${a.rig ? rigName(a.rig) : "not given"}`, `\`${a.where}\``, "EDGEdirector does not play made animations in the game yet."].join("\n\n"),
+    [`**${a.title}**${a.name !== a.title ? ` (${a.name})` : ""}`, `A made animation, ${a.source === "project" ? "in the open project" : "in the Library"}`, `${a.seconds.toFixed(3)} s at ${Math.round(a.fps)} frames a second`, `Rig: ${a.rig ? rigName(a.rig) : "not given"}`, `\`${a.where}\``, a.anims ? "Plays in the game: its game file is copied beside the scene when the scene is saved." : "It has no game file, so the game leaves it out: make it again in REDcode."].join("\n\n"),
   );
   t.iconPath = new vscode.ThemeIcon(a.file ? "wand" : "warning");
   t.contextValue = "animClip";
@@ -38,12 +40,17 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
   private anims: MadeAnim[] = [];
   private sets: SetFile[] = [];
   private others: OtherItem[] = [];
+  /** How many rows the view has with no filter. */
+  private total = 0;
+  /** The view's Filter: narrows its rows by name and by where they are kept. */
+  readonly filter: ViewFilter;
 
   constructor(
     private readonly source: "library" | "project",
     private readonly game: Game,
   ) {
     game.onDidChangeMade(() => this.changed.fire());
+    this.filter = new ViewFilter(source === "library" ? "edgedirector.libraryFiltered" : "edgedirector.projectFiltered", source === "library" ? "the Library View" : "the Project View", () => this.changed.fire());
   }
 
   refresh(): void {
@@ -65,8 +72,17 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
     this.sets = there ? findSets(mine ? library : undefined, mine ? undefined : project?.dir) : [];
     this.others = mine && this.everything ? otherItems(library) : [];
     // The welcome text says which: no Library or no project, nothing for EDGEdirector in it, or rows.
-    const state = !there ? "none" : this.anims.length + this.sets.length + this.others.length ? "some" : "empty";
+    this.total = this.anims.length + this.sets.length + this.others.length;
+    const state = !there ? "none" : this.total ? "some" : "empty";
     void vscode.commands.executeCommand("setContext", mine ? "edgedirector.library" : "edgedirector.project", state);
+    // The filter narrows what was read: a row is known by its name and by where it is kept, from the
+    // Library's root or the project's folder (the folders above that are the same for every row).
+    if (!this.filter.on) return;
+    const root = (mine ? library : project?.dir) ?? "";
+    const from = (full: string) => (root && full.toLowerCase().startsWith(root.toLowerCase()) ? full.slice(root.length).replace(/^[\\/]+/, "") : full);
+    this.anims = this.anims.filter((a) => this.filter.test(a.title, a.name, from(a.where)));
+    this.sets = this.sets.filter((s) => this.filter.test(s.name, s.path));
+    this.others = this.others.filter((o) => this.filter.test(o.name, from(o.folder)));
   }
 
   getChildren(row?: ShelfRow): ShelfRow[] {
@@ -77,6 +93,10 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
     }
     if (row) return [];
     this.read();
+    const shown = this.anims.length + this.sets.length + this.others.length;
+    this.filter.report(shown, this.total, this.total === 1 ? "row" : "rows");
+    const none = this.filter.emptied(shown, this.total, "rows here");
+    if (none) return [{ kind: "note", text: none }];
     const out: ShelfRow[] = [];
     if (this.anims.length) out.push({ kind: "heading", what: "anims", count: this.anims.length });
     if (this.sets.length) out.push({ kind: "heading", what: "sets", count: this.sets.length });
@@ -86,6 +106,8 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
 
   getTreeItem(row: ShelfRow): vscode.TreeItem {
     switch (row.kind) {
+      case "note":
+        return emptiedRow(row.text);
       case "heading": {
         const mine = row.what !== "other";
         const t = new vscode.TreeItem(row.what === "anims" ? "Animations" : row.what === "sets" ? "EDGEbuilder scenes" : kindTitle(row.type ?? ""), mine ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);

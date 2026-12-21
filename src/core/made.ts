@@ -47,8 +47,11 @@ export interface MadeAnim {
  */
 export function gameFileOf(glb: string): { set: string; anims: string } {
   const parts = glb.split(/[\\/]/);
-  const at = parts.map((p) => p.toLowerCase()).lastIndexOf("raw");
-  if (at < 1 || parts[at - 1].toLowerCase() !== "source" || at + 2 > parts.length - 1 || !/\.glb$/i.test(glb)) return { set: "", anims: "" };
+  const low = parts.map((p) => p.toLowerCase());
+  // The last `source\raw` pair, not the last "raw": a mod or a clip may itself be named "raw".
+  let at = -1;
+  for (let i = low.length - 1; i > 0 && at < 0; i--) if (low[i] === "raw" && low[i - 1] === "source") at = i;
+  if (at < 1 || at + 2 > parts.length - 1 || !/\.glb$/i.test(glb)) return { set: "", anims: "" };
   const rel = parts.slice(at + 1, -1);
   const file = `${parts[parts.length - 1].slice(0, -".glb".length)}.anims`;
   const anims = path.join(parts.slice(0, at).join(path.sep), "archive", ...rel, file);

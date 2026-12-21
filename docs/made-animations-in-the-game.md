@@ -80,7 +80,7 @@ A first version plays a made clip as the game's clips are played: it loops until
 
 ## What is built
 
-**MA1 to MA3: EDGEdirector 0.0.62 with the game app 0.12.0 (2026-12-20). 144 unit tests. Not run in VS Code, against the stand-in by hand, or in the game.**
+**MA1 to MA3: EDGEdirector 0.0.62 with the game app 0.12.0 (2026-12-20). Not run in VS Code, against the stand-in by hand, or in the game.** A review the same night found five faults before anything ran, fixed in **0.0.63 with the game app 0.12.1** (151 unit tests): a scene keeps its copy of a clip that cannot be found now (its project closed), which is what the copy is for; a pack that fails leaves the working copy as it was; two scenes in one folder each get their own folder (`<scene's file name>.clips`; a scene alone in its folder, as on the Desk, has `clips`); a note about the made animations is not lost when the scene plays on a set; a clip that is itself named "raw" is found.
 
 | Part | Where |
 |---|---|

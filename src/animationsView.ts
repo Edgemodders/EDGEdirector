@@ -6,6 +6,7 @@
 import * as vscode from "vscode";
 import type { ClipFacts, FoundClip } from "./core/animIndex";
 import { filterAnims, type AnimFilter } from "./core/animFilter";
+import { rowTest } from "./core/viewFilter";
 import { folderOf, setName } from "./core/animSets";
 import { rigName, sameRig } from "./core/entity";
 import type { MadeAnim } from "./core/made";
@@ -41,16 +42,58 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
   private kept: { key: string; filter: AnimFilter | undefined } | undefined;
   /** Who acts on the track selected in the scene editor in front, if anyone. */
   private actor: Actor | undefined;
+  /** A search's (or the two toggles') hits as last listed: how many the filter kept, of how many. */
+  private hits: { shown: number; all: number } | undefined;
+  /** Called when what `headline` says has changed. */
+  onLine: (() => void) | undefined;
 
   constructor(private readonly game: Game) {
-    game.onDidChange(() => this.changed.fire());
+    game.onDidChange(() => {
+      this.changed.fire();
+      this.onLine?.();
+    });
   }
 
-  /** Sets the filter's pattern; an empty one shows every animation again. Answers what it keeps. */
+  /** Whether the view shows a flat list of hits (a search, or one of the actor's two toggles) and not the tree. */
+  get flat(): boolean {
+    return !!this.search || this.fits || this.carried;
+  }
+
+  /**
+   * The view's own line: the search and the filter, both when both are on, each with what it gives.
+   * Search decides what is in the view; Filter narrows whatever the view is showing.
+   */
+  headline(): string | undefined {
+    const parts: string[] = [];
+    if (this.search) parts.push(`Search "${this.search}"${this.hits ? `: ${this.hits.all.toLocaleString()} found` : ""}`);
+    if (this.pattern) {
+      if (this.flat) parts.push(`Filter "${this.pattern}"${this.hits ? `: keeps ${this.hits.shown.toLocaleString()} of ${this.hits.all.toLocaleString()}` : ""}`);
+      else {
+        const kept = this.filter();
+        const some = kept && kept.sets.length > 0;
+        parts.push(
+          !kept
+            ? `Filter "${this.pattern}"`
+            : some
+              ? `Filter "${kept.pattern}": ${kept.sets.length.toLocaleString()} file${kept.sets.length === 1 ? "" : "s"}, ${kept.anims.toLocaleString()} animation${kept.anims === 1 ? "" : "s"}${this.game.index.complete ? "" : " so far (still reading the game)"}`
+              : `Filter "${kept.pattern}": no animation or animation file matches`,
+        );
+      }
+    }
+    return parts.length ? parts.join("  ·  ") : undefined;
+  }
+
+  private redraw(): void {
+    this.hits = undefined;
+    this.changed.fire();
+    this.onLine?.();
+  }
+
+  /** Sets the filter's pattern; an empty one shows every animation again. Answers what it keeps of the tree. */
   setPattern(pattern: string): AnimFilter | undefined {
     this.pattern = pattern.trim();
     void vscode.commands.executeCommand("setContext", "edgedirector.animFiltered", !!this.pattern);
-    this.changed.fire();
+    this.redraw();
     return this.filter();
   }
 
@@ -65,42 +108,69 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
   setSearch(text: string): void {
     this.search = text.trim();
     void vscode.commands.executeCommand("setContext", "edgedirector.animSearch", !!this.search);
-    this.changed.fire();
+    this.redraw();
   }
 
   setFilter(which: "fits" | "carried", on: boolean): void {
     this[which] = on;
     void vscode.commands.executeCommand("setContext", `edgedirector.anim${which === "fits" ? "Fits" : "Carried"}`, on);
-    this.changed.fire();
+    this.redraw();
   }
 
   /** Called when the selected track's actor changes. */
   setActor(actor: Actor | undefined): void {
     const same = JSON.stringify(actor ?? null) === JSON.stringify(this.actor ?? null);
     this.actor = actor;
-    if (!same && (this.fits || this.carried)) this.changed.fire();
+    // The list is another one now: the line drops its counts until the new list has been counted.
+    if (!same && (this.fits || this.carried)) this.redraw();
   }
 
   /** The made animations a search and the fits filter leave: the project's, then the Library's without the ones the project has. */
-  private madeFound(rig?: string): AnimItem[] {
+  private madeFound(rig?: string): { items: AnimItem[]; all: number } {
     const { project, library } = this.game.made();
     const words = this.search.toLowerCase().split(/\s+/).filter(Boolean);
-    const all = [...project, ...library.filter((l) => !project.some((p) => p.id === l.id))];
-    return all
-      .filter((a) => words.every((w) => `${a.title} ${a.name}`.toLowerCase().includes(w)) && (!rig || sameRig(a.rig, rig)))
-      .map((anim): AnimItem => ({ kind: "made", anim }));
+    const all = [...project, ...library.filter((l) => !project.some((p) => p.id === l.id))].filter((a) => words.every((w) => `${a.title} ${a.name}`.toLowerCase().includes(w)) && (!rig || sameRig(a.rig, rig)));
+    // The Filter narrows the hits: a made animation is known by its title and its animation's name.
+    const keeps = rowTest(this.pattern);
+    return { items: all.filter((a) => keeps(a.title, a.name)).map((anim): AnimItem => ({ kind: "made", anim })), all: all.length };
   }
 
-  /** The flat list a search or a filter gives. */
+  /** Keeps what the flat list holds for `headline`, and says the line changed. */
+  private counted(shown: number, all: number): void {
+    const same = this.hits?.shown === shown && this.hits.all === all;
+    this.hits = { shown, all };
+    if (!same) this.onLine?.();
+  }
+
+  /** What stands in the list when it is empty: which of the two emptied it, the search or the filter. */
+  private emptyNote(all: number, what: string): AnimItem {
+    const more = this.game.index.complete ? "" : "Still reading the game: more will come";
+    const detail = (text: string) => [text, more].filter(Boolean).join(". ") || undefined;
+    if (all > 0 && this.pattern) return { kind: "note", text: `The filter "${this.pattern}" keeps none of the ${all.toLocaleString()} ${what}`, detail: detail("Clear the Filter shows them again"), icon: "filter" };
+    // With one of the actor's toggles on, the search alone is not to blame: the row says all that was asked for.
+    if (this.search && !this.fits && !this.carried) return { kind: "note", text: `The search found nothing for "${this.search}"`, detail: detail("Clear the Search goes back to the tree"), icon: "search" };
+    return { kind: "note", text: `No ${what}`, detail: detail(this.search ? "The search and the actor's toggle together leave none: clear one of them" : ""), icon: this.search ? "search" : "info" };
+  }
+
+  /** The flat list a search or one of the actor's toggles gives, narrowed by the Filter when one is on. */
   private async found(): Promise<AnimItem[]> {
     const index = this.game.index;
     const notes: AnimItem[] = [];
-    if (this.game.state !== "ready") return this.madeFound();
+    const keeps = rowTest(this.pattern);
+    if (this.game.state !== "ready") return this.madeFound().items;
     if (!index.setsRead) {
       // No animations read (yet): the files' names can still be searched.
       if (!this.search) return [{ kind: "note", text: "The filters need the animations inside each file, which are not read yet", icon: "info" }];
-      const sets = this.game.sets.search(this.search, Limit);
-      return [...this.madeFound(), { kind: "note", text: `${sets.total.toLocaleString()} animation ${sets.total === 1 ? "file" : "files"} for "${this.search}"`, icon: "search" }, ...sets.sets.map((path): AnimItem => ({ kind: "set", path }))];
+      const made = this.madeFound();
+      const every = this.game.sets.search(this.search, Number.MAX_SAFE_INTEGER);
+      const sets = every.sets.filter((path) => keeps(path));
+      this.counted(sets.length + made.items.length, every.total + made.all);
+      if (!sets.length && !made.items.length) return [this.emptyNote(every.total + made.all, "animation files the search found")];
+      return [
+        ...made.items,
+        { kind: "note", text: `${sets.length.toLocaleString()} animation ${sets.length === 1 ? "file" : "files"} for "${this.search}"`, detail: [this.pattern ? `Narrowed by the filter "${this.pattern}" from ${every.total.toLocaleString()}` : "", sets.length > Limit ? `The first ${Limit} are shown` : ""].filter(Boolean).join(". ") || undefined, icon: "search" },
+        ...sets.slice(0, Limit).map((path): AnimItem => ({ kind: "set", path })),
+      ];
     }
     let rig: string | undefined;
     let only: string[] | undefined;
@@ -118,16 +188,24 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
         }
       }
     }
-    const result = index.search({ text: this.search, rig, sets: only, limit: Limit });
+    // The Filter narrows the hits where they are found, so it reaches past the first rows shown.
+    const result = index.search({ text: this.search, rig, sets: only, limit: Limit, ...(this.pattern ? { keep: (set: string, name: string) => keeps(set, name) } : {}) });
+    const before = this.pattern ? index.search({ text: this.search, rig, sets: only, limit: 1 }).total : result.total;
+    // The actor's own files are the game's, so made animations are left out of that toggle.
+    const made = this.carried ? { items: [], all: 0 } : this.madeFound(rig);
+    this.counted(result.total + made.items.length, before + made.all);
     const what = [this.search ? `for "${this.search}"` : "", this.fits ? `that fit ${this.actor?.name ?? "the actor"} (${rigName(rig)})` : "", this.carried ? `in ${this.actor?.name ?? "the actor"}'s own files` : ""].filter(Boolean).join(", ");
+    if (!result.total && !made.items.length) return [...notes, this.emptyNote(before + made.all, `animations ${what}`)];
     notes.unshift({
       kind: "note",
       text: `${result.total.toLocaleString()} ${result.total === 1 ? "animation" : "animations"} ${what}`,
-      detail: [result.total > Limit ? `The first ${Limit} are shown; add a word to narrow it` : "", index.complete ? "" : "Still reading the game: more will come"].filter(Boolean).join(". ") || undefined,
+      detail:
+        [this.pattern ? `Narrowed by the filter "${this.pattern}" from ${before.toLocaleString()}` : "", result.total > Limit ? `The first ${Limit} are shown; add a word to narrow it` : "", index.complete ? "" : "Still reading the game: more will come"]
+          .filter(Boolean)
+          .join(". ") || undefined,
       icon: "search",
     });
-    // The actor's own files are the game's, so made animations are left out of that filter.
-    return [...(this.carried ? [] : this.madeFound(rig)), ...notes, ...result.items.map((f: FoundClip): AnimItem => ({ kind: "clip", ...f, flat: true }))];
+    return [...made.items, ...notes, ...result.items.map((f: FoundClip): AnimItem => ({ kind: "clip", ...f, flat: true }))];
   }
 
   getChildren(item?: AnimItem): AnimItem[] | Promise<AnimItem[]> {
@@ -136,7 +214,10 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
       // Made animations are listed in the Library and Project views (docs/views.md); here a search
       // or the fits filter still finds them, so one search covers every animation.
       if (this.game.state !== "ready") return [];
-      if (this.search || this.fits || this.carried) return this.found();
+      if (this.flat) return this.found();
+      // A filter that keeps nothing of the tree says so, in place of an empty group.
+      const kept = this.filter();
+      if (kept && !kept.sets.length) return [{ kind: "note", text: `The filter "${kept.pattern}" keeps none of the game's animations or animation files`, detail: "Clear the Filter shows them again", icon: "filter" }];
       return [{ kind: "group", name: "Game" }];
     }
     if (this.game.state !== "ready") return [];
@@ -188,7 +269,7 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
       }
       case "set": {
         const set = this.game.index.set(item.path);
-        const filter = this.search || this.fits || this.carried ? undefined : this.filter();
+        const filter = this.flat ? undefined : this.filter();
         const only = filter?.clips.get(item.path);
         const shown = set ? (only ? only.size : set.clips.length) : 0;
         // A file kept for some of its animations opens to them, when the filter keeps few.

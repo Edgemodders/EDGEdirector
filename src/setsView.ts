@@ -9,14 +9,17 @@ import { parseDoc } from "./doc";
 import { setOf } from "./set";
 import { findSets, type SetFile } from "./setFiles";
 import { setsInUse } from "./shelf";
+import { emptiedRow, ViewFilter } from "./viewFilter";
 
-export type SetItem = { kind: "set"; set: SetFile; scenes?: DeskScene[] } | { kind: "scene"; scene: DeskScene };
+export type SetItem = { kind: "set"; set: SetFile; scenes?: DeskScene[] } | { kind: "scene"; scene: DeskScene } | { kind: "note"; text: string };
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export class SetsView implements vscode.TreeDataProvider<SetItem> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
+  /** The view's Filter: narrows the sets and their scenes by name, and a set by where it is kept too. */
+  readonly filter = new ViewFilter("edgedirector.setsFiltered", "Sets", () => this.changed.fire());
 
   constructor(private readonly roots: () => { library: string | undefined; project: { dir: string; name: string } | undefined }) {}
 
@@ -49,10 +52,19 @@ export class SetsView implements vscode.TreeDataProvider<SetItem> {
     if (item) return [];
     const used = this.inUse();
     void vscode.commands.executeCommand("setContext", "edgedirector.sets", used.length ? "some" : "none");
-    return used.map(({ set, scenes }) => ({ kind: "set", set, scenes }));
+    // A set that matches keeps all its scenes; one that does not keeps the scenes that match, if any.
+    const kept = used
+      .map(({ set, scenes }) => (this.filter.test(set.name, set.path) ? { set, scenes } : { set, scenes: scenes.filter((s) => this.filter.test(s.name, set.name, set.path)) }))
+      .filter((u, i) => u.scenes.length > 0 || this.filter.test(used[i].set.name, used[i].set.path));
+    const rows = (list: { scenes: DeskScene[] }[]) => list.reduce((n, u) => n + 1 + u.scenes.length, 0);
+    this.filter.report(rows(kept), rows(used), "sets and scenes");
+    const none = this.filter.emptied(kept.length, used.length, "sets here");
+    if (none) return [{ kind: "note", text: none }];
+    return kept.map(({ set, scenes }) => ({ kind: "set", set, scenes }));
   }
 
   getTreeItem(item: SetItem): vscode.TreeItem {
+    if (item.kind === "note") return emptiedRow(item.text);
     if (item.kind === "scene") {
       const t = new vscode.TreeItem(item.scene.name);
       t.iconPath = new vscode.ThemeIcon("device-camera-video");

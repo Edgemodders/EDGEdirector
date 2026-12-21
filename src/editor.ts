@@ -146,7 +146,7 @@ export interface PlayHost {
   play(document: vscode.TextDocument, tell: (news: PlayNews) => void): Promise<void>;
   stop(): Promise<void>;
   /** The scene's made animations that have a game file at hand (the open project's, the Library's): the page's notes go by them. */
-  made(doc: SceneDoc): MadeClips;
+  made(doc: SceneDoc, file?: string): MadeClips;
 }
 
 /** The scene a text document holds: a scene's own text, or a sequence shown as one lane. Throws when it is neither. */
@@ -295,7 +295,7 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
             const full = file.startsWith(`${SoundFolder}/`) ? soundPath(document.uri.fsPath, file) : undefined;
             if (full) sounds[file] = webview.asWebviewUri(vscode.Uri.file(full)).toString();
           }
-        post({ type: "doc", doc, sounds, weathers: this.weathers.list(), dirty: text !== onDisk, sequence: isSeqFile(document.uri.path), links: this.sequences.states(doc), made: this.plays.made(doc), stage: isSeqFile(document.uri.path) ? undefined : this.sets.stage(doc) });
+        post({ type: "doc", doc, sounds, weathers: this.weathers.list(), dirty: text !== onDisk, sequence: isSeqFile(document.uri.path), links: this.sequences.states(doc), made: this.plays.made(doc, document.uri.scheme === "file" ? document.uri.fsPath : undefined), stage: isSeqFile(document.uri.path) ? undefined : this.sets.stage(doc) });
       } catch (e) {
         post({ type: "invalid", text: (e as Error).message });
       }
