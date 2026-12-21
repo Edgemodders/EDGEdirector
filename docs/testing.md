@@ -707,6 +707,7 @@ EDGEdirector 0.0.60. The scene editor's buttons answer as EDGEfx's do: `media/bu
 | 7 | Switch VS Code to a light theme and point at a button | The yellow is a dark yellow that reads on white |
 | 8 | **Look:** do the editor's buttons answer clearly, and fit the rest of the page? | Yes or no |
 | 9 | (0.0.61) Have a script call `click()` on the play button with the scene stopped, and read the button's classes every few milliseconds | `hit` is on the button for about 100 ms after the first frame drawn, though starting the preview takes longer than that |
+| 10 | (0.0.64, EDGEfx's file at `f48c8db`, the owner's yes of 2026-12-20) Click in the page, then press Tab until a toolbar button has the keyboard's focus | The button has a cyan ring, 1 px, 2 px off it (`#19f3ff`; `#007f99` in a light theme). A click with the mouse shows no ring |
 
 | Round | When | Who | On | Result |
 |---|---|---|---|---|
@@ -716,7 +717,7 @@ EDGEdirector 0.0.60. The scene editor's buttons answer as EDGEfx's do: `media/bu
 
 | Look (step 8) | 2026-12-20 | The owner, on the Overnight Results page (relayed by EDGEweb, word for word) | 0.0.61, a picture of the toolbar | "Do the editor's buttons answer clearly, and fit the rest of the page?": **"Yes"** |
 
-**EDGEdirector 0.0.61** counts the flash from the next frame drawn (step 9): passed in round 2. **Passed:** every step by script, and the owner's Look.
+**EDGEdirector 0.0.61** counts the flash from the next frame drawn (step 9): passed in round 2. **Passed:** every step by script, and the owner's Look. **EDGEdirector 0.0.64** takes EDGEfx's file again for the cyan keyboard focus ring (step 10): not run.
 
 ## Copy and paste across scenes
 
