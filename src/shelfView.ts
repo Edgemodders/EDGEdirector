@@ -9,7 +9,7 @@ import { libraryRoot, type MadeAnim } from "./core/made";
 import type { Game } from "./game";
 import { findSets, type SetFile } from "./setFiles";
 import { kindTitle, otherItems, type OtherItem } from "./shelf";
-import { emptiedRow, ViewFilter } from "./viewFilter";
+import { emptiedRow, OpenRows, ViewFilter } from "./viewFilter";
 
 export type ShelfRow =
   | { kind: "heading"; what: "anims" | "sets" | "other"; type?: string; count: number }
@@ -44,6 +44,11 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
   private total = 0;
   /** The view's Filter: narrows its rows by name and by where they are kept. */
   readonly filter: ViewFilter;
+  /** Which headings are open, kept through a filter. */
+  readonly rows = new OpenRows<ShelfRow>(
+    (row) => (row.kind === "heading" ? `${row.what}|${row.type ?? ""}` : undefined),
+    () => this.filter.on,
+  );
 
   constructor(
     private readonly source: "library" | "project",
@@ -110,9 +115,10 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
         return emptiedRow(row.text);
       case "heading": {
         const mine = row.what !== "other";
-        // Under a filter every heading is open: what it kept is in sight.
-        const open = mine || this.filter.on;
-        const t = new vscode.TreeItem(row.what === "anims" ? "Animations" : row.what === "sets" ? "EDGEbuilder scenes" : kindTitle(row.type ?? ""), open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
+        // Under a filter every heading is open: what it kept is in sight. Without one, a heading is as the
+        // modder left it (EDGEdirector's own two start open, the other tools' shut).
+        const state = this.filter.on ? vscode.TreeItemCollapsibleState.Expanded : this.rows.stateOf(row, mine);
+        const t = new vscode.TreeItem(row.what === "anims" ? "Animations" : row.what === "sets" ? "EDGEbuilder scenes" : kindTitle(row.type ?? ""), state);
         t.description = String(row.count);
         t.tooltip =
           row.what === "anims"
@@ -122,7 +128,7 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
               : "Kept in the Library by another EDGE tool. EDGEdirector does not use this kind";
         t.iconPath = new vscode.ThemeIcon(row.what === "anims" ? "run" : row.what === "sets" ? "symbol-structure" : "package");
         // A row with another id is a new row to VS Code, so it takes the open state a filter gives it.
-        t.id = `${this.source}|${row.what}|${row.type ?? ""}${!mine && this.filter.on ? "|filtered" : ""}`;
+        t.id = `${this.source}|${row.what}|${row.type ?? ""}${this.filter.on ? "|filtered" : ""}`;
         return t;
       }
       case "made":

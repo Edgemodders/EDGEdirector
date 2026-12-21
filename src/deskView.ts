@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { deskSceneOf, listDesk, type DeskScene } from "./desk";
-import { emptiedRow, ViewFilter } from "./viewFilter";
+import { emptiedRow, OpenRows, ViewFilter } from "./viewFilter";
 
 const RecentKey = "edgedirector.recentScenes";
 const RecentMax = 20;
@@ -16,6 +16,11 @@ export class DeskView implements vscode.TreeDataProvider<DeskItem> {
   readonly onDidChangeTreeData = this.changed.event;
   /** The view's Filter: narrows the scenes, the sequences and Recent by name and path. */
   readonly filter = new ViewFilter("edgedirector.deskFiltered", "the Desk", () => this.changed.fire());
+  /** Whether Sequences and Recent are open, kept through a filter. */
+  readonly rows = new OpenRows<DeskItem>(
+    (item) => (item.kind === "seqGroup" || item.kind === "recentGroup" ? item.kind : undefined),
+    () => this.filter.on,
+  );
 
   constructor(private readonly context: vscode.ExtensionContext) {}
 
@@ -71,12 +76,14 @@ export class DeskView implements vscode.TreeDataProvider<DeskItem> {
   getTreeItem(item: DeskItem): vscode.TreeItem {
     if (item.kind === "note") return emptiedRow(item.text);
     if (item.kind === "recentGroup") {
-      const t = new vscode.TreeItem("Recent", vscode.TreeItemCollapsibleState.Expanded);
+      const t = new vscode.TreeItem("Recent", this.filter.on ? vscode.TreeItemCollapsibleState.Expanded : this.rows.stateOf(item, true));
+      t.id = `recent${this.filter.on ? "|filtered" : ""}`;
       t.tooltip = "Scenes opened from a project or another folder. Scenes on the Desk are listed above";
       return t;
     }
     if (item.kind === "seqGroup") {
-      const t = new vscode.TreeItem("Sequences", vscode.TreeItemCollapsibleState.Expanded);
+      const t = new vscode.TreeItem("Sequences", this.filter.on ? vscode.TreeItemCollapsibleState.Expanded : this.rows.stateOf(item, true));
+      t.id = `sequences${this.filter.on ? "|filtered" : ""}`;
       t.tooltip = "Runs of clips and transitions for one rig. Add to Track puts one on the selected actor track as a block";
       return t;
     }

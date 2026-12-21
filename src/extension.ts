@@ -209,6 +209,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   const projectTree = vscode.window.createTreeView("edgedirector.project", { treeDataProvider: projectView });
   const libraryTree = vscode.window.createTreeView("edgedirector.library", { treeDataProvider: libraryView });
   const setsTree = vscode.window.createTreeView("edgedirector.sets", { treeDataProvider: setsView });
+  // Each view keeps which of its headings and folders are open, so a filter or a search does not fold them.
+  context.subscriptions.push(desk.rows.watch(deskTree), projectView.rows.watch(projectTree), libraryView.rows.watch(libraryTree), setsView.rows.watch(setsTree), animations.rows.watch(animTree));
   desk.filter.attach(deskTree, "Desk");
   projectView.filter.attach(projectTree, "Project");
   libraryView.filter.attach(libraryTree, "Library");

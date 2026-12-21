@@ -9,7 +9,7 @@ import { parseDoc } from "./doc";
 import { setOf } from "./set";
 import { findSets, type SetFile } from "./setFiles";
 import { setsInUse } from "./shelf";
-import { emptiedRow, ViewFilter } from "./viewFilter";
+import { emptiedRow, OpenRows, ViewFilter } from "./viewFilter";
 
 export type SetItem = { kind: "set"; set: SetFile; scenes?: DeskScene[] } | { kind: "scene"; scene: DeskScene } | { kind: "note"; text: string };
 
@@ -20,6 +20,11 @@ export class SetsView implements vscode.TreeDataProvider<SetItem> {
   readonly onDidChangeTreeData = this.changed.event;
   /** The view's Filter: narrows the sets and their scenes by name, and a set by where it is kept too. */
   readonly filter = new ViewFilter("edgedirector.setsFiltered", "Sets", () => this.changed.fire());
+  /** Which sets are open, kept through a filter. */
+  readonly rows = new OpenRows<SetItem>(
+    (item) => (item.kind === "set" ? `${item.set.where}|${item.set.path}` : undefined),
+    () => this.filter.on,
+  );
 
   constructor(private readonly roots: () => { library: string | undefined; project: { dir: string; name: string } | undefined }) {}
 
@@ -75,13 +80,13 @@ export class SetsView implements vscode.TreeDataProvider<SetItem> {
       return t;
     }
     const s = item.set;
-    const t = new vscode.TreeItem(s.name, vscode.TreeItemCollapsibleState.Expanded);
+    const t = new vscode.TreeItem(s.name, this.filter.on ? vscode.TreeItemCollapsibleState.Expanded : this.rows.stateOf(item, true));
     t.iconPath = new vscode.ThemeIcon(s.error ? "warning" : "symbol-structure");
     const from = s.where === "library" ? "Library" : "Project";
     t.description = s.error ? `cannot be read · ${from}` : `${count(s.people, "person", "people")}${s.vehicles ? `, ${count(s.vehicles, "vehicle")}` : ""}, ${count(s.props, "prop")} · ${from}`;
     t.tooltip = s.error ? `${s.file}\n${s.error}` : `${s.file}\nAn EDGEbuilder scene, in ${s.where === "library" ? "the Library" : "the open project"}: the set of the scenes under it. New Scene on This Set (the +) makes another, with a track for each of its people. Each plays where this EDGEbuilder scene is in the world`;
     t.contextValue = s.error ? "setBroken" : "set";
-    t.id = `${s.where}|${s.path}`;
+    t.id = `${s.where}|${s.path}${this.filter.on ? "|filtered" : ""}`;
     return t;
   }
 }

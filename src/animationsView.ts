@@ -14,6 +14,7 @@ import type { MadeAnim } from "./core/made";
 import type { Actor } from "./doc";
 import type { Game } from "./game";
 import { madeRow } from "./shelfView";
+import { OpenRows } from "./viewFilter";
 
 export type AnimItem =
   | { kind: "note"; text: string; detail?: string; icon?: string }
@@ -47,6 +48,11 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
   private hits: { shown: number; all: number } | undefined;
   /** Called when what `headline` says has changed. */
   onLine: (() => void) | undefined;
+  /** Which folders and files of the tree are open, kept through a filter or a search (they hide the rows, and VS Code then forgets them). */
+  readonly rows = new OpenRows<AnimItem>(
+    (item) => (item.kind === "folder" ? `f|${item.path.toLowerCase()}` : item.kind === "set" ? `s|${item.path.toLowerCase()}` : undefined),
+    () => !!this.pattern || this.flat,
+  );
 
   constructor(private readonly game: Game) {
     game.onDidChange(() => {
@@ -262,7 +268,8 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
       case "folder": {
         // A filter that keeps little opens the tree down to what it kept. A row with another id is a new row to VS Code, so it takes the new state.
         const filter = this.filter();
-        const open = !!filter && filter.sets.length <= OpenFolders;
+        // With no filter a folder is as the modder left it.
+        const open = filter ? filter.sets.length <= OpenFolders : this.rows.of(item, false);
         const t = new vscode.TreeItem(item.name, open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
         t.description = item.sets.toLocaleString();
         t.tooltip = item.path;
@@ -276,7 +283,7 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
         const only = filter?.clips.get(item.path);
         const shown = set ? (only ? only.size : set.clips.length) : 0;
         // A file kept for some of its animations opens to them, when the filter keeps few.
-        const open = !!filter && !!only && filter.anims <= OpenClips;
+        const open = filter ? !!only && filter.anims <= OpenClips : !this.flat && this.rows.of(item, false);
         const t = new vscode.TreeItem(setName(item.path), shown ? (open ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed) : vscode.TreeItemCollapsibleState.None);
         if (filter) t.id = `set|${item.path}|${filter.pattern}`;
         // In a search the folder tells two sets of one name apart.

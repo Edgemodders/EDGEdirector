@@ -99,6 +99,45 @@ export function marked(tree: vscode.TreeView<unknown>, name: string, mark: strin
   tree.description = undefined;
 }
 
+/**
+ * Which of a view's headings and folders are open. VS Code forgets a row's open or closed state
+ * once a filter or a search has hidden the row, so a folder that was open came back folded after
+ * Clear the Filter (found by EDGEfx, 2026-12-21). The view keeps the state itself, from the tree's
+ * own events, and gives each row its state back. While `paused` answers true (a filter or a search
+ * is on) nothing is noted: what is open then is the filter's doing, not the modder's.
+ */
+export class OpenRows<T> {
+  private readonly state = new Map<string, boolean>();
+
+  constructor(
+    private readonly keyOf: (row: T) => string | undefined,
+    private readonly paused: () => boolean,
+  ) {}
+
+  watch(tree: vscode.TreeView<T>): vscode.Disposable {
+    const note = (row: T, open: boolean) => {
+      if (this.paused()) return;
+      const key = this.keyOf(row);
+      if (key !== undefined) this.state.set(key, open);
+    };
+    return vscode.Disposable.from(
+      tree.onDidExpandElement((e) => note(e.element, true)),
+      tree.onDidCollapseElement((e) => note(e.element, false)),
+    );
+  }
+
+  /** Whether a row is open: as the modder left it, or `fallback` when they never touched it. */
+  of(row: T, fallback: boolean): boolean {
+    const key = this.keyOf(row);
+    return (key === undefined ? undefined : this.state.get(key)) ?? fallback;
+  }
+
+  /** As a tree item's state. */
+  stateOf(row: T, fallback: boolean): vscode.TreeItemCollapsibleState {
+    return this.of(row, fallback) ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed;
+  }
+}
+
 /** The row a view shows in place of its rows when its filter kept none. */
 export function emptiedRow(text: string): vscode.TreeItem {
   const t = new vscode.TreeItem(text);
