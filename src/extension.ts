@@ -1091,7 +1091,16 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     vscode.commands.registerCommand("edgedirector.readGameAgain", () => game.refresh(true)),
     vscode.commands.registerCommand("edgedirector.showLog", () => game.showLog()),
     // The book in the tool's own side bar header (EDGEkit shows it; VS Code has no such menu yet) and in the Command Palette.
-    vscode.commands.registerCommand("edgedirector.openWiki", () => vscode.env.openExternal(vscode.Uri.parse("https://edgemodders.ai/wiki/edgedirector/"))),
+    // The page opens in a tab of the editor (its integrated browser), which has its own Open in External
+    // Browser. Where the editor has no integrated browser (an older VS Code, the editor in a browser), the system's opens it.
+    vscode.commands.registerCommand("edgedirector.openWiki", async () => {
+      const url = "https://edgemodders.ai/wiki/edgedirector/";
+      try {
+        await vscode.commands.executeCommand("workbench.action.browser.open", url);
+      } catch {
+        await vscode.env.openExternal(vscode.Uri.parse(url));
+      }
+    }),
     vscode.commands.registerCommand("edgedirector.searchAnimations", async () => {
       const text = await vscode.window.showInputBox({
         title: "Search Animations",

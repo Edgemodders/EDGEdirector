@@ -500,8 +500,8 @@ EDGEdirector 0.0.68, built 2026-12-22 (the owner's idea and yes of 2026-12-21/22
 | Step | Do | Expect |
 |---|---|---|
 | 1 | In an EDGEkit build with `6b5845e` or later, open EDGEdirector's side bar | A book in the top header, beside the "..."; its tooltip reads Open the EDGEdirector Wiki |
-| 2 | Click it | The editor asks to open https://edgemodders.ai/wiki/edgedirector/ and the browser shows EDGEdirector's wiki front page |
-| 3 | In VS Code (not EDGEkit), open EDGEdirector's side bar, then the Command Palette, and type `wiki` | No book in the header. **EDGEdirector: Open the EDGEdirector Wiki** is in the palette and opens the same page. Say whether the developer console has an error naming the menu, and whether a user would see it anywhere else |
+| 2 | Click it | (From 0.0.69, the owner's word to EDGEkit of 2026-12-22) A tab opens in the editor, its integrated browser, with EDGEdirector's wiki front page, https://edgemodders.ai/wiki/edgedirector/; nothing opens in the system's browser. In an editor with no integrated browser, the system's browser opens the page |
+| 3 | In VS Code (not EDGEkit), open EDGEdirector's side bar, then the Command Palette, and type `wiki` | No book in the header. **EDGEdirector: Open the EDGEdirector Wiki** is in the palette and opens the same page, in a tab of the editor where it has an integrated browser. Say whether the developer console has an error naming the menu, and whether a user would see it anywhere else |
 | 4 | Run `npm run package` | The `.vsix` is made with no refusal for the menu |
 
 Step 4 as expected on 2026-12-22 (this session: `edgedirector-0.0.68.vsix` packaged, no word about the menu). Steps 1 to 3 not run.
