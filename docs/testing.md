@@ -15,6 +15,7 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
+| [The wiki book](#the-wiki-book) | Hand, in EDGEkit and in VS Code | 0.0.68 | | Not run: 4 steps; steps 1 and 2 need an EDGEkit build with `6b5845e` |
 | [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 to 0.0.67 | 2026-12-21 | Passed by script: steps 1 to 18 and 20 to 23, in three rounds (step 21 on 0.0.66). Open: step 24 (0.0.67, rows keep their open state through a filter), not run; and the owner's two Looks, step 19 and the folded names |
 | [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.63 to 0.0.66, the game app 0.12.1 | 2026-12-21 | Passed by script, against the stand-in: every hand step, in three rounds (4 on 0.0.65; 10b and 12 on 0.0.66); 10c was a wrong step, now a unit test. In the game: the owner's Test L |
 | [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed: steps 1 to 7 and 9 by script (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61), and step 8, the owner's Look: "Yes" |
@@ -491,6 +492,19 @@ EDGEdirector 0.0.42, built 2026-12-07 at the owner's ask: a **Filter** beside th
 From round 1's notes, in **0.0.43**: with a search on over a filter, the view's line says the filter is set aside while the search is on (step 9); it read Filter "walk*" with its counts above a list the filter does not narrow. The round's view for the owner's question: the filter is not redundant (wildcards, and the tree with counts), but its box and the search's look alike. With both on, the title has seven buttons in a narrow view.
 
 **From EDGEdirector 0.0.63 this test's words are overtaken by [Search and Filter](#search-and-filter):** the buttons read **Filter...** and **Clear the Filter**; with a search on, the filter narrows the search's hits (step 9's "set aside" line is gone); a pattern nothing has gives one row that says the filter keeps nothing (step 8).
+
+## The wiki book
+
+EDGEdirector 0.0.68, built 2026-12-22 (the owner's idea and yes of 2026-12-21/22, passed on by EDGEweb from EDGEkit's session, for every EDGE tool): a book in the tool's top side bar header opens the tool's wiki front page. The header's menu, `viewContainer/title`, is a proposed API that EDGEkit allows for the EDGE tools from its main at `6b5845e` (out with its next release); package.json only names it, with no `enabledApiProposals`.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | In an EDGEkit build with `6b5845e` or later, open EDGEdirector's side bar | A book in the top header, beside the "..."; its tooltip reads Open the EDGEdirector Wiki |
+| 2 | Click it | The editor asks to open https://edgemodders.ai/wiki/edgedirector/ and the browser shows EDGEdirector's wiki front page |
+| 3 | In VS Code (not EDGEkit), open EDGEdirector's side bar, then the Command Palette, and type `wiki` | No book in the header. **EDGEdirector: Open the EDGEdirector Wiki** is in the palette and opens the same page. Say whether the developer console has an error naming the menu, and whether a user would see it anywhere else |
+| 4 | Run `npm run package` | The `.vsix` is made with no refusal for the menu |
+
+Step 4 as expected on 2026-12-22 (this session: `edgedirector-0.0.68.vsix` packaged, no word about the menu). Steps 1 to 3 not run.
 
 ## Search and Filter
 

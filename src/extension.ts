@@ -1090,6 +1090,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     vscode.commands.registerCommand("edgedirector.readGame", () => game.refresh()),
     vscode.commands.registerCommand("edgedirector.readGameAgain", () => game.refresh(true)),
     vscode.commands.registerCommand("edgedirector.showLog", () => game.showLog()),
+    // The book in the tool's own side bar header (EDGEkit shows it; VS Code has no such menu yet) and in the Command Palette.
+    vscode.commands.registerCommand("edgedirector.openWiki", () => vscode.env.openExternal(vscode.Uri.parse("https://edgemodders.ai/wiki/edgedirector/"))),
     vscode.commands.registerCommand("edgedirector.searchAnimations", async () => {
       const text = await vscode.window.showInputBox({
         title: "Search Animations",
