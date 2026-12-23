@@ -457,6 +457,87 @@ Proposed by the owner on 2026-12-08, from Test E ("a default camera location and
 
 Not built: the game's own field of view in **Look from Viewpoint** (the preview's is narrower), a height for the viewpoint (V stands on the ground), and anything for V looking up or down.
 
+## Paths, weapons and effects: asked for on 2026-12-22
+
+Captured from the owner on 2026-12-22: EDGEbuilder's new paths, and two track kinds that users asked for. **Nothing here is planned in detail, agreed or built.** Each gets its own plan, agreed with the owner before it is built, and each needs something from another tool first. The field names below are a first sketch.
+
+### Paths: from EDGEbuilder
+
+A path is a new kind of object in an EDGEbuilder scene (its B3e, [Paths](https://edgemodders.github.io/EDGEbuilder/paths.html), agreed on 2026-12-22; its editor and its service passed in the game that day, not released): a row of points in the world, each smooth or a corner, open or closed, each with an optional facing. It is drawn in EDGEbuilder only, never spawned or baked: it is numbers for other tools. The curve's rule is written on that page so that every tool draws the same curve.
+
+| What | How it reaches EDGEdirector |
+|---|---|
+| A set's paths | A scene on a set reads the set's `path` objects with its people and props (`src/set.ts`). **Today `parseSet` takes a path for a prop of kind `path` and counts it among the props (read in the code, not tried): the first step, whatever comes after, is to read it as a path** |
+| In the preview | Drawn as a line through its points in the 3D preview, with its name |
+| In the game app | EDGEbuilder's service gives a path's places and facings every so many metres (`pathSample`), ready to play |
+
+**Does a path get its own track?** The owner left this open ("you will have to think how best it is integrated"). Recommended, not agreed: **no. A path is a place, not something that happens.** A track holds what happens over time; a path, like a pin, is where. So a path is treated as a pin is:
+
+| | A pin (built) | A path (recommended) |
+|---|---|---|
+| Is | One named place | A named line of places |
+| Comes from | REDnode's pin files | The set's EDGEbuilder scene |
+| Listed | In the scene's inspector, under Pins | In the scene's inspector, under Paths, each with its length and what uses it |
+| Drawn | A post in the preview | A line in the preview |
+| Used by | A mark or the scene's place: `at: { pin }` | A clip on the track of whatever travels it: `along: { path, from, to, ease }` |
+
+The timing belongs to the clip that uses the path: its start and length on the timeline say when and how fast, `from` and `to` (0 to 1) which part of the path, and an ease how it speeds up and slows. So one path can be used by several clips, on several tracks, each in its own time: a camera shot follows it, an effect runs along it, later a person walks it. A track of its own for a path would have nothing on it to time, and would split one move across two lanes. In the editor the link is made from the clip (a Path box in its inspector, as At pin is), and a clip that follows a path shows the path's name on it.
+
+What paths are for, in the order the owner named them:
+
+| Use | Sketch | Waits on |
+|---|---|---|
+| **A camera that follows a path** | A shot on the camera track names a path of the scene's set; the clip's length is how long the move takes, with an ease. The look is the path's own facings, or along the path, or at an actor or a pin | D6c Camera (after Test J), and REDnode's call that moves a camera frame by frame (D6c's "Moves"; also what [EDGEdirector #3](https://github.com/Edgemodders/EDGEdirector/issues/3) needs) |
+| **An effect along a path** | See effects, below | The effects track |
+| **Later (the owner: "more to do with paths later"): people and cars travelling a path on the ground** | A move clip on an actor's or a vehicle's track that names a path | A walk along points from REDnode (its walk goes to one place today), the vehicle track, EDGEbuilder's vehicle kind ([EDGEbuilder #6](https://github.com/Edgemodders/EDGEbuilder/issues/6)) |
+
+Open: a scene in front of V or at a place has no set, so no path. Whether such a scene may name a path of any EDGEbuilder scene, placed relative to the scene's own origin, is a question for the plan.
+
+### A weapons track
+
+Asked for by users. A lane under an actor, as the line lane is, whose clips are **key frames**: moments at which the actor is told to do something with a weapon.
+
+| Key | Tells the actor to |
+|---|---|
+| Equip | Draw a named weapon (a `Items.*` record), in the right or left hand |
+| Shoot | Fire it: once, a burst of so many, or until a later key; at an actor, a pin, or straight ahead |
+| Unequip | Put it away |
+| Drop | Let it fall where they stand |
+| Others, as the game allows | Reload, aim and lower, a melee swing |
+
+| Open | Why it matters |
+|---|---|
+| The game's route for each key on a spawned person | Not known here. A spawned person in a written workspot is held by the workspot; whether they can hold, aim and fire a weapon meanwhile, with the shot's own animation, sound, muzzle flash and a hit on a target, is for a REDnode spike. The game's quest nodes equip and unequip items on a character, and its AI shoots through commands: both are leads, not findings |
+| What a shot does | Whether it harms its target, and whether a scene may switch that off |
+| The preview | A marker on the lane and a note in the preview's line. The weapon in the hand, as a prop on a bone, is a later step |
+| V | V's weapons are the player's own: with V as an actor's plan, not this one |
+
+### An effects track
+
+Asked for by users. A track whose clips trigger an effect: one of the game's own (a `.effect` file) or one made in EDGEfx, kept in the open project or in the Library as an item of kind `effect` (EDGEbuilder's Library rules, draft 6).
+
+| Where the effect plays | Sketch |
+|---|---|
+| At a pin | `"at": { "pin": ... }`, as a mark at a pin |
+| At a place in the scene | Right, Forward, Up and a turn, in the scene's own space |
+| On an actor | Attached to the actor, or to a bone (a hand, the head) |
+| **Along a path** | The effect is tied to a path of the set: it travels the path over the clip's length, or is placed at points along it |
+
+| Open | Why it matters |
+|---|---|
+| The game's route | EDGEfx plays effects in the running game already (its Play, through REDnode): the same call, or a new one that takes a place, an entity or moving places, is to ask of REDnode and EDGEfx. A made effect must be in the running game first, as a made animation's file is: the scene's own packed copy, swapped in before the play, is the shape to reuse |
+| A clip's length | An effect that ends by itself needs only a start; a looping one is stopped at the clip's end |
+| The preview | A marker in the 3D view at the effect's place, and the clip on the lane. The effect itself is not drawn |
+| Picking one | From the Library and Project views (the `effect` kind is listed there today under "everything", unused), and from the game's own by path, as EDGEfx's Find does |
+
+### What to ask of the other tools, when each is planned
+
+| Tool | Ask |
+|---|---|
+| EDGEbuilder | Nothing new for reading paths (the scene file and `pathSample` are there). Its B3e-3, a request to EDGEdirector for shots that follow a path, waits for the owner's yes on its side |
+| REDnode | A camera moved frame by frame (D6c); a spike on weapons for a spawned person; an effect played at a place, on an entity and along moving places; later a walk and a drive along points |
+| EDGEfx | How another tool plays one of its effects in the game, and what a Library or project `effect` item needs to be packed with a scene |
+
 ## The editor
 
 One custom text editor for `*.edgedir`, built the EDGEwave way: plain TypeScript, canvas, the whole document posted back on each change so undo, redo, save and the dirty mark are VS Code's own.
