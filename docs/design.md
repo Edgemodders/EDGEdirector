@@ -467,11 +467,11 @@ A path is a new kind of object in an EDGEbuilder scene (its B3e, [Paths](https:/
 
 | What | How it reaches EDGEdirector |
 |---|---|
-| A set's paths | A scene on a set reads the set's `path` objects with its people and props (`src/set.ts`). **Today `parseSet` takes a path for a prop of kind `path` and counts it among the props (read in the code, not tried): the first step, whatever comes after, is to read it as a path** |
-| In the preview | Drawn as a line through its points in the 3D preview, with its name |
+| A set's paths | A scene on a set reads the set's `path` objects with its people and props (`src/set.ts`). **Built in 0.0.71 (2026-12-22, not run):** `parseSet` reads a path as a path (it was taken for a prop), and the inspector lists the set's paths with their lengths |
+| In the preview | Drawn as a cyan line through its points in the 3D preview (built in 0.0.71, not run). Its name beside it is not drawn yet |
 | In the game app | EDGEbuilder's service gives a path's places and facings every so many metres (`pathSample`), ready to play |
 
-**Does a path get its own track?** The owner left this open ("you will have to think how best it is integrated"). Recommended, not agreed: **no. A path is a place, not something that happens.** A track holds what happens over time; a path, like a pin, is where. So a path is treated as a pin is:
+**Does a path get its own track?** The owner left this open ("you will have to think how best it is integrated"). Recommended, and taken as agreed by the owner's "yes to all with your recommendations" of 2026-12-22 (Claude's reading of that yes; each use of a path still gets its own plan): **no. A path is a place, not something that happens.** A track holds what happens over time; a path, like a pin, is where. So a path is treated as a pin is:
 
 | | A pin (built) | A path (recommended) |
 |---|---|---|

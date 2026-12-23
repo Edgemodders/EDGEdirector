@@ -1,7 +1,8 @@
 // Sets (D5a): an EDGEbuilder scene is the stage an EDGEdirector scene plays on. This file reads one
-// (EDGEbuilder's scene format 1 and 2) and keeps the link between a scene and its set, as pure
+// (EDGEbuilder's scene format 1 and 2, and format 3's paths; its world edits are passed over) and keeps the link between a scene and its set, as pure
 // functions: no VS Code, no page, no files. docs/design.md, "Sets: the stage from EDGEbuilder".
 import { EditError, nextTrackId, type Actor, type Mark, type SceneDoc, type Track } from "./doc";
+import { lengthOf, lineOf, readPath, type SetPath } from "./paths";
 
 /** A person the set places: EDGEbuilder's `npc` kind. */
 export interface SetPerson {
@@ -37,6 +38,8 @@ export interface SetInfo {
   props: SetProp[];
   /** Vehicles the set places (EDGEbuilder has no such kind yet; counted for when it does). */
   vehicles: number;
+  /** The set's paths (EDGEbuilder's `path` kind, scene format 3), their points in the world. */
+  paths: SetPath[];
 }
 
 /** What a scene keeps of its set. */
@@ -74,9 +77,15 @@ export function parseSet(text: string): SetInfo {
   }
   const file = d as { format?: unknown; name?: unknown; objects?: unknown } | null;
   if (!file || typeof file !== "object" || !isNumber(file.format) || !Array.isArray(file.objects)) throw new Error("Not an EDGEbuilder scene (its format or its objects are missing)");
-  const info: SetInfo = { name: typeof file.name === "string" ? file.name : "", people: [], props: [], vehicles: 0 };
+  const info: SetInfo = { name: typeof file.name === "string" ? file.name : "", people: [], props: [], vehicles: 0, paths: [] };
   for (const o of file.objects as Record<string, unknown>[]) {
     if (!o || typeof o !== "object" || typeof o.id !== "string" || !o.id) continue;
+    // A path is a line of places, not a thing that stands somewhere: it is no prop, and the scene's origin does not count it.
+    if (o.kind === "path") {
+      const path = readPath(o);
+      if (path) info.paths.push(path);
+      continue;
+    }
     const t = (o.transform ?? {}) as Record<string, unknown>;
     const [x, y, z] = triple(t.position, [0, 0, 0]);
     const place = { id: o.id, x, y, z, yaw: yawOf(t.rotation) };
@@ -117,6 +126,29 @@ export function markIn(info: SetInfo, person: SetPerson, origin = originOf(info)
 export function stageProps(info: SetInfo, origin = originOf(info)): { id: string; x: number; y: number; z: number; yaw: number; size: [number, number, number]; centre: [number, number, number] }[] {
   const [ox, oy, oz] = origin;
   return info.props.filter((p) => p.size && p.centre).map((p) => ({ id: p.id, x: r3(p.x - ox), y: r3(p.y - oy), z: r3(p.z - oz), yaw: p.yaw, size: p.size!, centre: p.centre! }));
+}
+
+/** One of the set's paths as the page shows it: from the scene's origin, in the game's axes, with its length. */
+export interface StagePath {
+  id: string;
+  name: string;
+  closed: boolean;
+  /** Metres along the curve. */
+  length: number;
+  /** The path's own points, for their marks: where, and whether the path turns sharply there. */
+  points: { at: [number, number, number]; corner: boolean }[];
+  /** The curve as a line of places, close enough to draw. */
+  line: [number, number, number][];
+}
+
+/** The set's paths from the scene's origin, for the inspector's list and the preview's lines. */
+export function stagePaths(info: SetInfo, origin = originOf(info)): StagePath[] {
+  const [ox, oy, oz] = origin;
+  const from = (p: [number, number, number]): [number, number, number] => [r3(p[0] - ox), r3(p[1] - oy), r3(p[2] - oz)];
+  return info.paths.map((p) => {
+    const line = lineOf(p);
+    return { id: p.id, name: p.name, closed: p.closed, length: Math.round(lengthOf(line) * 100) / 100, points: p.points.map((pt) => ({ at: from(pt.at), corner: pt.join === "corner" })), line: line.map(from) };
+  });
 }
 
 /** The set a scene names, or undefined when it has none (or one this version cannot read). */
@@ -222,6 +254,8 @@ export interface Stage {
   fresh: number;
   /** The props with a size, from the scene's origin. */
   props: ReturnType<typeof stageProps>;
+  /** The set's paths, from the scene's origin. Absent when it has none. */
+  paths?: StagePath[];
 }
 
 export function stageOf(doc: SceneDoc, info: SetInfo | undefined, why?: string): Stage | undefined {
@@ -237,5 +271,6 @@ export function stageOf(doc: SceneDoc, info: SetInfo | undefined, why?: string):
     gone: doc.tracks.filter((t) => fromOf(t) !== undefined && !ids.has(fromOf(t)!)).map((t) => t.id),
     fresh: freshPeople(doc, info).length,
     props: stageProps(info, link.origin),
+    ...(info.paths.length ? { paths: stagePaths(info, link.origin) } : {}),
   };
 }

@@ -30,10 +30,12 @@ export interface Post {
 
 /** One of the set's props (D5a), from the scene's origin, in the game's axes. */
 type Prop = Stage["props"][number];
+/** One of the set's paths, from the scene's origin, in the game's axes. */
+type PathLine = NonNullable<Stage["paths"]>[number];
 
 export interface Preview {
   /** The scene as it is now (or as a drag would leave it), the playhead and the selected track. */
-  sync(doc: SceneDoc | null, time: number, selected: string, props?: Prop[], pins?: Post[], view?: Mark): void;
+  sync(doc: SceneDoc | null, time: number, selected: string, props?: Prop[], pins?: Post[], view?: Mark, paths?: PathLine[]): void;
   got(m: Got): void;
   frame(): void;
   /** Looks from the scene's viewpoint, at eye height, the way it looks. */
@@ -41,7 +43,7 @@ export interface Preview {
   /** The view as a viewpoint: where its camera is over the ground, and the way it looks. */
   viewNow(): Mark | undefined;
   /** What the preview has, for tests of the page: bodies standing, files waited for, and the note. */
-  state(): { bodies: number; props: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
+  state(): { bodies: number; props: number; paths?: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
 }
 
 interface Loaded {
@@ -204,6 +206,36 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   const NoWeather = new THREE.Color(0xffffff);
   let shownSun = 0;
   let shownSaid: { who: string; text: string }[] = [];
+  // The set's paths (EDGEbuilder's), each a cyan line through its points, with a mark at each point.
+  const pathLines = new THREE.Group();
+  scene.add(pathLines);
+  const pathMaterial = new THREE.LineBasicMaterial({ color: 0x19f3ff });
+  const pathPointMaterial = new THREE.MeshBasicMaterial({ color: 0x19f3ff });
+  let pathsKey = "";
+  const setPaths = (paths: PathLine[]) => {
+    const key = JSON.stringify(paths);
+    if (key === pathsKey) return;
+    pathsKey = key;
+    for (const o of [...pathLines.children]) {
+      pathLines.remove(o);
+      o.traverse((x) => (x as THREE.Mesh).geometry?.dispose());
+    }
+    // The game's x is right, y forward and z up; here y is up and the game's y is -z.
+    const here = (p: [number, number, number]) => new THREE.Vector3(p[0], p[2], -p[1]);
+    for (const p of paths) {
+      if (p.line.length < 2) continue;
+      const holder = new THREE.Group();
+      holder.name = p.id;
+      holder.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p.line.map(here)), pathMaterial));
+      for (const pt of p.points) {
+        // A corner is a small box, a smooth point a small ball.
+        const mark = new THREE.Mesh(pt.corner ? new THREE.BoxGeometry(0.09, 0.09, 0.09) : new THREE.SphereGeometry(0.05, 10, 8), pathPointMaterial);
+        mark.position.copy(here(pt.at));
+        holder.add(mark);
+      }
+      pathLines.add(holder);
+    }
+  };
   // DR3: the scene's pins, as thin posts with their titles.
   const posts = new THREE.Group();
   scene.add(posts);
@@ -592,8 +624,9 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   }
 
   return {
-    sync(next, t, sel, props, pins, view) {
+    sync(next, t, sel, props, pins, view, paths) {
       setProps(next ? (props ?? []) : []);
+      setPaths(next ? (paths ?? []) : []);
       setPins(next ? (pins ?? []) : []);
       setView(next ? view : undefined);
       doc = next;
@@ -628,6 +661,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       camera: { at: camera.position.toArray().map((n) => Math.round(n * 1000) / 1000), to: controls.target.toArray().map((n) => Math.round(n * 1000) / 1000) },
       bodies: [...standing.values()].filter((s) => s.root).length,
       props: boxes.children.length,
+      paths: pathLines.children.length,
       pins: posts.children.length,
       weather: shownWeather,
       sky: shownSky.map((l) => ({ tint: l.tint, share: l.share })),

@@ -365,7 +365,7 @@ function box(c: Clip, lane: number) {
 function draw() {
   // The preview shows the scene as a drag would leave it, at the playhead.
   const shownDoc = drag?.preview ?? doc;
-  preview.sync(shownDoc, playhead, selTrack, stage?.props, postsOf(shownDoc), shownDoc && !seqMode && shownDoc.anchor.mode === "player" ? viewOf(shownDoc) : undefined);
+  preview.sync(shownDoc, playhead, selTrack, stage?.props, postsOf(shownDoc), shownDoc && !seqMode && shownDoc.anchor.mode === "player" ? viewOf(shownDoc) : undefined, stage?.paths);
   const k = colours();
   const w = width();
   const tracks = shown();
@@ -1049,6 +1049,17 @@ function drawInspector() {
         else {
           box.append(fact("On it", `${count(stage.people, "person", "people")}, ${count(stage.props.length, "prop")}${stage.vehicles ? `, ${count(stage.vehicles, "vehicle")}` : ""}`), note("The scene plays where the set is in the world: it has no place of its own, no viewpoint, and the set's people stand where the set has them. Remove Set frees the scene to play in front of V or at a pin. Props show as plain boxes."));
           if (stage.vehicles) box.append(note("Vehicles have no track yet."));
+          // The set's paths (EDGEbuilder's): places, as pins are. Each is drawn in the preview as a line.
+          if (stage.paths?.length) {
+            box.append(heading("Paths"));
+            for (const p of stage.paths) {
+              const row = fact(p.name, `${Number(p.length.toFixed(1))} m, ${count(p.points.length, "point")}${p.closed ? ", closed" : ""}`);
+              row.classList.add("path");
+              row.dataset.path = p.id;
+              box.append(row);
+            }
+            box.append(note("Made in EDGEbuilder, as part of the set. Shown here and in the preview as a cyan line; nothing follows a path yet (a camera that does comes with the camera track)."));
+          }
           if (stage.fresh) box.append(action(`Add ${count(stage.fresh, "Person", "People")} from the Set`, "Add an actor track for each person of the set that has none", ask("add")));
         }
         box.append(action("Choose Set...", "Pick another EDGEbuilder scene for this scene to play on", ask("choose")), action("Remove Set", "The scene plays in front of V again. Its tracks and their places stay", ask("remove")));

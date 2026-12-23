@@ -15,6 +15,7 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
+| [Paths from a set](#paths-from-a-set) | Hand, in VS Code | 0.0.71 | | Not run: 7 steps, one a Look |
 | [The wiki book](#the-wiki-book) | Hand, in EDGEkit and in VS Code | 0.0.68 | | Not run: 4 steps; steps 1 and 2 need an EDGEkit build with `6b5845e` |
 | [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 to 0.0.67 | 2026-12-21 | Passed by script: steps 1 to 18 and 20 to 23, in three rounds (step 21 on 0.0.66). Open: step 24 (0.0.67, rows keep their open state through a filter), not run; and the owner's two Looks, step 19 and the folded names |
 | [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.63 to 0.0.66, the game app 0.12.1 | 2026-12-21 | Passed by script, against the stand-in: every hand step, in three rounds (4 on 0.0.65; 10b and 12 on 0.0.66); 10c was a wrong step, now a unit test. In the game: the owner's Test L |
@@ -492,6 +493,24 @@ EDGEdirector 0.0.42, built 2026-12-07 at the owner's ask: a **Filter** beside th
 From round 1's notes, in **0.0.43**: with a search on over a filter, the view's line says the filter is set aside while the search is on (step 9); it read Filter "walk*" with its counts above a list the filter does not narrow. The round's view for the owner's question: the filter is not redundant (wildcards, and the tree with counts), but its box and the search's look alike. With both on, the title has seven buttons in a narrow view.
 
 **From EDGEdirector 0.0.63 this test's words are overtaken by [Search and Filter](#search-and-filter):** the buttons read **Filter...** and **Clear the Filter**; with a search on, the filter narrows the search's hits (step 9's "set aside" line is gone); a pattern nothing has gives one row that says the filter keeps nothing (step 8).
+
+## Paths from a set
+
+EDGEdirector 0.0.71, built 2026-12-22 at the owner's yes: the first step for EDGEbuilder's paths (docs/design.md, "Paths, weapons and effects"). A scene on a set reads the set's `path` objects as paths (they were taken for props), lists them in the inspector and draws each in the preview as a cyan line. Nothing follows a path yet. `src/paths.ts` (`readPath`, `segmentsOf`, `lineOf`, `lengthOf`, the curve by EDGEbuilder's written rule), `paths` on `SetInfo`, `stagePaths` and `Stage.paths` in `src/set.ts`, `setPaths` and `state().paths` in `webview/preview.ts`, the inspector's Paths in `webview/editor.ts`.
+
+**Before you start:** an EDGEbuilder scene with two people and a path or two, in the Library or the open project. EDGEbuilder's paths are not released (its main, test 41 or later, makes them in the game). For a round with no game, a scene file written by hand will do: add to a format 2 scene's `objects` the object from EDGEbuilder's docs/paths.md, "In the scene file", with its `transform.position` near the people, and set `"format": 3`.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | In the Library or Project view, **New Scene on This Set** on that EDGEbuilder scene | The scene opens with a track for each person. The row's count of props does not count the path |
+| 2 | Click an empty part of the timeline and read the inspector's Set section | Under it a heading **Paths**, with a row for each path: its name, its length in metres, how many points, and "closed" for a loop. A note says nothing follows a path yet |
+| 3 | Look at the preview (**Frame** if needed) | Each path is a cyan line through its points, at its height, where EDGEbuilder has it against the people: a small ball at each smooth point and a small box at each corner. No grey box stands for a path. `edgedirectorPreview.state().paths` is the number of paths |
+| 4 | Compare a path with a bend to EDGEbuilder's own drawing of it (a picture from the game, when there is one) | The same curve: it passes through every point; straight between two corners |
+| 5 | Change the scene file by hand (move a point), and open the scene again | The line and the length follow |
+| 6 | Open a scene on a set with no path, and a scene in front of V | No Paths heading, no line |
+| 7 | **Look:** is a path easy to see and tell from the pins' posts and the props, and does its place against the people look right? | Yes or no |
+
+Not run yet. Unit tests: `test/paths.test.ts`. **Not tried against a scene file EDGEbuilder itself wrote**, and the curve was checked against EDGEbuilder's rule and code by reading, not by comparing numbers with its own.
 
 ## The wiki book
 
