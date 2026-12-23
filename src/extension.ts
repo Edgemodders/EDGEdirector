@@ -1095,11 +1095,16 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     // Browser. Where the editor has no integrated browser (an older VS Code, the editor in a browser), the system's opens it.
     vscode.commands.registerCommand("edgedirector.openWiki", async () => {
       const url = "https://edgemodders.ai/wiki/edgedirector/";
-      try {
-        await vscode.commands.executeCommand("workbench.action.browser.open", url);
-      } catch {
-        await vscode.env.openExternal(vscode.Uri.parse(url));
+      // The integrated browser, then VS Code's Simple Browser (an older VS Code, VSCodium), each a tab; then the system's.
+      for (const command of ["workbench.action.browser.open", "simpleBrowser.show"]) {
+        try {
+          await vscode.commands.executeCommand(command, url);
+          return;
+        } catch {
+          // Not in this editor: the next way.
+        }
       }
+      await vscode.env.openExternal(vscode.Uri.parse(url));
     }),
     vscode.commands.registerCommand("edgedirector.searchAnimations", async () => {
       const text = await vscode.window.showInputBox({

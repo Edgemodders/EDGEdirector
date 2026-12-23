@@ -504,6 +504,8 @@ EDGEdirector 0.0.68, built 2026-12-22 (the owner's idea and yes of 2026-12-21/22
 | 3 | In VS Code (not EDGEkit), open EDGEdirector's side bar, then the Command Palette, and type `wiki` | No book in the header. **EDGEdirector: Open the EDGEdirector Wiki** is in the palette and opens the same page, in a tab of the editor where it has an integrated browser. Say whether the developer console has an error naming the menu, and whether a user would see it anywhere else |
 | 4 | Run `npm run package` | The `.vsix` is made with no refusal for the menu |
 
+From EDGEhack's test with the owner on 2026-12-22 (VS Code 1.151.1, passed on by EDGEweb): `workbench.action.browser.open` works from a tool; in plain VS Code the header entry's only trace is one line in the renderer log ("viewContainer/title is a proposed menu identifier..."); a book that seems dead may be an unresponsive extension host (the renderer log says "unresponsive"): click again before counting a failure. **0.0.70** adds EDGEhack's middle step: where there is no integrated browser, VS Code's Simple Browser opens the page in a tab, and only then the system's browser.
+
 Step 4 as expected on 2026-12-22 (this session: `edgedirector-0.0.68.vsix` packaged, no word about the menu). Steps 1 to 3 not run.
 
 ## Search and Filter
