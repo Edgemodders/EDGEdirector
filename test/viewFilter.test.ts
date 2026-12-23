@@ -110,6 +110,12 @@ test("every browsing view has Filter... and Clear the Filter, and the Animations
   assert.equal(commands.get("edgedirector.searchAnimations")?.title, "Search...");
   assert.equal(commands.get("edgedirector.searchAnimations")?.icon, "$(search)");
   assert.equal(commands.get("edgedirector.clearAnimationSearch")?.title, "Clear the Search");
+  // One Clear button with one icon: every Clear wears the same icon, and in the Animations title the
+  // search's Clear shows only while no filter is on, in the filter's Clear's own place.
+  for (const [id, c] of commands) if (/^Clear the (Filter|Search)$/.test(c.title)) assert.equal(c.icon, "$(clear-all)", id);
+  const slot = (command: string) => (manifest.contributes.menus["view/title"] as { command: string; when: string; group: string }[]).find((m) => m.command === command)!;
+  assert.equal(slot("edgedirector.clearAnimationSearch").group, slot("edgedirector.clearAnimationsFilter").group);
+  assert.match(slot("edgedirector.clearAnimationSearch").when, /animSearch && !edgedirector\.animFiltered/);
   // No third verb: nothing is called Find.
   for (const c of commands.values()) assert.ok(!/\bfind\b/i.test(c.title), c.title);
 });

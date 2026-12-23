@@ -2,7 +2,7 @@
   "name": "edgedirector",
   "displayName": "EDGEdirector: Cyberpunk 2077 Animation Director",
   "description": "A director's tool for the video game Cyberpunk 2077: design and stitch animations and acting sequences for the game's characters, and play them in the running game. A game modding tool.",
-  "version": "0.0.71",
+  "version": "0.0.72",
   "publisher": "edgemodders",
   "preview": true,
   "pricing": "Free",
@@ -245,7 +245,7 @@
         "command": "edgedirector.clearAnimationSearch",
         "title": "Clear the Search",
         "category": "EDGEdirector Animations",
-        "icon": "$(search-stop)"
+        "icon": "$(clear-all)"
       },
       {
         "command": "edgedirector.copyAnimPath",
@@ -440,8 +440,8 @@
         },
         {
           "command": "edgedirector.clearAnimationSearch",
-          "when": "view == edgedirector.animations && edgedirector.animSearch",
-          "group": "navigation@3"
+          "when": "view == edgedirector.animations && edgedirector.animSearch && !edgedirector.animFiltered",
+          "group": "navigation@1"
         },
         {
           "command": "edgedirector.readGameAgain",
