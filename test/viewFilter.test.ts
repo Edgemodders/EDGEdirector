@@ -7,7 +7,28 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { AnimIndex } from "../src/core/animIndex";
-import { filteredOut, filterLine, rowTest } from "../src/core/viewFilter";
+import { filteredOut, filterLine, Folds, rowTest } from "../src/core/viewFilter";
+
+test("a row folded by hand under a filter stays folded after the filter is cleared", () => {
+  let filter = "";
+  const folds = new Folds(() => !!filter);
+  folds.note("a", true);
+  folds.note("b", true);
+  filter = "walk";
+  assert.equal(folds.get("a"), undefined, "the filter decides for a row nobody touched under it");
+  folds.note("a", false);
+  assert.equal(folds.get("a"), false, "folded stays folded under the filter");
+  filter = "";
+  assert.equal(folds.get("a"), false, "and after Clear");
+  assert.equal(folds.get("b"), true, "a row not touched under the filter is as it was before");
+  // The Animations view's key under a filter has the pattern in it.
+  filter = "walk";
+  folds.note("c|walk", false, "c|");
+  filter = "loop";
+  assert.equal(folds.get("c|loop"), undefined, "a new pattern opens afresh");
+  filter = "";
+  assert.equal(folds.get("c|"), false);
+});
 import { hasWords, searchWords, wordForms } from "../src/core/words";
 
 test("a filter keeps a row whose name or path has every typed word, in any order", () => {

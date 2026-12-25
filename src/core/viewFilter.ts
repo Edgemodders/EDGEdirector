@@ -28,6 +28,32 @@ export function filterLine(pattern: string, shown: number, all: number, what: Na
 }
 
 /** What a view shows in place of its rows when its filter kept none of them. */
+/**
+ * Which rows of a view are open, by key. Two states for a row: with no filter, and under one. A
+ * filter opens what it kept, so a row nobody touched under it goes back as it was at Clear. A row
+ * folded or opened by hand under a filter keeps that under the filter and after Clear: "It stays
+ * as I left it: folded stays folded" (the owner, 2026-12-25).
+ */
+export class Folds {
+  private readonly plain = new Map<string, boolean>();
+  private readonly under = new Map<string, boolean>();
+
+  constructor(private readonly filtering: () => boolean) {}
+
+  /** A row opened or folded by hand. `plainKey` is its key with no filter, where the key under a filter differs. */
+  note(key: string, open: boolean, plainKey = key): void {
+    if (this.filtering()) {
+      this.under.set(key, open);
+      this.plain.set(plainKey, open);
+    } else this.plain.set(key, open);
+  }
+
+  /** As it was left, or undefined when nobody touched it. */
+  get(key: string): boolean | undefined {
+    return (this.filtering() ? this.under : this.plain).get(key);
+  }
+}
+
 export function filteredOut(pattern: string, all: number, what: Named): string {
   return all === 1
     ? `The filter "${pattern.trim()}" does not keep the one ${what[0]} here. Clear the Filter shows it again.`

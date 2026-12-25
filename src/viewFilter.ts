@@ -4,7 +4,7 @@
 // each browsing view: the Desk, the Project and Library views, and Sets. The Animations view has
 // its own, since its filter also narrows a search's hits (src/animationsView.ts).
 import * as vscode from "vscode";
-import { filteredOut, filterLine, rowTest, type Named, type RowTest } from "./core/viewFilter";
+import { filteredOut, filterLine, Folds, rowTest, type Named, type RowTest } from "./core/viewFilter";
 
 export class ViewFilter {
   pattern = "";
@@ -106,25 +106,25 @@ export function marked(tree: vscode.TreeView<unknown>, name: string, mark: strin
  * own events, and gives each row its state back. It keeps two states for a row: the one with no
  * filter, and the one while `filtering` answers true (a filter or a search is on). A filter opens
  * what it kept, but a row folded by hand while it is on stays as it was left: folded stays folded
- * (the owner's rule for every tool, 2026-12-25). Neither state changes the other.
+ * (the owner's rule for every tool, 2026-12-25), under the filter and after it is cleared
+ * (`Folds` in src/core/viewFilter.ts). A row nobody touched under a filter goes back as it was.
  */
 export class OpenRows<T> {
-  private readonly plain = new Map<string, boolean>();
-  private readonly under = new Map<string, boolean>();
+  private readonly folds: Folds;
 
+  /** `plainKeyOf` gives a row's key with no filter, where `keyOf` under a filter differs (the Animations view's has the pattern in it). */
   constructor(
     private readonly keyOf: (row: T) => string | undefined,
-    private readonly filtering: () => boolean,
-  ) {}
-
-  private get state(): Map<string, boolean> {
-    return this.filtering() ? this.under : this.plain;
+    filtering: () => boolean,
+    private readonly plainKeyOf: (row: T) => string | undefined = keyOf,
+  ) {
+    this.folds = new Folds(filtering);
   }
 
   watch(tree: vscode.TreeView<T>): vscode.Disposable {
     const note = (row: T, open: boolean) => {
       const key = this.keyOf(row);
-      if (key !== undefined) this.state.set(key, open);
+      if (key !== undefined) this.folds.note(key, open, this.plainKeyOf(row) ?? key);
     };
     return vscode.Disposable.from(
       tree.onDidExpandElement((e) => note(e.element, true)),
@@ -135,7 +135,7 @@ export class OpenRows<T> {
   /** Whether a row is open: as the modder left it (with a filter on, as they left it under a filter), or `fallback` when they never touched it. */
   of(row: T, fallback: boolean): boolean {
     const key = this.keyOf(row);
-    return (key === undefined ? undefined : this.state.get(key)) ?? fallback;
+    return (key === undefined ? undefined : this.folds.get(key)) ?? fallback;
   }
 
   /** As a tree item's state. */

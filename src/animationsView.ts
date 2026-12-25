@@ -53,6 +53,8 @@ export class AnimationsView implements vscode.TreeDataProvider<AnimItem> {
     // Under a filter a row is known with the filter's pattern: another pattern is another question, and opens what it keeps afresh.
     (item) => (item.kind === "folder" ? `f|${item.path.toLowerCase()}|${this.pattern}` : item.kind === "set" ? `s|${item.path.toLowerCase()}|${this.pattern}` : undefined),
     () => !!this.pattern || this.flat,
+    // With no filter the row is known by its path alone: a fold made by hand under a filter stays after Clear.
+    (item) => (item.kind === "folder" ? `f|${item.path.toLowerCase()}|` : item.kind === "set" ? `s|${item.path.toLowerCase()}|` : undefined),
   );
 
   constructor(private readonly game: Game) {
