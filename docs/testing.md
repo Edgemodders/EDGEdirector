@@ -15,11 +15,11 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
-| [Paths from a set](#paths-from-a-set) | Hand, in VS Code | 0.0.71 | | Not run: 7 steps, one a Look |
-| [The wiki book](#the-wiki-book) | Hand, in EDGEkit and in VS Code | 0.0.68 | | Not run: 4 steps; steps 1 and 2 need an EDGEkit build with `6b5845e` |
-| [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 to 0.0.67 | 2026-12-21 | Passed by script: steps 1 to 18 and 20 to 23, in three rounds (step 21 on 0.0.66). Open: step 24 (0.0.67, rows keep their open state through a filter), not run; and the owner's two Looks, step 19 and the folded names |
+| [Paths from a set](#paths-from-a-set) | Hand, in VS Code | 0.0.71 to 0.0.73 | 2026-12-24 | By script: steps 1, 2, 3, 5 and 6 as expected; step 4 in part (nothing of EDGEbuilder's own drawing to compare with); step 7 is the owner's Look |
+| [The wiki book](#the-wiki-book) | Hand, in EDGEkit and in VS Code | 0.0.68 to 0.0.73 | 2026-12-24 | Steps 1, 2 (by script, in EDGEkit) and 4 as expected; step 3 (plain VS Code) not run |
+| [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 to 0.0.67 | 2026-12-21 | Passed by script: steps 1 to 18 and 20 to 23, in three rounds (step 21 on 0.0.66). Steps 24 and 25 as expected on 2026-12-24 (0.0.73). Open: the owner's two Looks, step 19 and the folded names |
 | [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.63 to 0.0.66, the game app 0.12.1 | 2026-12-21 | Passed by script, against the stand-in: every hand step, in three rounds (4 on 0.0.65; 10b and 12 on 0.0.66); 10c was a wrong step, now a unit test. In the game: the owner's Test L |
-| [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed: steps 1 to 7 and 9 by script (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61), and step 8, the owner's Look: "Yes" |
+| [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed: steps 1 to 7 and 9 by script (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61), and step 8, the owner's Look: "Yes". Step 10 (0.0.64, the cyan focus ring) as expected by script on 2026-12-24; the light theme not tried |
 | [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | 2026-12-13 | By script: round 1, steps 1 to 8 as expected but for the play's notes, which were shown nowhere: fixed in 0.0.59 with the game app 0.11.1; round 2 (2026-12-14), steps 9 and 10 as expected. Every step has passed by script. In the game: the owner's Test K |
 | [Lines, the scenes](#lines-the-scenes) | Hand, in VS Code, with the game's files, REDbridge and EDGEquest's writer | LN3, 0.0.56 | 2026-12-13 | Passed by script: 10 of 10 (steps 1 to 9 on 0.0.56, step 10 on 0.0.57) |
 | [Lines, in the editor](#lines-in-the-editor) | Hand, in VS Code, with the game's files and REDbridge 0.14.0 | LN1, 0.0.54 | 2026-12-12 | By script: round 1, steps 1 to 14 as expected (0.0.54); round 2, steps 16 and 17 as expected (0.0.55). Step 15 is a Look for the owner |
@@ -510,7 +510,11 @@ EDGEdirector 0.0.71, built 2026-12-22 at the owner's yes: the first step for EDG
 | 6 | Open a scene on a set with no path, and a scene in front of V | No Paths heading, no line |
 | 7 | **Look:** is a path easy to see and tell from the pins' posts and the props, and does its place against the people look right? | Yes or no |
 
-Not run yet. Unit tests: `test/paths.test.ts`. **Not tried against a scene file EDGEbuilder itself wrote**, and the curve was checked against EDGEbuilder's rule and code by reading, not by comparing numbers with its own.
+| Round | When | Who | On | Result |
+|---|---|---|---|---|
+| 1 | 2026-12-24 | The EDGEweb session, by script, in EDGEkit 1.143.4 on a scratch profile, the game closed | 0.0.73 at `9280b3d`, the set "Kit bar" of `tools/picture-kit.mjs` (a path written by hand) | **Steps 1, 2, 3, 5 and 6 as expected.** Step 4 in part: the path is drawn and named, and there was no picture of EDGEbuilder's own drawing to compare it with. Step 7 is the owner's Look, on the Overnight Results page. Seen beside it: after step 5 (the set's file changed by hand) the scene opened marked unsaved; that is as built, since the scene takes the changed set in when it opens, as an edit to save or undo. From the round's other notes, **0.0.74**: a long value in the inspector (a file's name) breaks onto the next line and no longer runs past its edge, and the bar between the preview and the timeline shows the keyboard's place in cyan |
+
+Unit tests: `test/paths.test.ts`. **Not tried against a scene file EDGEbuilder itself wrote**, and the curve was checked against EDGEbuilder's rule and code by reading, not by comparing numbers with its own.
 
 ## The wiki book
 
@@ -527,7 +531,7 @@ From EDGEhack's test with the owner on 2026-12-22 (VS Code 1.151.1, passed on by
 
 **0.0.73 (2026-12-24, the owner's yes to REDcode's fix for the ten tools with the entry, passed on by EDGEweb):** the header's entry is out of package.json, since VS Code shows an error notification for it at every F5 and logs a line for an installed copy. `tools/package-extension.mjs` writes it into the copy for EDGEkit alone (Open VSX in the Release workflow, and `npm run package:edgekit` for EDGEkit's local builds) and puts package.json back byte for byte. The Marketplace, GitHub and Nexus get the plain copy. A unit test holds the source to no such entry and no `enabledApiProposals`.
 
-Step 4 as expected on 2026-12-24 (this session, 0.0.73: both copies packaged, the entry in EDGEkit's copy only, package.json's hash the same before and after). Steps 1 to 3 not run. **The Release workflow's new step, Package it for EDGEkit, has not run: check it at its first run.**
+Step 4 as expected on 2026-12-24 (this session, 0.0.73: both copies packaged, the entry in EDGEkit's copy only, package.json's hash the same before and after). **Steps 1 and 2 as expected by script on 2026-12-24** (EDGEweb, EDGEkit 1.143.4, the copy packaged for EDGEkit at `9280b3d`: the book in the header, and its page in a tab of the editor). Step 3 (plain VS Code) not run. **The Release workflow's new step, Package it for EDGEkit, has not run: check it at its first run.**
 
 ## Search and Filter
 
@@ -573,9 +577,9 @@ EDGEdirector 0.0.63, built 2026-12-20 at the owner's word to EDGEweb the same da
 
 | 25 | (0.0.72, the owner's yes to EDGEweb of 2026-12-23, for every tool: one Clear button with one icon) In Animations set a search, then a filter; click the one Clear button in the title; click it again. Then, with both on, run **EDGEdirector Animations: Clear the Search** from the Command Palette | With the search alone the title has one Clear button (the same icon as every Clear, its tooltip Clear the Search). With both on there is still one, and it reads Clear the Filter: the first click clears the filter and keeps the search's hits; the button stays, now Clear the Search, and the second click clears the search. From the palette the search is cleared alone and the filter stays. The order in the title: funnel, Clear, magnifier. **This replaces what steps 11 to 13 say of two Clear buttons** |
 
-**Steps 24 (0.0.67) and 25 (0.0.72) are not run.** Found by reading, not seen: before 0.0.67 a folder opened in Animations, or another tool's heading opened in the Library, would likely have come back folded after a filter or a search was cleared, as EDGEfx saw in its own views. Each view now keeps which rows are open itself (`OpenRows` in `src/viewFilter.ts`).
+**Steps 24 (0.0.67) and 25 (0.0.72): as expected by script on 2026-12-24** (EDGEweb, EDGEkit 1.143.4, 0.0.73 at `9280b3d`). Step 24's fault had been found by reading, not seen: before 0.0.67 a folder opened in Animations, or another tool's heading opened in the Library, would likely have come back folded after a filter or a search was cleared, as EDGEfx saw in its own views. Each view now keeps which rows are open itself (`OpenRows` in `src/viewFilter.ts`).
 
-**Every scripted step before it has passed (1 to 18 and 20 to 23).** Open: the owner's two Looks, step 19 (DR24) and the folded names (DR25, on the Overnight Results page: "Is the view's own name the right place to say that a filter or a search is on, so that a folded view says it too?").
+**Every scripted step has passed (1 to 18 and 20 to 25).** Open: the owner's two Looks, step 19 (DR24) and the folded names (DR25, on the Overnight Results page: "Is the view's own name the right place to say that a filter or a search is on, so that a folded view says it too?").
 
 ## Play in Game through REDnode
 
