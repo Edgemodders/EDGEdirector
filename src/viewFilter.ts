@@ -103,20 +103,26 @@ export function marked(tree: vscode.TreeView<unknown>, name: string, mark: strin
  * Which of a view's headings and folders are open. VS Code forgets a row's open or closed state
  * once a filter or a search has hidden the row, so a folder that was open came back folded after
  * Clear the Filter (found by EDGEfx, 2026-12-21). The view keeps the state itself, from the tree's
- * own events, and gives each row its state back. While `paused` answers true (a filter or a search
- * is on) nothing is noted: what is open then is the filter's doing, not the modder's.
+ * own events, and gives each row its state back. It keeps two states for a row: the one with no
+ * filter, and the one while `filtering` answers true (a filter or a search is on). A filter opens
+ * what it kept, but a row folded by hand while it is on stays as it was left: folded stays folded
+ * (the owner's rule for every tool, 2026-12-25). Neither state changes the other.
  */
 export class OpenRows<T> {
-  private readonly state = new Map<string, boolean>();
+  private readonly plain = new Map<string, boolean>();
+  private readonly under = new Map<string, boolean>();
 
   constructor(
     private readonly keyOf: (row: T) => string | undefined,
-    private readonly paused: () => boolean,
+    private readonly filtering: () => boolean,
   ) {}
+
+  private get state(): Map<string, boolean> {
+    return this.filtering() ? this.under : this.plain;
+  }
 
   watch(tree: vscode.TreeView<T>): vscode.Disposable {
     const note = (row: T, open: boolean) => {
-      if (this.paused()) return;
       const key = this.keyOf(row);
       if (key !== undefined) this.state.set(key, open);
     };
@@ -126,7 +132,7 @@ export class OpenRows<T> {
     );
   }
 
-  /** Whether a row is open: as the modder left it, or `fallback` when they never touched it. */
+  /** Whether a row is open: as the modder left it (with a filter on, as they left it under a filter), or `fallback` when they never touched it. */
   of(row: T, fallback: boolean): boolean {
     const key = this.keyOf(row);
     return (key === undefined ? undefined : this.state.get(key)) ?? fallback;

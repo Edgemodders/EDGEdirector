@@ -1086,6 +1086,9 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       input.show();
     }),
     vscode.commands.registerCommand("edgedirector.clearAnimationsFilter", () => applyAnimFilter("")),
+    // While a view's filter is on its funnel is the filled one: the same command under a second name, since a
+    // button's icon cannot change (the owner's rule for every tool, 2026-12-25).
+    ...["Desk", "Project", "Library", "Sets", "Animations"].map((view) => vscode.commands.registerCommand(`edgedirector.filter${view}On`, () => vscode.commands.executeCommand(`edgedirector.filter${view}`))),
 
     vscode.commands.registerCommand("edgedirector.readGame", () => game.refresh()),
     vscode.commands.registerCommand("edgedirector.readGameAgain", () => game.refresh(true)),

@@ -83,10 +83,14 @@ test("the player writes, spawns, starts and jumps on time; Stop removes everybod
   // Real timers: wait for the play's end, however busy the PC is.
   for (let i = 0; i < 100 && player.state().state !== "ended"; i++) await soon(20);
   await soon(20);
-  assert.deepEqual(calls.filter((c) => c[0] === "jump"), [["jump", "e1", "c1"], ["jump", "e2", "c3"], ["jump", "e1", "c2"]]);
+  // The two jumps at the scene's start are two actors' at one moment: which comes first is the timers' to say
+  // (on a busy PC they swapped, and this test failed once in a while). The third comes after both.
+  const jumps = calls.filter((c) => c[0] === "jump");
+  assert.deepEqual(jumps.slice(0, 2).sort((a, b) => String(a[1]).localeCompare(String(b[1]))), [["jump", "e1", "c1"], ["jump", "e2", "c3"]]);
+  assert.deepEqual(jumps.slice(2), [["jump", "e1", "c2"]]);
   const end = player.state();
   assert.equal(end.state, "ended");
-  assert.deepEqual(end.late!.map((c) => [c.t, c.jump, c.ok]), [[0, "c1", true], [0, "c3", true], [0.04, "c2", true]]);
+  assert.deepEqual(end.late!.map((c) => [c.t, c.jump, c.ok]).sort((a, b) => Number(a[0]) - Number(b[0]) || String(a[1]).localeCompare(String(b[1]))), [[0, "c1", true], [0, "c3", true], [0.04, "c2", true]]);
   assert.ok(end.late!.every((c) => c.ms > -5 && c.ms < 2000));
   assert.deepEqual([...new Set(said)], ["writing", "spawning", "warming", "playing", "ended"]);
   // The same scene again: nothing is written, and the old cast goes first.

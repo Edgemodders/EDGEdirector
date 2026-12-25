@@ -115,9 +115,9 @@ export class ShelfView implements vscode.TreeDataProvider<ShelfRow> {
         return emptiedRow(row.text);
       case "heading": {
         const mine = row.what !== "other";
-        // Under a filter every heading is open: what it kept is in sight. Without one, a heading is as the
-        // modder left it (EDGEdirector's own two start open, the other tools' shut).
-        const state = this.filter.on ? vscode.TreeItemCollapsibleState.Expanded : this.rows.stateOf(row, mine);
+        // Under a filter a heading starts open, so what the filter kept is in sight; without one, EDGEdirector's
+        // own two start open and the other tools' shut. Either way a heading folded or opened by hand stays so.
+        const state = this.rows.stateOf(row, mine || this.filter.on);
         const t = new vscode.TreeItem(row.what === "anims" ? "Animations" : row.what === "sets" ? "EDGEbuilder scenes" : kindTitle(row.type ?? ""), state);
         t.description = String(row.count);
         t.tooltip =

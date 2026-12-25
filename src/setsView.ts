@@ -80,7 +80,7 @@ export class SetsView implements vscode.TreeDataProvider<SetItem> {
       return t;
     }
     const s = item.set;
-    const t = new vscode.TreeItem(s.name, this.filter.on ? vscode.TreeItemCollapsibleState.Expanded : this.rows.stateOf(item, true));
+    const t = new vscode.TreeItem(s.name, this.rows.stateOf(item, true));
     t.iconPath = new vscode.ThemeIcon(s.error ? "warning" : "symbol-structure");
     const from = s.where === "library" ? "Library" : "Project";
     t.description = s.error ? `cannot be read · ${from}` : `${count(s.people, "person", "people")}${s.vehicles ? `, ${count(s.vehicles, "vehicle")}` : ""}, ${count(s.props, "prop")} · ${from}`;

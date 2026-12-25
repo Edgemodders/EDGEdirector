@@ -105,6 +105,16 @@ test("every browsing view has Filter... and Clear the Filter, and the Animations
     assert.equal(commands.get(filter)?.icon, "$(filter)", filter);
     assert.equal(commands.get(clear)?.title, "Clear the Filter", clear);
     assert.ok(inView(view, filter), `${filter} is not in the ${name} view's title`);
+    // While the filter is on the funnel is the filled one, in the same place, and only one of the two shows.
+    const slots = titleMenu as { command: string; when: string; group: string }[];
+    const plain = slots.find((m) => m.command === filter)!;
+    const filled = slots.find((m) => m.command === `${filter}On`)!;
+    assert.equal(commands.get(`${filter}On`)?.icon, "$(filter-filled)", `${filter}On`);
+    assert.equal(commands.get(`${filter}On`)?.title, "Filter...");
+    assert.equal(filled.group, plain.group);
+    const key = /!(edgedirector\.\w+Filtered)$/.exec(plain.when)?.[1];
+    assert.ok(key && filled.when.endsWith(`&& ${key}`), `${filter}: ${plain.when} | ${filled.when}`);
+    assert.ok(manifest.contributes.menus.commandPalette.some((m: { command: string; when: string }) => m.command === `${filter}On` && m.when === "false"));
     assert.ok(inView(view, clear), `${clear} is not in the ${name} view's title`);
   }
   assert.equal(commands.get("edgedirector.searchAnimations")?.title, "Search...");

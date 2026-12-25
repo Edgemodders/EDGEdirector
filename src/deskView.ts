@@ -76,13 +76,13 @@ export class DeskView implements vscode.TreeDataProvider<DeskItem> {
   getTreeItem(item: DeskItem): vscode.TreeItem {
     if (item.kind === "note") return emptiedRow(item.text);
     if (item.kind === "recentGroup") {
-      const t = new vscode.TreeItem("Recent", this.filter.on ? vscode.TreeItemCollapsibleState.Expanded : this.rows.stateOf(item, true));
+      const t = new vscode.TreeItem("Recent", this.rows.stateOf(item, true));
       t.id = `recent${this.filter.on ? "|filtered" : ""}`;
       t.tooltip = "Scenes opened from a project or another folder. Scenes on the Desk are listed above";
       return t;
     }
     if (item.kind === "seqGroup") {
-      const t = new vscode.TreeItem("Sequences", this.filter.on ? vscode.TreeItemCollapsibleState.Expanded : this.rows.stateOf(item, true));
+      const t = new vscode.TreeItem("Sequences", this.rows.stateOf(item, true));
       t.id = `sequences${this.filter.on ? "|filtered" : ""}`;
       t.tooltip = "Runs of clips and transitions for one rig. Add to Track puts one on the selected actor track as a block";
       return t;

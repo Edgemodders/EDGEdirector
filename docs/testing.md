@@ -15,9 +15,9 @@ Last updated 2026-12-02.
 | Test | Kind | Phase | Last run | Result |
 |---|---|---|---|---|
 | [Type check, build and unit tests](#type-check-build-and-unit-tests) | Automated, also on GitHub (Check) | Scaffold, D1, D2 | 2026-12-13 | Pass, 139 tests |
-| [Paths from a set](#paths-from-a-set) | Hand, in VS Code | 0.0.71 to 0.0.73 | 2026-12-24 | By script: steps 1, 2, 3, 5 and 6 as expected; step 4 in part (nothing of EDGEbuilder's own drawing to compare with); step 7 is the owner's Look |
+| [Paths from a set](#paths-from-a-set) | Hand, in VS Code | 0.0.71 to 0.0.73 | 2026-12-24 | By script: steps 1, 2, 3, 5 and 6 as expected; step 4 in part (nothing of EDGEbuilder's own drawing to compare with); step 7, the owner's Look, "Yes" (2026-12-25) |
 | [The wiki book](#the-wiki-book) | Hand, in EDGEkit and in VS Code | 0.0.68 to 0.0.74 | 2026-12-24 | Passed: steps 1 and 2 by script in EDGEkit, step 3 by script in plain VS Code, step 4 here. The Release workflow's new packaging step has not run |
-| [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 to 0.0.67 | 2026-12-21 | Passed by script: steps 1 to 18 and 20 to 23, in three rounds (step 21 on 0.0.66). Steps 24 and 25 as expected on 2026-12-24 (0.0.73). Open: the owner's two Looks, step 19 and the folded names |
+| [Search and Filter](#search-and-filter) | Hand, in VS Code, with the game's files | 0.0.63 to 0.0.67 | 2026-12-21 | Passed by script: steps 1 to 18 and 20 to 23, in three rounds (step 21 on 0.0.66). Steps 24 and 25 as expected on 2026-12-24 (0.0.73). The owner's Look at step 19 (2026-12-25) asked for the funnel filled in while a filter is on: built in 0.0.75 with "folded stays folded" (steps 26, 27, not run). Open: the Look on the folded names |
 | [Made animations in the game](#made-animations-in-the-game) | Hand, in VS Code, with a stand-in for the game, REDcode and REDbridge | MA1 to MA3, 0.0.63 to 0.0.66, the game app 0.12.1 | 2026-12-21 | Passed by script, against the stand-in: every hand step, in three rounds (4 on 0.0.65; 10b and 12 on 0.0.66); 10c was a wrong step, now a unit test. In the game: the owner's Test L |
 | [Button states](#button-states) | Hand, in VS Code | 0.0.60, 0.0.61 | 2026-12-20 | Passed: steps 1 to 7 and 9 by script (step 6's flash on Play was nearly lost on 0.0.60, fixed in 0.0.61), and step 8, the owner's Look: "Yes". Step 10 (0.0.64, the cyan focus ring) as expected by script on 2026-12-24; the light theme not tried |
 | [Lines, in the game app](#lines-in-the-game-app) | Hand, in VS Code, with a stand-in for the game and REDnode's channel, and EDGEquest's writer | LN4, 0.0.58, the game app 0.11.0 | 2026-12-13 | By script: round 1, steps 1 to 8 as expected but for the play's notes, which were shown nowhere: fixed in 0.0.59 with the game app 0.11.1; round 2 (2026-12-14), steps 9 and 10 as expected. Every step has passed by script. In the game: the owner's Test K |
@@ -514,6 +514,8 @@ EDGEdirector 0.0.71, built 2026-12-22 at the owner's yes: the first step for EDG
 |---|---|---|---|---|
 | 1 | 2026-12-24 | The EDGEweb session, by script, in EDGEkit 1.143.4 on a scratch profile, the game closed | 0.0.73 at `9280b3d`, the set "Kit bar" of `tools/picture-kit.mjs` (a path written by hand) | **Steps 1, 2, 3, 5 and 6 as expected.** Step 4 in part: the path is drawn and named, and there was no picture of EDGEbuilder's own drawing to compare it with. Step 7 is the owner's Look, on the Overnight Results page. Seen beside it: after step 5 (the set's file changed by hand) the scene opened marked unsaved; that is as built, since the scene takes the changed set in when it opens, as an edit to save or undo. From the round's other notes, **0.0.74**: a long value in the inspector (a file's name) breaks onto the next line and no longer runs past its edge, and the bar between the preview and the timeline shows the keyboard's place in cyan. **Both as expected in the recheck the same night (EDGEweb, 0.0.74 in EDGEkit):** `wa_default_crowd_reaction.anims` wraps onto a second line with no sideways scroll bar (it breaks inside the word), and two Tabs from the page's title reach the bar, which turns solid cyan |
 
+**The owner's Look (step 7, DR26), 2026-12-25, on the Overnight Results page (relayed by EDGEweb): "Yes".**
+
 Unit tests: `test/paths.test.ts`. **Not tried against a scene file EDGEbuilder itself wrote**, and the curve was checked against EDGEbuilder's rule and code by reading, not by comparing numbers with its own.
 
 ## The wiki book
@@ -579,7 +581,20 @@ EDGEdirector 0.0.63, built 2026-12-20 at the owner's word to EDGEweb the same da
 
 **Steps 24 (0.0.67) and 25 (0.0.72): as expected by script on 2026-12-24** (EDGEweb, EDGEkit 1.143.4, 0.0.73 at `9280b3d`). Step 24's fault had been found by reading, not seen: before 0.0.67 a folder opened in Animations, or another tool's heading opened in the Library, would likely have come back folded after a filter or a search was cleared, as EDGEfx saw in its own views. Each view now keeps which rows are open itself (`OpenRows` in `src/viewFilter.ts`).
 
-**Every scripted step has passed (1 to 18 and 20 to 25).** Open: the owner's two Looks, step 19 (DR24) and the folded names (DR25, on the Overnight Results page: "Is the view's own name the right place to say that a filter or a search is on, so that a folded view says it too?").
+**Every scripted step up to 25 has passed (1 to 18 and 20 to 25).**
+
+| Look | When | Who | On | Answer, word for word |
+|---|---|---|---|---|
+| Step 19 (DR24): "With a search and a filter both on in Animations, is it clear from the view's line and its buttons what each is doing, and how to clear each?" | 2026-12-25 | The owner, on the Overnight Results page (relayed by EDGEweb) | 0.0.73, the picture with one Clear button | "In the EDGEmods look above the filter icon was filled in when it was on and here it is still hollow and I'm thinking maybe when filter is on, the icon should be filled in? If you agree then it should be the norm across the tools." Not a plain yes: nothing said against the line or the Clear button, and one change asked for. EDGEweb agreed, so it is the norm for every tool: the filled funnel while a filter is on |
+
+From that answer, and a second rule of the owner's the same day for every tool ("It stays as I left it: folded stays folded, in every tool", of a row folded by hand while a filter is on), **EDGEdirector 0.0.75**:
+
+| Step | Do | Expect |
+|---|---|---|
+| 26 | (0.0.75) In each of the five views set a filter, look at the funnel, then clear the filter | While the filter is on the funnel is filled in (`$(filter-filled)`), in the same place, with the same tooltip, Filter...; clicking it opens the Filter box with the pattern in it. Cleared, the funnel is hollow again. The Command Palette lists one Filter... for each view, not two |
+| 27 | (0.0.75) In the Library, with the eye on, set a filter that keeps a row under another tool's heading (the heading opens), fold that heading by hand, then change something that redraws the view (Refresh). In Animations set `walk*`, fold a folder the filter opened, press Refresh; then change the filter to `*_loop` | The heading folded by hand stays folded while the filter is on, through the redraw. In Animations the folder stays folded under `walk*`; under the new filter the tree opens to what that filter kept. After Clear the Filter each row is as it was before any filter (step 24) |
+
+Steps 26 and 27 are not run. Open besides them: the owner's Look on the folded names (DR25, on the Overnight Results page: "Is the view's own name the right place to say that a filter or a search is on, so that a folded view says it too?").
 
 ## Play in Game through REDnode
 
