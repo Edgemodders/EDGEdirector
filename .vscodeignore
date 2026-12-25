@@ -1,6 +1,7 @@
 # What the .vsix leaves out: everything but the bundle in dist/, the icons, the README
 # (README.marketplace.md, by vsce's --readme-path), the CHANGELOG and the LICENSE.
 .github/**
+.claude/**
 .vscode/**
 .vscode-test/**
 docs/**
@@ -12,11 +13,13 @@ test/**
 
 tools/**
 dist-test/**
-dist/**/*.map
-dist/*.zip
-dist/nexus/**
-dist/director/**
-dist/director-standin.mjs
+# Of dist/ only the two bundles go in. A developer's dist/ also holds test builds, the picture kit and
+# the preview's sample files, which are exported from the game and must never be in a package
+# (found on 2026-12-24: a .vsix packaged on the dev PC carried them; a release's is built in a clean
+# checkout and never did). test/viewFilter.test.ts holds this file to it.
+dist/**
+!dist/extension.js
+!dist/editor.js
 director/**
 spikes/**
 node_modules/**

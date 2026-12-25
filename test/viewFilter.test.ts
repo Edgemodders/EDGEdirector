@@ -121,6 +121,11 @@ test("every browsing view has Filter... and Clear the Filter, and the Animations
   assert.equal(manifest.contributes.menus["viewContainer/title"], undefined);
   assert.equal(manifest.enabledApiProposals, undefined);
   assert.ok(commands.has("edgedirector.openWiki"));
+  // A package takes only the two bundles from dist/: a developer's dist/ holds files exported from the game.
+  const ignore = fs.readFileSync(".vscodeignore", "utf8").split(/\r?\n/);
+  assert.ok(ignore.includes("dist/**"), ".vscodeignore must leave all of dist/ out");
+  assert.ok(ignore.includes(".claude/**"), ".vscodeignore must leave a session's own settings out");
+  assert.deepEqual(ignore.filter((l) => l.startsWith("!dist/")).sort(), ["!dist/editor.js", "!dist/extension.js"]);
   // No third verb: nothing is called Find.
   for (const c of commands.values()) assert.ok(!/\bfind\b/i.test(c.title), c.title);
 });
