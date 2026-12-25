@@ -518,14 +518,16 @@ EDGEdirector 0.0.68, built 2026-12-22 (the owner's idea and yes of 2026-12-21/22
 
 | Step | Do | Expect |
 |---|---|---|
-| 1 | In an EDGEkit build with `6b5845e` or later, open EDGEdirector's side bar | A book in the top header, beside the "..."; its tooltip reads Open the EDGEdirector Wiki |
+| 1 | (From 0.0.73: with the copy packaged for EDGEkit, `npm run package:edgekit`, installed from `dist/edgekit`; F5 no longer shows the book) In an EDGEkit build with `6b5845e` or later, open EDGEdirector's side bar | A book in the top header, beside the "..."; its tooltip reads Open the EDGEdirector Wiki |
 | 2 | Click it | (From 0.0.69, the owner's word to EDGEkit of 2026-12-22) A tab opens in the editor, its integrated browser, with EDGEdirector's wiki front page, https://edgemodders.ai/wiki/edgedirector/; nothing opens in the system's browser. In an editor with no integrated browser, the system's browser opens the page |
-| 3 | In VS Code (not EDGEkit), open EDGEdirector's side bar, then the Command Palette, and type `wiki` | No book in the header. **EDGEdirector: Open the EDGEdirector Wiki** is in the palette and opens the same page, in a tab of the editor where it has an integrated browser. Say whether the developer console has an error naming the menu, and whether a user would see it anywhere else |
-| 4 | Run `npm run package` | The `.vsix` is made with no refusal for the menu |
+| 3 | In VS Code (not EDGEkit), open EDGEdirector's side bar, then the Command Palette, and type `wiki` | No book in the header. **EDGEdirector: Open the EDGEdirector Wiki** is in the palette and opens the same page, in a tab of the editor where it has an integrated browser. From 0.0.73, with F5 or the plain copy: no error notification at the start, and no line naming `viewContainer/title` in the renderer log |
+| 4 | Run `npm run package`, then `npm run package:edgekit` | Two `.vsix` files: the plain one at the repo's root has no `viewContainer/title` in its `extension/package.json`; the one in `dist/edgekit` has it. `git status` shows package.json unchanged after both |
 
 From EDGEhack's test with the owner on 2026-12-22 (VS Code 1.151.1, passed on by EDGEweb): `workbench.action.browser.open` works from a tool; in plain VS Code the header entry's only trace is one line in the renderer log ("viewContainer/title is a proposed menu identifier..."); a book that seems dead may be an unresponsive extension host (the renderer log says "unresponsive"): click again before counting a failure. **0.0.70** adds EDGEhack's middle step: where there is no integrated browser, VS Code's Simple Browser opens the page in a tab, and only then the system's browser.
 
-Step 4 as expected on 2026-12-22 (this session: `edgedirector-0.0.68.vsix` packaged, no word about the menu). Steps 1 to 3 not run.
+**0.0.73 (2026-12-24, the owner's yes to REDcode's fix for the ten tools with the entry, passed on by EDGEweb):** the header's entry is out of package.json, since VS Code shows an error notification for it at every F5 and logs a line for an installed copy. `tools/package-extension.mjs` writes it into the copy for EDGEkit alone (Open VSX in the Release workflow, and `npm run package:edgekit` for EDGEkit's local builds) and puts package.json back byte for byte. The Marketplace, GitHub and Nexus get the plain copy. A unit test holds the source to no such entry and no `enabledApiProposals`.
+
+Step 4 as expected on 2026-12-24 (this session, 0.0.73: both copies packaged, the entry in EDGEkit's copy only, package.json's hash the same before and after). Steps 1 to 3 not run. **The Release workflow's new step, Package it for EDGEkit, has not run: check it at its first run.**
 
 ## Search and Filter
 

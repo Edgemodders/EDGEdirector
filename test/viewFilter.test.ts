@@ -116,6 +116,11 @@ test("every browsing view has Filter... and Clear the Filter, and the Animations
   const slot = (command: string) => (manifest.contributes.menus["view/title"] as { command: string; when: string; group: string }[]).find((m) => m.command === command)!;
   assert.equal(slot("edgedirector.clearAnimationSearch").group, slot("edgedirector.clearAnimationsFilter").group);
   assert.match(slot("edgedirector.clearAnimationSearch").when, /animSearch && !edgedirector\.animFiltered/);
+  // The source has no entry for EDGEkit's side bar header, and asks for no proposed API: VS Code reports the first as
+  // an error and the Marketplace refuses the second. tools/package-extension.mjs writes the entry into EDGEkit's copy.
+  assert.equal(manifest.contributes.menus["viewContainer/title"], undefined);
+  assert.equal(manifest.enabledApiProposals, undefined);
+  assert.ok(commands.has("edgedirector.openWiki"));
   // No third verb: nothing is called Find.
   for (const c of commands.values()) assert.ok(!/\bfind\b/i.test(c.title), c.title);
 });

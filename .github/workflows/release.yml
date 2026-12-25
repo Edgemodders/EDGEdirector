@@ -142,6 +142,15 @@ jobs:
           mkdir -p dist
           node_modules/.bin/vsce package --no-dependencies --readme-path README.marketplace.md --out "${VSIX}"
 
+      # Open VSX, where EDGEkit gets its extensions, takes a copy with the book in EDGEkit's side bar header. The
+      # Marketplace, GitHub and Nexus get the plain one: VS Code reports that menu as an error of the extension.
+      - name: Package it for EDGEkit
+        run: |
+          mkdir -p dist/open-vsx
+          out="${GITHUB_WORKSPACE}/dist/open-vsx/$(basename "${VSIX}")"
+          node tools/package-extension.mjs --out "${out}"
+          echo "OPENVSX=${out}" >> "$GITHUB_ENV"
+
       - name: Nexus zip
         run: node tools/nexus-zip.mjs
 
@@ -164,6 +173,7 @@ jobs:
           name: edgedirector-${{ env.VERSION }}
           path: |
             dist/edgedirector-${{ env.VERSION }}.vsix
+            dist/open-vsx/edgedirector-${{ env.VERSION }}.vsix
             dist/EDGEdirector-${{ env.VERSION }}-nexus.zip
             ${{ env.DIRECTOR_ZIP }}
           if-no-files-found: error
@@ -185,7 +195,7 @@ jobs:
             echo "::warning::OVSX_PAT is not set; not published to Open VSX"
             exit 0
           fi
-          node_modules/.bin/ovsx publish "${VSIX}" --pat "${OVSX_PAT}" --skip-duplicate
+          node_modules/.bin/ovsx publish "${OPENVSX:-${VSIX}}" --pat "${OVSX_PAT}" --skip-duplicate
 
       # Makes the tag too (--target: this commit).
       - name: GitHub release
