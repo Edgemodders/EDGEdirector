@@ -106,17 +106,15 @@ export function marked(tree: vscode.TreeView<unknown>, name: string, mark: strin
  * own events, and gives each row its state back. It keeps two states for a row: the one with no
  * filter, and the one while `filtering` answers true (a filter or a search is on). A filter opens
  * what it kept, but a row folded by hand while it is on stays as it was left: folded stays folded
- * (the owner's rule for every tool, 2026-12-25), under the filter and after it is cleared
- * (`Folds` in src/core/viewFilter.ts). A row nobody touched under a filter goes back as it was.
+ * (the owner's rule for every tool, 2026-12-25), while the filter's words change and after it is cleared,
+ * until a new filter finds something inside it (`Folds` in src/core/viewFilter.ts). A row nobody touched under a filter goes back as it was.
  */
 export class OpenRows<T> {
   private readonly folds: Folds;
 
-  /** `plainKeyOf` gives a row's key with no filter, where `keyOf` under a filter differs (the Animations view's has the pattern in it). */
   constructor(
     private readonly keyOf: (row: T) => string | undefined,
     filtering: () => boolean,
-    private readonly plainKeyOf: (row: T) => string | undefined = keyOf,
   ) {
     this.folds = new Folds(filtering);
   }
@@ -124,7 +122,7 @@ export class OpenRows<T> {
   watch(tree: vscode.TreeView<T>): vscode.Disposable {
     const note = (row: T, open: boolean) => {
       const key = this.keyOf(row);
-      if (key !== undefined) this.folds.note(key, open, this.plainKeyOf(row) ?? key);
+      if (key !== undefined) this.folds.note(key, open);
     };
     return vscode.Disposable.from(
       tree.onDidExpandElement((e) => note(e.element, true)),

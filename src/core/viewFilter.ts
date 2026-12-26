@@ -31,8 +31,10 @@ export function filterLine(pattern: string, shown: number, all: number, what: Na
 /**
  * Which rows of a view are open, by key. Two states for a row: with no filter, and under one. A
  * filter opens what it kept, so a row nobody touched under it goes back as it was at Clear. A row
- * folded or opened by hand under a filter keeps that under the filter and after Clear: "It stays
- * as I left it: folded stays folded" (the owner, 2026-12-25).
+ * folded or opened by hand under a filter keeps that while the filter's words change and after
+ * Clear, until a new filter after a Clear finds something inside it: "It stays as I left it:
+ * folded stays folded" (the owner, 2026-12-25, and the owner's yes to that wording the same day).
+ * The view must draw its rows once with the filter off (it does, at Clear) for the filter's state to end.
  */
 export class Folds {
   private readonly plain = new Map<string, boolean>();
@@ -40,17 +42,19 @@ export class Folds {
 
   constructor(private readonly filtering: () => boolean) {}
 
-  /** A row opened or folded by hand. `plainKey` is its key with no filter, where the key under a filter differs. */
-  note(key: string, open: boolean, plainKey = key): void {
-    if (this.filtering()) {
-      this.under.set(key, open);
-      this.plain.set(plainKey, open);
-    } else this.plain.set(key, open);
+  /** A row opened or folded by hand. */
+  note(key: string, open: boolean): void {
+    if (this.filtering()) this.under.set(key, open);
+    else this.under.clear();
+    this.plain.set(key, open);
   }
 
   /** As it was left, or undefined when nobody touched it. */
   get(key: string): boolean | undefined {
-    return (this.filtering() ? this.under : this.plain).get(key);
+    if (this.filtering()) return this.under.get(key);
+    // The filter is off: what was left under it ends with it, so a new filter opens what it finds.
+    this.under.clear();
+    return this.plain.get(key);
   }
 }
 

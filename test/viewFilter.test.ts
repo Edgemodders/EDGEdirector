@@ -8,6 +8,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { AnimIndex } from "../src/core/animIndex";
 import { filteredOut, filterLine, Folds, rowTest } from "../src/core/viewFilter";
+import { hasWords, searchWords, wordForms } from "../src/core/words";
 
 test("a row folded by hand under a filter stays folded after the filter is cleared", () => {
   let filter = "";
@@ -21,15 +22,18 @@ test("a row folded by hand under a filter stays folded after the filter is clear
   filter = "";
   assert.equal(folds.get("a"), false, "and after Clear");
   assert.equal(folds.get("b"), true, "a row not touched under the filter is as it was before");
-  // The Animations view's key under a filter has the pattern in it.
+  // The filter's words change with no Clear between: the fold holds.
   filter = "walk";
-  folds.note("c|walk", false, "c|");
+  folds.note("c", false);
   filter = "loop";
-  assert.equal(folds.get("c|loop"), undefined, "a new pattern opens afresh");
+  assert.equal(folds.get("c"), false, "still folded under the changed filter");
   filter = "";
-  assert.equal(folds.get("c|"), false);
+  assert.equal(folds.get("c"), false, "still folded after Clear");
+  filter = "run";
+  assert.equal(folds.get("c"), undefined, "a new filter after a Clear opens what it finds");
+  filter = "";
+  assert.equal(folds.get("c"), false, "and with no filter it is folded as it was left");
 });
-import { hasWords, searchWords, wordForms } from "../src/core/words";
 
 test("a filter keeps a row whose name or path has every typed word, in any order", () => {
   const keeps = rowTest("alley talk");
