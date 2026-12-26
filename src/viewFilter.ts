@@ -90,13 +90,16 @@ export class ViewFilter {
 }
 
 /**
- * Says in a view's own name that a search or a filter is on, such as "Desk (filter on)": the name
- * is what a folded view still shows. (A view's description is not drawn while it is folded: seen
- * by script on 2026-12-21.) `name` is the view's name in package.json; an empty mark gives it back.
+ * Says in a view's header that a search or a filter is on: a short grey word after the view's
+ * name, its description, where there is room. The name itself stays as it is (the owner,
+ * 2026-12-26: no words in the name; from 0.0.66 to 0.0.77 it read "Desk (filter on)"). A folded
+ * view does not draw its description, and need not say anything (the owner, the same day). The
+ * full state is on the view's line above the rows, and the funnel is filled in while a filter is on.
+ * `name` is the view's name in package.json; an empty mark takes the word away.
  */
 export function marked(tree: vscode.TreeView<unknown>, name: string, mark: string): void {
-  tree.title = mark ? `${name} (${mark})` : name;
-  tree.description = undefined;
+  tree.title = name;
+  tree.description = mark || undefined;
 }
 
 /**
