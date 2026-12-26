@@ -144,6 +144,16 @@ test("every browsing view has Filter... and Clear the Filter, and the Animations
   }
   assert.equal(commands.get("edgedirector.searchAnimations")?.title, "Search...");
   assert.equal(commands.get("edgedirector.searchAnimations")?.icon, "$(search)");
+  // While a search is on the magnifier is the marked one, in the same place, and only one of the two shows.
+  const anim = titleMenu as { command: string; when: string; group: string }[];
+  const search = anim.find((m) => m.command === "edgedirector.searchAnimations")!;
+  const searchOn = anim.find((m) => m.command === "edgedirector.searchAnimationsOn")!;
+  assert.equal(commands.get("edgedirector.searchAnimationsOn")?.icon, "$(search-fuzzy)");
+  assert.equal(commands.get("edgedirector.searchAnimationsOn")?.title, "Search...");
+  assert.equal(searchOn.group, search.group);
+  assert.match(search.when, /!edgedirector\.animSearch$/);
+  assert.match(searchOn.when, /&& edgedirector\.animSearch$/);
+  assert.ok(manifest.contributes.menus.commandPalette.some((m: { command: string; when: string }) => m.command === "edgedirector.searchAnimationsOn" && m.when === "false"));
   assert.equal(commands.get("edgedirector.clearAnimationSearch")?.title, "Clear the Search");
   // One Clear button with one icon: every Clear wears the same icon, and in the Animations title the
   // search's Clear shows only while no filter is on, in the filter's Clear's own place.

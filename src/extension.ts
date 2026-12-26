@@ -1109,6 +1109,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       }
       await vscode.env.openExternal(vscode.Uri.parse(url));
     }),
+    // The magnifier's other look, shown in its place while a search is on (a menu's icon cannot change).
+    vscode.commands.registerCommand("edgedirector.searchAnimationsOn", () => vscode.commands.executeCommand("edgedirector.searchAnimations")),
     vscode.commands.registerCommand("edgedirector.searchAnimations", async () => {
       const text = await vscode.window.showInputBox({
         title: "Search Animations",
