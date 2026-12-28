@@ -373,7 +373,7 @@ After a round of this test, say on REDnode #69 whether `scenes.play` with the ga
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-28 | Under way, by script by the EDGEweb session in the owner's game (handed over by the owner from the Current Tests page); its results for K1 to K10 are to come. **K11 failed: the game crashed (1 of 1, 13:47:21).** About 2.5 s into Judy's first line the app window's own Close was clicked; REDnode's log has "Closed edgedirector", then "Removed 2 entities edgedirector spawned (the package stopped)", then "The game has exited"; the game's report is an access violation with no stack. Likely cause, not proven: a package's people are removed at once when the package stops, so a line's scene loses its speaker mid-line; the game app waits for a line's end only where it removes people itself (Stop, a seek, the loop), and gets no notice of its own end. Switching the app off in the Mod Manager or a hot reload mid-line would likely do the same: not tried. Asked as REDnode #79. Until a mend: do not close or switch off the game app while a line is being said |
 
 ### Test L: Made animations in the game
 
