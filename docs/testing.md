@@ -214,6 +214,7 @@ Written for EDGEdirector 0.0.29 with the game app 0.6.0; run it on the current b
 |---|---|---|
 | 1 | 2026-11-20 | **Partly run, by the owner, on the game app 0.5.0 with REDnode 0.68.1** (the first time anything of EDGEdirector ran in the game; Claude read the Director's log, its window's text and `state.json` through REDnode's tools beside it). The scene was "Test E", made by Claude on the Desk: Judy and Panam, each with two clips and a transition, at Right -1 and Right 1, Turn 180. **E1 pass:** the Director started cleanly and its window listed the Desk's two scenes. **E2 pass** by the window's text (the strip, "in front of V", two notes). **E3 pass:** the first Play failed at once with "Allow EDGEdirector to use REDbridge in the Mod Manager first" (the permission was not allowed yet); the second wrote 2 workspots in 2 s, spawned 2 people in 2 s, and played; from click to playing 5 s (**G7**), not the half minute expected. All four jumps landed, 3 to 9 ms late. The playhead moved through the scene (**G1**, in part: timing against the playhead was not judged closely). **E5 pass (G3):** Judy stood on V's left and Panam on V's right. Facing was not judged: Panam's clip gets up off the ground, so she did not look at V. **Not answered yet:** E4 (a T pose at the start, G2), E6 (the blend at the joins, G4). E7 to E14 not run. REDnode refreshed what V wears when the workspots were swapped in (its log says so): to be asked whether it was seen |
 | 2 | 2026-12-08 | **Going on, by the owner, on the game app 0.7.3**, with the scene "Spot" of Tests A to D (Judy, a V track and an Aldecaldos woman; by the play folder's record 20.3 s, Loop on, no notes), not "Test E". **E4 (G2):** "There is a brief T pose before the scene starts but it looks like it gets interrupted when the scene starts playing so it wasn't a full T pose." **E5 (G3):** "They face away from V." That is as built for this scene, not a fault: Judy and the Aldecaldos woman have no Turn typed in, and Turn 0 faces Forward, the way V faces; Turn 180 faces V (round 1's scene "Test E" had 180). Whether left and right were right was not said. From it the owner proposed a default view for a scene (where V stands and looks, so a scene started in front of V lines up with it and people can spawn behind V): put back to the owner as a viewpoint, not agreed yet. **E6 (G4):** "Blend looks fine." **E7:** "Worked fine." **E1 to E3:** "worked fine" again. **E8, E8c, E9, E11:** work. **E8b, a fault:** at Pause the playhead stops but the people go on moving for a bit before they stop; at Resume the playhead goes on but the people do not go on from where they were: they start moving again only at their next clip change. The log (`red4ext\logs\rednode-mods.log`) has the hold and the release of both people at each Pause and Resume, and the game reading a dilation of 1 each time, so the calls are made and the game's time dilation on one person does not hold and release a workspot's clip as wanted. Not fixed: it needs a way to hold a person in a workspot that REDnode has measured. **E10:** to be tested more; the owner wanted the clip's tooltip to say the loops (it said "How: 2 loops", and its text ran out of its frame on another track's clip, so it was hard to read): 0.0.47 has **Speed** and **Loops** as their own lines and a frame that is no longer squeezed at the window's right edge. **E12 not run:** the F5 window's extension (0.0.46) found the game app 0.7.3 too old, as a mixed pair does. E1 to E11 were run in the app's own window, whose play code is the same in 0.7.3 and 0.8.0, so they stand. The owner had tried the prep's `director-zip` without `--draft` (it stops: the changelog has no 0.8.0 section, as meant for a release) and asked for the current build in EDGEdeck: the draft zip of the game app 0.8.0 is added there as "EDGEdirector app 0.8.0 (test)", on, not deployed. E10, E12, E13, E14 open; E15 and E16 (the viewpoint, 0.0.48 with the game app 0.9.0) not run |
+| 3 | 2026-12-28 | **By script by the EDGEweb session in the owner's game, at the owner's handing over (the game app 0.12.1): E10, E13, E15 and E16 as expected; E12 and E14 not run yet**, since they wait on the owner's Allow in REDnode's Editor request window (each step is under "Sitting 2 by script" below). E15: both stand 2.2 m behind V with their backs to V, as the viewpoint asks; E16: both 3.2 m away on V's right. E13's set had no props, so props on a set are not covered. Seen with it: at the scene's end an actor is held in the first pose of their last clip, not the last (the hold is REDnode #68's fault); the first play waits 11 to 12 s, later ones 3 s; a request window nobody answers closes after 5 minutes, and VS Code then wrongly said "You denied EDGEdirector" (mended in 0.0.80) |
 | Not a round: seen while a picture was taken | 2026-12-20 | **By the EDGEweb session, through REDnode's click tool in the owner's game, with the owner's leave for pictures** (game 2.51, REDnode 0.101.5, the game app 0.11.1, REDbridge 0.24.0; the scene "Pins Picture", a copy of "Test E"). It answers no step. The game app's first play on game 2.51: Writing 2 workspots, the swap in 135 ms, Spawning, Starting the cast, Playing after 6 s, ended at 8.8 s, Start Again three times, Stop removed the cast; no yellow note, no refusal, no T pose seen (first looked at some seconds in). Judy stood at V's left and Panam at the right. **To settle: Judy has Turn 180 in that scene, which is meant to face V, and she stood squarely with her back to V** (a frame from before V moved; V then stepped straight back with no turn). Panam's facing did not read. The spawn's turn follows the same rule as EDGEanim's, whose people face V, so the cause may be the clip (`call_police_090`, a crowd reaction, may carry a turn of its own) and not the mark: **in E15, say which way each person faces, and try an actor with a plain standing clip and Turn 180.** The log's repeated "held ... the game reads 1" lines are the old pause route (E8b). An actor chosen on the strip showed no pin over them: the owner's REDnode Pins window has "Hide all" on |
 | 2, what followed | 2026-12-08 | The owner's word the same day: file E8b with REDnode, and build the viewpoint as recommended. **E8b** is REDnode #68 (a hold for a person in a workspot clip that lets them go on in place; EDGEdirector's Pause and Resume stay as they are until it has a measured way). **The viewpoint** is built as 0.0.48 with the game app 0.9.0 (docs/design.md, "The viewpoint"): steps E15 and E16 are new, and a new actor now faces V, which is what E5 lacked. **E10** was reworded at the owner's question: "trim one clip short" meant the clip's end edge dragged left with the next clip slid up against it, no gap. **In EDGEdeck:** the owner had deployed the 0.8.0 test build; "EDGEdirector app 0.9.0 (test)" is added and on, 0.8.0 is off, not deployed by Claude. The F5 window on 0.0.48 needs the game app 0.9.0 for Play in Game |
 
@@ -248,10 +249,9 @@ EDGEdirector 0.0.26 with the game app 0.4.0. The in-game test of DR2. Go on from
 | F9 | Save in VS Code | The yellow box goes within a few seconds and the buttons are on again |
 | F10 | While it plays press **In Front of V** | The cast moves to stand in front of V, and the header reads "in front of V" |
 
-
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-28 | **By script by the EDGEweb session in the owner's game, at the owner's handing over: F1 to F10 as expected** (the game app 0.12.1, REDnode 0.105.1; each step is under "Sitting 2 by script" below). A person who is playing does move and plays on, within 1 mm of the mark, on the ground, with no T pose in the pictures: so Adjust's route holds with the game app. To know: a Move to V or a nudge takes about 10 s (REDnode's move), not 1.5 to 6 s, and quick presses give one move to the last mark; In Front of V took 8 to 13 s; the unsaved box is red in the owner's REDnode theme, not yellow |
 
 ### Test G: EDGEdirector in the game: pins
 
@@ -270,7 +270,7 @@ EDGEdirector 0.0.26 with the game app 0.4.0. The in-game test of DR3's first par
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-28 | **By script by the EDGEweb session in the owner's game: G1 to G8 as expected** (each step is under "Sitting 2 by script" below; G6: the pin moved at once and the actor after about 10 s, within 1 mm). **Left for the owner, two things in G1:** whether typing the pin's name on a real keyboard also moves V (scripted typing does not), and how a pin looks in the world (the owner's REDnode Pins window has Hide all on, so none was drawn) |
 
 ### Test H: Weather
 
@@ -312,6 +312,7 @@ EDGEdirector 0.0.33 with the game app 0.7.0. D6b, in the editor and then in the 
 | Round | Date | Result |
 |---|---|---|
 | 1 | 2026-12-08 | **The editor half, by the owner, in the F5 window on 0.0.50: "I1 to I5 pass."** The owner listened, which no scripted round could: a sound file is heard in the preview, and Hear plays. The owner asked for the game sound to be heard when the preview plays, not silent ("It doesn't have to be positional"): built as 0.0.51 through EDGEwave's `playEvent({ show: false })` and `stopSound()`, step I10, not run in VS Code. I6 to I9, in the game, not run |
+| 2 | 2026-12-28 | By script by the EDGEweb session in the owner's game: **I6 as expected** (the Audio lane with its clips, lit; the app reported no error while the sounds played). **I7 to I10 are the owner's: they need ears** |
 
 ### Test J: The camera spike
 
@@ -363,7 +364,7 @@ After a round of this test, say on REDnode #69 whether `scenes.play` with the ga
 | K2 | Watch Judy at 3 s | Whether she says the line: her voice, her lips moving, the subtitle. Whether her body goes on with its animation meanwhile |
 | K3 | Watch the second actor's line, then Judy's second | Whether each is said by the right person, at about the right moment (a second early or late is worth saying) |
 | K4 | Walk round the speaker while a line is said | Whether the voice comes from them or sounds flat at V |
-| K5 | Press **Play** again when the scene has ended | Whether the lines are said again, with no wait at the start |
+| K5 | Press **Start Again** when the scene has ended (Play is off then; Stop and then Play does the same) | Whether the lines are said again, with no wait at the start |
 | K6 | Press **Stop** while a line is being said | The window reads "Waiting for a line to end", and the cast goes when the line has ended. Say whether the game stayed up |
 | K7 | In VS Code, delete Judy's first line, add another of her lines in its place, and save. Play again from the game app | Whether the new line is said, with no reload of the save. The window reads "Swapping the lines in" for a moment |
 | K8 | Press **Play in Game** in VS Code | The same scene plays with its lines, started from VS Code |
@@ -373,7 +374,7 @@ After a round of this test, say on REDnode #69 whether `scenes.play` with the ga
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | 2026-12-28 | Under way, by script by the EDGEweb session in the owner's game (handed over by the owner from the Current Tests page); its results for K1 to K10 are to come. **K11 failed: the game crashed (1 of 1, 13:47:21).** About 2.5 s into Judy's first line the app window's own Close was clicked; REDnode's log has "Closed edgedirector", then "Removed 2 entities edgedirector spawned (the package stopped)", then "The game has exited"; the game's report is an access violation with no stack. Likely cause, not proven: a package's people are removed at once when the package stops, so a line's scene loses its speaker mid-line; the game app waits for a line's end only where it removes people itself (Stop, a seek, the loop), and gets no notice of its own end. Switching the app off in the Mod Manager or a hot reload mid-line would likely do the same: not tried. Asked as REDnode #79. Until a mend: do not close or switch off the game app while a line is being said |
+| 1 | 2026-12-28 | By script by the EDGEweb session in the owner's game (handed over by the owner from the Current Tests page): **K1 to K3, K5 to K7, K9 and K10 as expected by what can be seen** (subtitles of the right person at the right time, the face moving, the body going on, the swap with no reload, Stop waiting for a line's end; each step is under "Sitting 2 by script" below). **The owner's: the voices and whether the lips fit them (K2 to K4).** K8 waits on the owner's Allow in the game. Small things: Play is greyed after a scene's end (Start Again, or Stop then Play, plays it again: K5's words are changed); K10's note names the time the line's scene starts, 1 s before the line. **K11 failed: the game crashed (1 of 1, 13:47:21).** About 2.5 s into Judy's first line the app window's own Close was clicked; REDnode's log has "Closed edgedirector", then "Removed 2 entities edgedirector spawned (the package stopped)", then "The game has exited"; the game's report is an access violation with no stack. Likely cause, not proven: a package's people are removed at once when the package stops, so a line's scene loses its speaker mid-line; the game app waits for a line's end only where it removes people itself (Stop, a seek, the loop), and gets no notice of its own end. Switching the app off in the Mod Manager or a hot reload mid-line would likely do the same: not tried. Asked as REDnode #79. Until a mend: do not close or switch off the game app while a line is being said |
 
 ### Test L: Made animations in the game
 
@@ -381,9 +382,9 @@ EDGEdirector 0.0.63 with the game app 0.12.1 ([the plan](made-animations-in-the-
 
 | Step | Do | Say |
 |---|---|---|
-| L1 | In VS Code select your clip and read **In the game** in the inspector | It no longer says the clip is left out. Say what it says |
+| L1 | In VS Code select your clip and read **In the game** in the inspector | It no longer says the clip is left out. With nothing to warn of, the inspector has no **In the game** line for the clip at all |
 | L2 | In the game, open the game app, open the scene and press **Play** | The window reads "Swapping the made animations in" for a moment. Say whether the actor plays the game's clip, then yours, then the game's again, and how each change looks (a T pose, a jump, a blend) |
-| L3 | Press **Play** again when it has ended | The same, with no swap this time |
+| L3 | Press **Start Again** when it has ended (Play is off then; Stop and then Play does the same) | The same, with no swap this time |
 | L4 | In REDcode change the clip so that the change is easy to see (the timeline: raise an arm, or trim it), and keep it. In EDGEdirector press **Play in Game** | Say whether the changed clip plays, with no reload of the save |
 | L5 | In VS Code put the clip into the Library (REDcode's Add to Library), close the REDcode project, and add the Library's clip to a second scene with the same actor. Save. Close VS Code. In the game open that scene from the game app and press **Play** | Say whether the clip plays with VS Code closed |
 | L6 | With REDcode's project also packed and in the game (REDcode's Pack and Play on the same project), play the first scene again | Say whether anything differs: the same clip is then in two archives |
@@ -392,7 +393,89 @@ EDGEdirector 0.0.63 with the game app 0.12.1 ([the plan](made-animations-in-the-
 
 | Round | When | Who | Result |
 |---|---|---|---|
-| 1 | | | Not run yet |
+| 1 | 2026-12-28 | The EDGEweb session, by script in the owner's game | **Under way; no made clip has played in the game yet.** L1 and L8 as expected. In L2 and L5 the made clip did not play, and the cause was EDGEweb's own test project (its `.anims` was a copy of another clip, so the animation's name was not in the file), not EDGEdirector; L2, L3, L5 and L7 are being run again with the right file. L4 waits on the owner's Allow in the game; L6 is the owner's (it packs a mod into the game). Shown by the mishap: a made clip whose name is not in its `.anims` plays nothing and nothing says so. Each step is under "Sitting 2 by script" below |
+
+### Sitting 2 by script, 2026-12-28: each step
+
+The owner handed Tests K, E, F, G, I and L to the EDGEweb session from the Current Tests page on 2026-12-28. EDGEweb ran them by script in the owner's game (the game app 0.12.1, REDnode 0.105.1, game 2.51), on copies of the owner's scenes and a Library and a made clip of its own. The rows below are its answers as it wrote them into the page ("game": run by script with the game open; "owner": left for the owner), with its later corrections marked. Nothing here was seen by this session, and nobody listened.
+
+**Test K: spoken lines** (DR20)
+
+| Step | Who | Result | Seen |
+|---|---|---|---|
+| K1 | game | as expected | The note says the scene speaks lines and not to save meanwhile. Nothing left out. |
+| K2 | game | as expected | Subtitle at 3 s, her body goes on, her face moves. Her voice and whether her lips fit it are yours. |
+| K3 | game | as expected | Subtitles of the right person at the right time: Panam at 7 s, Judy at 11 s. The voices are yours. |
+| K4 | owner | not run | Needs your ears. |
+| K5 | game | as expected | The lines are said again, with no swap. But Play is greyed out after the end: it takes Start Again (2.3 s), or Stop and then Play (2.6 s). |
+| K6 | game | as expected | "Waiting for a line to end"; the people went 5.7 s after Stop, about 3 s after the line's end. The game stayed up. |
+| K7 | game | as expected | "Swapping the lines in", then the new line, with no reload. I wrote the new line into the scene's file by script. |
+| K8 | game | not run | Needs your Allow, as E12. |
+| K9 | game | as expected | Three rounds: lines on each, no note of one left out. |
+| K10 | game | as expected | The second line is left out and the window says so. The note names 8 s for a line at 9 s. |
+| K11 | game | not as expected | The game crashed the moment I closed the window while Judy was speaking (once, 13:47). Closing it takes the people out of the game at once, in the middle of the line. Until this is mended, press Stop and wait before closing the window. |
+
+**Test E: play, the open steps** (DR1)
+
+| Step | Who | Result | Seen |
+|---|---|---|---|
+| E10 | game | as expected | The strip followed the save within 3 s; the short clip ends where the next begins; the repeated clip plays twice. The wait was 3 s (11 to 12 s for the very first play). At the scene's end one actor was held in the first pose of her last clip, not the last pose. |
+| E12 | game | not run | Begun: Play Anyway asks as it should and the request window opened in the game, but nobody clicked Allow, so it did not play. Needs your Allow. |
+| E13 | game | as expected | The header reads "on" and the set's name; the set's own person and the directed one are at their places; Stop removes both. This set has no props, so props are not covered. |
+| E14 | game | not run | Comes after E12's Allow. |
+| E15 | game | as expected | Nobody ahead. Both stand 2.2 m from V, behind, with their backs to V. |
+| E16 | game | as expected | Both stand 3.2 m away on V's right side. |
+
+**Test F: adjust** (DR10)
+
+| Step | Who | Result | Seen |
+|---|---|---|---|
+| F1 | game | as expected | Lane lit, the pin with the name, and the numbers in Adjust. |
+| F2 | game | as expected | She ends within 1 mm of V's spot and plays on, on the ground, no T pose in the pictures. But the move took about 10 s, not 1.5 to 6 s. |
+| F3 | game | as expected | 10 cm and 15 degrees a press. Quick presses give one move, to the last mark, after about 10 s. |
+| F4 | game | as expected | Same numbers in the inspector; Ctrl+Z takes the last change back. |
+| F5 | game | as expected | Nobody moves; the header reads "at" and three numbers. |
+| F6 | game | as expected | The scene stayed at its spot, 17 m from V. Go There puts V 1.8 m in front of the actor. |
+| F7 | game | as expected | The mark changed with nobody in the game, and she then played within 1 mm of it. |
+| F8 | game | as expected | The box appears and the buttons go off; Play plays the saved scene. The box is red with your REDnode theme, not yellow. |
+| F9 | game | as expected | Gone within 3 s. |
+| F10 | game | as expected | The header reads "in front of V"; the cast moved after 8 to 13 s. |
+
+**Test G: pins** (DR11)
+
+| Step | Who | Result | Seen |
+|---|---|---|---|
+| G1 | game | as expected | Listed with 0 m; scripted typing does not move V. Left for you: whether typing on your keyboard does, and how the pin looks. Your Pins window has Hide all on, so no pin is drawn. |
+| G2 | game | as expected | Both distances follow V. |
+| G3 | game | as expected | The header reads "at the pin" and its name. |
+| G4 | game | as expected | The mark reads "at the pin two"; the pin's row names the actor. |
+| G5 | game | as expected | The actor stands exactly on the second pin, the scene at the first. |
+| G6 | game | as expected | The pin moved at once, the actor after about 10 s, within 1 mm. |
+| G7 | game | as expected | V stands exactly at the pin. |
+| G8 | game | as expected | Listed by their names, as "From EDGEdirector"; gone at Scenes. |
+
+**Test I: sound, the open steps** (DR13)
+
+| Step | Who | Result | Seen |
+|---|---|---|---|
+| I10 | owner | not run | Needs your ears. By script on 2026-12-09 the output lines were right: played, and stopped. |
+| I6 | game | as expected | The Audio lane with its clips, lit. |
+| I7 | owner | not run | Needs your ears. |
+| I8 | owner | not run | Needs your ears. Pause is also the fault filed as REDnode #68. |
+| I9 | owner | not run | Needs your ears. |
+
+**Test L: made animations** (DR23)
+
+| Step | Who | Result | Seen |
+|---|---|---|---|
+| L1 | script | as expected | The inspector has no "In the game" warning for the clip. It does not say anything in its place. On saving, the output says "1 made clip's game file is copied and packed for the game". |
+| L2 | game | **not as expected in this run; the cause was EDGEweb's test project, not EDGEdirector** (its two corrections the same day; a rerun of L2, L3, L5 and L7 with the right file is under way) | **The made clip did not play.** The project's `.anims` was a copy of another clip, whose animation inside has another name, so the workspot asked for a name the set does not hold. Nothing said so: the scene read "Playing" with no note. From its jump at 3 s to the next at 8 s Judy stands with crossed arms in every picture, which looks like her own idle; the clip (`woman_stands_relaxed_pumps`, `woman_base.rig`, 4.97 s) has the arms down and then both hands at the face. The swap line, the workspot's writing and the jump all came as they should, and the game's clips on both sides play. What was first written: The actor plays the game's clip, then the made one from 3 s, then the game's angry clip at 8 s. The jumps came 7 to 13 ms late. Pictures at both changes show no T pose. The first change was already done within about 0.2 s, so I cannot say from pictures whether it is a cut or a very short blend. The "Swapping the made animations in" line showed when I played the Library scene first (L5). This scene uses the same clip file, so it had no swap of its own. |
+| L3 | game | as expected for "no swap, no writing" only (the made clip did not play, L2) | Stop, then Play: no swap, no writing, and it played 2 s after the press. Play itself is greyed after the end, so it takes Stop first, or Start Again. |
+| L4 | game | not run | Waits for the Allow in the game (see E12). |
+| L5 | game | **not as expected in this run** (the swap came, the made clip did not play, from the same wrong file as L2; to be run again) | With VS Code closed and the REDcode project closed, the Library's clip was swapped in (0.8 s) and played, about 10 s after the press. I used a test Library of my own. |
+| L6 | owner | not run | Yours: it packs a mod into your game. |
+| L7 | game | as expected for the man only (Judy's made clip did not play, L2) | In VS Code the clip is red and says it is made for another rig. In the game the man keeps to the game's clip while Judy plays the made one. The game app's notes do not mention the clip that is left out. |
+| L8 | game | as expected | After Stop and loading ManualSave-1589, neither actor is there. Only the game's own street people are near. |
 
 ## Type check, build and unit tests
 

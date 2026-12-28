@@ -71,7 +71,7 @@ export interface CueSheet {
 /** Whether a cue sheet has anything for the game: somebody to play, a weather to hold, or a sound. */
 export const playable = (sheet: CueSheet): boolean => sheet.cast.length > 0 || (sheet.weather?.length ?? 0) > 0 || (sheet.sounds?.length ?? 0) > 0;
 
-export type GameNoteKind = "in" | "speed" | "made" | "transition" | "cut" | "player" | "noActor" | "noRig" | "standIn" | "weather" | "sound" | "line";
+export type GameNoteKind = "in" | "speed" | "made" | "unfit" | "transition" | "cut" | "player" | "noActor" | "noRig" | "standIn" | "weather" | "sound" | "line";
 
 /** One thing the game will not play as the preview shows it. */
 export interface GameNote {
@@ -113,6 +113,11 @@ export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; note
     if (lane.kind !== "actor" || lane.mute) continue;
     const track = flat(lane);
     const anims = track.clips.filter((c) => playOf(c) && !unfit(track, c));
+    // A clip made for another rig is skipped in the game: say so there too, not only in the editor's red clip.
+    for (const c of track.clips) {
+      const why = playOf(c) && unfit(track, c);
+      if (why) notes.push({ kind: "unfit", track: lane.id, clip: c.id, text: `Left out of the game: "${label(c)}" does not fit ${lane.actor?.name ?? lane.name}. ${why}.` });
+    }
     if (!anims.length) continue;
     const who = whyLeftOut(lane);
     if (who) {

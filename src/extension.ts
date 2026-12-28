@@ -344,6 +344,9 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     return { ...lineOf(s), active, startedAt: s.state === "playing" || s.state === "ended" ? s.startedAt : undefined, length: s.length };
   };
   const Denied = "You denied EDGEdirector in the game. It holds until REDnode is started again: restart the game to be asked once more.";
+  const NoAnswer = "Nobody answered REDnode's Editor request window in the game. Click Play in Game again, and choose Allow in the game.";
+  /** What to say for a call the player refused or did not answer; undefined for any other refusal. */
+  const refused = (e: unknown): string | undefined => (e instanceof ChannelError ? (e.reason === "denied" ? Denied : e.reason === "noAnswer" ? NoAnswer : undefined) : undefined);
   /** Asks the game app twice a second what the play `id` is doing, and passes it on, until it is over. */
   const follow = (id: string, tell: (news: PlayNews) => void, first?: PlayState) => {
     clearInterval(watching);
@@ -389,7 +392,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
           const gone = e instanceof ChannelError && e.reason !== "failed";
           if (!gone && ++silent < 4) return;
           over();
-          tell({ text: e instanceof ChannelError && e.reason === "denied" ? Denied : "The player stopped: its people are gone from the game", bad: true, active: false });
+          tell({ text: refused(e) ?? "The player stopped: its people are gone from the game", bad: true, active: false });
         })
         .finally(() => (busy = false));
     }, 500);
@@ -412,6 +415,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     switch (state.why) {
       case "denied":
         return warn(Denied), false;
+      case "noAnswer":
+        return warn(NoAnswer), false;
       case "oldRednode":
         return warn(`REDnode ${state.running} runs in the game. Play in Game needs REDnode ${RednodeNeeded} or later.`), false;
       case "noGame":
@@ -566,7 +571,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
           if (!(e instanceof ChannelError)) throw e;
           if (mine !== followed) return;
           over();
-          tell({ text: e.reason === "denied" ? Denied : e.reason === "failed" ? `Not played: ${e.message}` : "The game app did not answer: it stopped, or the game did", bad: true, active: false });
+          tell({ text: refused(e) ?? (e.reason === "failed" ? `Not played: ${e.message}` : "The game app did not answer: it stopped, or the game did"), bad: true, active: false });
         }
       } catch (e) {
         fail("Play in Game", e);
@@ -583,7 +588,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         over();
         if (!(e instanceof ChannelError)) return fail("Stop in Game", e);
         // One that is gone says nothing: its people went with it.
-        tell?.({ text: e.reason === "denied" ? Denied : e.reason === "failed" ? `The game did not stop it: ${e.message}` : "The player is not running: nothing is left to stop", bad: e.reason === "denied" || e.reason === "failed", active: false });
+        tell?.({ text: refused(e) ?? (e.reason === "failed" ? `The game did not stop it: ${e.message}` : "The player is not running: nothing is left to stop"), bad: !!refused(e) || e.reason === "failed", active: false });
       }
     },
   };

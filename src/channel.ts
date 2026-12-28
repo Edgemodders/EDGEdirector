@@ -19,10 +19,11 @@ export const RednodeNeeded = "0.70.0";
  * `noRednode` REDnode is not running (no game, or the channel is switched off);
  * `noGame` REDnode runs and the game is not linked to it yet;
  * `noApp` REDnode has no such package running, or it offers no service;
- * `denied` the player said no in the game, or did not answer;
+ * `denied` the player said no in the game: it holds until REDnode is started again;
+ * `noAnswer` nobody answered REDnode's request window in time: nothing is stored, and the next call asks again;
  * `failed` the function is not there, threw, or took too long: `message` has the words.
  */
-export type Refusal = "noRednode" | "noGame" | "noApp" | "denied" | "failed";
+export type Refusal = "noRednode" | "noGame" | "noApp" | "denied" | "noAnswer" | "failed";
 
 export class ChannelError extends Error {
   constructor(
@@ -104,7 +105,8 @@ async function ask(method: "GET" | "POST", call: string, body: unknown, options:
   if (res.status === 401) throw new ChannelError("noRednode", "REDnode is not running", 401);
   if (res.status === 409) throw new ChannelError("noGame", said, 409);
   if (res.status === 404) throw new ChannelError("noApp", said, 404);
-  if (res.status === 403) throw new ChannelError("denied", said, 403);
+  // REDnode answers 403 for a Deny and for a request window nobody answered (its words then start "No answer"). Only a Deny holds.
+  if (res.status === 403) throw new ChannelError(/^no answer/i.test(said) ? "noAnswer" : "denied", said, 403);
   throw new ChannelError("failed", said, res.status);
 }
 

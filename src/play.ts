@@ -120,7 +120,7 @@ export function readState(dir = playDir()): PlayState | undefined {
  */
 export type Ready =
   | { ok: true; version: string }
-  | { ok: false; why: "noRednode" | "oldRednode" | "noGame" | "noApp" | "olderApp" | "denied" | "failed"; text?: string; running?: string };
+  | { ok: false; why: "noRednode" | "oldRednode" | "noGame" | "noApp" | "olderApp" | "denied" | "noAnswer" | "failed"; text?: string; running?: string };
 
 /**
  * Asks REDnode, then the game app. The first call from EDGEdirector to the app waits for the
