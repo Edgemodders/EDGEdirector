@@ -27,7 +27,7 @@ Last updated 2026-12-02.
 | [D6b Audio](#d6b-audio) | Hand, in VS Code, and a stand-in for the game | D6b | 2026-11-26 | By script: round 1, 14 of 14 (0.0.33, the game app 0.7.0); nobody listened. Round 2: its four small fixes pass on 0.0.34 with the game app 0.7.1 |
 | [The viewpoint](#the-viewpoint) | Hand, in VS Code, and a stand-in for the game | 0.0.48, the game app 0.9.0 | 2026-12-08 | Passed by script: 10 of 10 (on 0.0.51), and by the owner's hand in the editor. In the game it is the owner's (Test E, E15 and E16) |
 | [Copy and paste across scenes](#copy-and-paste-across-scenes) | Hand, in VS Code | 0.0.46 | 2026-12-08 | Passed by script: 9 of 9 (on 0.0.51) and step 10 (on 0.0.52, 2026-12-09), and by the owner's hand |
-| [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-08 | Test A passed (2026-12-07, on 0.0.38), and its part 2, what was built since (the viewpoint, copy and paste, the clip tooltip S16, number boxes, the + on an EDGEbuilder scene), on 2026-12-08 in the F5 window on 0.0.48 to 0.0.50. Test B passed (2026-12-07, on 0.0.38; S7 once its wording was cleared up). Test C passed (2026-12-07, on 0.0.38; S9's last part once its step was reworded). Test D passed (2026-12-08, in the F5 window on 0.0.44 and 0.0.45). Test E partly run: E1, E2, E3 and E5 pass (2026-11-20); E4 answered, E6 to E9 and E11 pass but E8b (2026-12-08: Pause holds late and Resume does not go on in place, a fault, open); E10, E12, E13, E14 open; E15 and E16 (the viewpoint, 0.0.48 with the game app 0.9.0) not run. F to J not run |
+| [The owner's tests, A to J](#the-owners-tests) | By hand, the owner: A to D in VS Code, E to I in the game, J the camera spike in the game | D1 to D5, DR1 to DR3, D6a, D6b | 2026-12-08 | Test A passed (2026-12-07, on 0.0.38), and its part 2, what was built since (the viewpoint, copy and paste, the clip tooltip S16, number boxes, the + on an EDGEbuilder scene), on 2026-12-08 in the F5 window on 0.0.48 to 0.0.50. Test B passed (2026-12-07, on 0.0.38; S7 once its wording was cleared up). Test C passed (2026-12-07, on 0.0.38; S9's last part once its step was reworded). Test D passed (2026-12-08, in the F5 window on 0.0.44 and 0.0.45). Test E partly run: E1, E2, E3 and E5 pass (2026-11-20); E4 answered, E6 to E9 and E11 pass but E8b (2026-12-08: Pause holds late and Resume does not go on in place, a fault, open); E10, E12, E13, E14 open; E15 and E16 (the viewpoint, 0.0.48 with the game app 0.9.0) not run. F to I not run. J answered by script in the owner's game (EDGEweb, 2026-12-28) |
 | [The clip tooltip](#the-clip-tooltip) | Hand, in VS Code | 0.0.39 | 2026-12-08 | Passed by script: 6 of 6 (on 0.0.42). The owner's look at it is S16 in Test A |
 | [The Library and Project views](#the-library-and-project-views) | Hand, in VS Code, with the game's files, an EDGE Library and, for one step, a REDcode project | 0.0.41 | 2026-12-08 | Passed by script: 13 of 13 (on 0.0.42), and 0.0.43's Reveal button on a row of another kind |
 | [The Animations filter](#the-animations-filter) | Hand, in VS Code, with the game's files | 0.0.42 | 2026-12-08 | Passed by script: 11 of 11, and 0.0.43's line for a search over a filter |
@@ -94,7 +94,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [G](#test-g-edgedirector-in-the-game-pins) | EDGEdirector in the game: pins | As E | 10 minutes | Not run yet |
 | [H](#test-h-weather) | Weather: in the editor, then in the game | As E, with REDnode 0.67.2 or later | 10 minutes | Not run yet |
 | [I](#test-i-sound) | Sound: in the editor, then in the game | As E, with the game app 0.7.0, and a sound file of your own (a spoken line is best) | 15 minutes | Not run yet |
-| [J](#test-j-the-camera-spike) | The camera spike, before D6c Camera is built: cuts, the lens, V during a shot, the scene tier. Needs none of the tests before it | The game with REDnode 0.70.0 or later, and the spike package copied in | 15 minutes | Not run yet |
+| [J](#test-j-the-camera-spike) | The camera spike, before D6c Camera is built: cuts, the lens, V during a shot, the scene tier. Needs none of the tests before it | The game with REDnode 0.70.0 or later, and the spike package copied in | 15 minutes | Answered: J1 to J11 by script in the owner's game (EDGEweb, 2026-12-28) |
 | [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
 | [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.1, REDcode with a clip of your own | 15 minutes | Not run yet |
 
@@ -333,7 +333,23 @@ EDGEdirector camera spike 0.1.0 (`spikes/camera-spike`, a small REDnode package 
 
 | Round | Date | Result |
 |---|---|---|
-| 1 | | Not run yet |
+| 1 | 2026-12-28 | **Run by script by the EDGEweb session in the owner's game (12:01 to 12:07), J1 to J11, every step answered.** The owner loaded the save and allowed the test session; nobody judged by eye how the glides feel. Game 2.51, REDnode 0.105.1, Codeware 1.23.0, the spike 0.1.0 as deployed. The buttons were pressed with REDnode's `window_input`, keys with `game_input`, the view read with `game_image` (bursts 15 to 60 ms apart) and `GetActiveCameraWorldTransform`. The answers are in the table below; they are EDGEweb's report, not seen by this session |
+
+| Step | Answer (round 1, by script) |
+|---|---|
+| J1 | The view cuts to A: on A in the first picture, at most about 0.1 s after the press. V is in the picture, **without a head**. Subtitles stay on camera A; the rest of the HUD was not on screen in V's own view either, so nothing more is known of it |
+| J2 | V's view is back in the first picture (about 0.1 s), the right way up |
+| J3 | A clean jump: two pictures 33 ms apart show the old place, then the new one whole. The tilt looks down |
+| J4 | On B in the first picture. No frame of V's view was seen; the first picture is about 0.1 s after the press, so a single frame is not excluded |
+| J5 | The lens jumps, no easing: 25, 80 and 50 each read their value at the first read and hold it for 1.5 s |
+| J6 | Set **before** the camera goes on: the lens is right in the first picture and at 50 ms. Set **after**: one picture of the new shot with the old lens (80 for 25), right by 50 ms. So the lens is set before the camera goes on |
+| J7 | V walks (about 5 m), turns, jumps, draws a weapon and opens the pause menu; the camera stays where it is, so V can leave the shot. Shooting was measured at tiers 4 and 5 (the ammo went down by one each); at tier 1 it is likely, not measured |
+| J8 | **Tiers 3, 4 and 5 hold V in no way:** the same 5 m walk and the same turn at each, shots at 4 and 5. At tier 5 the crosshair is gone in V's view, and Tier back brings it back. The view does not change. So the blackboard's scene tier alone does not hold V during a scene |
+| J9 | To A over 2 s and To B over 2 s glide (V to A swings round the side). **Back to V over 2 s is wrong, 2 of 2:** the view flies off some 195 m along a straight line towards the world's 0, 0, 0 and returns. The cause, from one extra check: the spike's `backToV` calls `Deactivate` on both cameras first. From B, V's `GetFPPCameraComponent().Activate(2, false)` alone glides straight from B to V and ends on V (1 of 1). So a blend to V must not deactivate the old camera first; when to deactivate it afterwards was not tried |
+| J10 | With the package switched off while camera A is on: V's view is back by itself, the right way up, both cameras are gone from the world, and V turns. Nothing to rescue, so no REDnode request for it |
+| J11 | Remove everything: "2 cameras removed; scene tier 4 -> 1", V's view, none of the spike's entities left |
+
+What this means for D6c is in [its plan](d6-audio-camera-weather.html), "What the spike found". Test J is answered; how a glide looks to the eye is left for D6c's own test, when shots move.
 
 ### Test K: Spoken lines
 

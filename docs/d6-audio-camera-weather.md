@@ -76,6 +76,21 @@ Each part is a document rule, a piece of the editor, a kind of cue, and a step i
 | Moves | Not in D6: a shot is still. A move between two shots needs a tick on the game's thread (the design's route 2) |
 | The spike first | Before D6c is built, a short in-game spike with the player: does the camera cut cleanly, what does the field of view do at a cut, what does V see and do during a shot (V can still walk), and what is V's view when the package is ended with its camera on. If the last leaves V without a view, a REDnode request for the camera to be the host's to give back |
 
+### What the spike found (Test J, 2026-12-28)
+
+Run by script by the EDGEweb session in the owner's game (game 2.51, REDnode 0.105.1, the spike 0.1.0); the answers step by step are in [the tests](testing.html#test-j-the-camera-spike). Nothing below is built yet, and nobody judged a glide by eye.
+
+| Found | What it means for D6c |
+|---|---|
+| A cut to a spawned camera, a move of it and a cut between two cameras each land within about 0.1 s, with no slide | The plan's route holds: one camera entity, moved and switched on at each shot's start. A second entity is not needed for a cut |
+| The lens jumps to its value. Set after the camera goes on, one picture showed the old lens | Set the field of view before the camera is switched on or moved to the next shot |
+| A blend time glides the view between cameras over that time | Moves between shots have a route without a tick (EDGEdirector #3's first step); how it looks is for D6c's own test |
+| Back to V with a blend flew off towards the world's origin, because the spike deactivated its cameras first. V's own `Activate` with a blend, alone, glides straight to V | Give the view back by activating V's camera, and do not deactivate the scene's camera before it. When to deactivate it afterwards is not tried |
+| **V is in the picture without a head** | A shot that shows V shows V's first person body. V in a shot needs a V with a head: the third person view or the cutscene copy of V, which is V as an actor's question ([its plan](v-as-an-actor.html)). Until then the editor says so for a shot that has V in view, or D6c's first build leaves V out of shots (to agree) |
+| **The scene tier holds V in no way** (tiers 3, 4, 5: V walks, turns and shoots as before; tier 5 only hides the crosshair) | During a shot V can walk out of it and shoot. Holding V needs another route (REDnode's `world.useWorkspot("player", { tier })` holds V in a workspot; whether a hold without a clip exists is to ask REDnode). The plan's "V can still walk" stands for the first build |
+| With the package ended while its camera is on, V's view comes back by itself | No REDnode request for the camera to be the host's |
+| Subtitles stay on during a shot; the rest of the HUD was not on screen, so it is not known | Lines' subtitles show under a shot. Whether the HUD shows in a shot is still to see |
+
 ### Asked by REDcode: moving shots (EDGEdirector #3, 2026-12-06)
 
 **Proposed, not agreed with the owner in this plan, nothing built.** REDcode's request, from the owner's word there that an author wants a cutscene: workspots playing, seen through a camera that moves. It widens the "Moves" row above.
