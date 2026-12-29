@@ -371,7 +371,7 @@ After a round of this test, say on REDnode #69 whether `scenes.play` with the ga
 | K8 | Press **Play in Game** in VS Code | The same scene plays with its lines, started from VS Code |
 | K9 | Turn **Loop** on and let the scene go round twice | Whether the lines are said on each round; whether a note says a line was left out |
 | K10 | Move a line so that it starts within 3 s of the same actor's line before it (the editor marks it), save and play | What the game does with the second line: the window should note that it was left out |
-| K11 | Close the game app's window with a scene playing and its lines running, then load the save | Whether the game is as before, and whether a new play still speaks |
+| K11 | Save the game first. Then, with a scene playing and a line being said, close the game app's window (reworded on 2026-12-28, for REDnode 0.105.3 with #79's mend, which is in the owner's game; the step crashed the game before it) | The speaker stays until the line has ended (30 s at most), then goes; the game stays up. Then open the app and play again: say whether it still speaks |
 
 | Round | Date | Result |
 |---|---|---|
