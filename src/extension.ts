@@ -637,6 +637,8 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
   /** The game sounds asked of EDGEwave's prepareEvent in this window, and the queue they go through. */
   const prepared = new Set<string>();
   let readying: Promise<void> = Promise.resolve();
+  /** Whether the preview asked EDGEwave for a game sound that has not been stopped since: what the "is stopped" line goes by. */
+  let sounding = false;
   /** Game sounds the preview's play does not try again in this window: EDGEwave could not play them in VS Code. */
   const noPreview = new Set<string>();
   const wave = async (): Promise<WaveApi | undefined> => {
@@ -929,13 +931,17 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         const api = await wave();
         if (!api) return game.note(`Preview: the game sound "${event}" is not played: EDGEwave is not installed`);
         if (noPreview.has(event)) return;
+        // Set before the answer: a short clip's stop can come while the play is still asked for.
+        sounding = true;
         const r = await api.playEvent({ name: event, show: false });
         if (r.ok && r.where !== "game") return game.note(`Preview: the game sound "${event}" is played through EDGEwave`);
+        sounding = false;
         noPreview.add(event);
         game.note(`Preview: the game sound "${event}" is not played here: ${r.ok ? "EDGEwave has no recording of it to play in VS Code" : (r.reason ?? "EDGEwave gave no reason")}`);
         // A music cue, or an event with no recordings, EDGEwave plays in the running game: not from a preview.
         if (r.ok) await api.stopSound?.();
       } catch (e) {
+        sounding = false;
         noPreview.add(event);
         game.note(`Preview: the game sound "${event}" is not played here: ${(e as Error).message}`);
       }
@@ -975,8 +981,11 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       try {
         const api = await wave();
         if (!api?.stopSound) return;
+        // The stop is always asked (a sound from Hear may be playing); the line is only for a sound the preview started.
+        const was = sounding;
+        sounding = false;
         await api.stopSound();
-        game.note("Preview: the game sound is stopped");
+        if (was) game.note("Preview: the game sound is stopped");
       } catch {
         // Nothing was playing, or EDGEwave is gone.
       }
