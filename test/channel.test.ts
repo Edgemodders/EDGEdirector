@@ -76,6 +76,8 @@ test("each refusal has its own name, and the app's words are kept", async () => 
     [403, "denied", "the player denied it"],
     // A request window nobody answered is no Deny: REDnode stores nothing, and the next call asks again.
     [403, "noAnswer", "No answer in the game: allow EDGEdirector in the Editor request window"],
+    // REDnode 0.105.3 on answers 408 for it.
+    [408, "noAnswer", "No answer in the game yet"],
     [422, "failed", "play threw: the scene has nobody"],
     [400, "failed", "a bad body"],
   ];

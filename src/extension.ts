@@ -344,7 +344,7 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     return { ...lineOf(s), active, startedAt: s.state === "playing" || s.state === "ended" ? s.startedAt : undefined, length: s.length };
   };
   const Denied = "You denied EDGEdirector in the game. It holds until REDnode is started again: restart the game to be asked once more.";
-  const NoAnswer = "Nobody answered REDnode's Editor request window in the game. Click Play in Game again, and choose Allow in the game.";
+  const NoAnswer = "Nobody answered REDnode's request window in the game (\"A tool asks to call a mod\"). Choose Allow there, then click Play in Game again: the request stays up in the game for some minutes, and an Allow given meanwhile is kept.";
   /** What to say for a call the player refused or did not answer; undefined for any other refusal. */
   const refused = (e: unknown): string | undefined => (e instanceof ChannelError ? (e.reason === "denied" ? Denied : e.reason === "noAnswer" ? NoAnswer : undefined) : undefined);
   /** Asks the game app twice a second what the play `id` is doing, and passes it on, until it is over. */

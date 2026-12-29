@@ -105,7 +105,9 @@ async function ask(method: "GET" | "POST", call: string, body: unknown, options:
   if (res.status === 401) throw new ChannelError("noRednode", "REDnode is not running", 401);
   if (res.status === 409) throw new ChannelError("noGame", said, 409);
   if (res.status === 404) throw new ChannelError("noApp", said, 404);
-  // REDnode answers 403 for a Deny and for a request window nobody answered (its words then start "No answer"). Only a Deny holds.
+  // A request window nobody answered: 408 from REDnode 0.105.3 on (after 280 s; the request stays up in the game for 15 minutes,
+  // and an Allow given later is kept for the next call). Before that it was a 403 whose words start "No answer". Only a Deny holds.
+  if (res.status === 408) throw new ChannelError("noAnswer", said, 408);
   if (res.status === 403) throw new ChannelError(/^no answer/i.test(said) ? "noAnswer" : "denied", said, 403);
   throw new ChannelError("failed", said, res.status);
 }
