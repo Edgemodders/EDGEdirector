@@ -627,11 +627,16 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     playEvent(o: { name: string; show?: boolean }): Promise<{ ok: boolean; reason?: string; where?: string }>;
     /** Stops what `playEvent` plays with `show: false` (EDGEwave's docs/api.md, "Playing with no tab"). */
     stopSound?(): Promise<unknown>;
-    /** Asked of EDGEwave (its #19, not there yet): makes its player and its events list ready, playing nothing. */
+    /** EDGEwave 0.6.0 on (its #19): makes its player and its events list ready, playing nothing. */
     warmUp?(): Promise<unknown>;
+    /** EDGEwave 0.6.0 on (its #19): fetches and decodes what a quiet playEvent of that name would play, playing nothing. */
+    prepareEvent?(o: { name: string }): Promise<{ ok: boolean; reason?: string; where?: string }>;
   }
   /** Whether EDGEwave was made ready for the preview's game sounds in this window. */
   let warmed = false;
+  /** The game sounds asked of EDGEwave's prepareEvent in this window, and the queue they go through. */
+  const prepared = new Set<string>();
+  let readying: Promise<void> = Promise.resolve();
   /** Game sounds the preview's play does not try again in this window: EDGEwave could not play them in VS Code. */
   const noPreview = new Set<string>();
   const wave = async (): Promise<WaveApi | undefined> => {
@@ -936,20 +941,35 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       }
     },
     warm(doc) {
-      if (warmed || !doc.tracks.some((t) => t.clips.some((c) => soundOf(c)?.event))) return;
+      const events = [...new Set(doc.tracks.flatMap((t) => t.clips.map((c) => soundOf(c)?.event).filter((e): e is string => !!e)))];
+      const fresh = events.filter((e) => !prepared.has(e));
+      if (!events.length || (warmed && !fresh.length)) return;
+      const first = !warmed;
       warmed = true;
-      void (async () => {
+      for (const e of fresh) prepared.add(e);
+      // One at a time, in the order asked: EDGEwave's own queue is one at a time too.
+      readying = readying.then(async () => {
         try {
           const api = await wave();
           if (!api) return;
-          // Without EDGEwave's own call, a search builds its events list, which is the long wait of a first sound.
-          if (api.warmUp) await api.warmUp();
-          else await api.soundEvents({ query: "ui_menu", limit: 1 });
-          game.note("Preview: EDGEwave is made ready for the scene's game sounds");
+          if (first) {
+            // Without EDGEwave's own call, a search builds its events list, which is the long wait of a first sound.
+            if (typeof api.warmUp === "function") await api.warmUp();
+            else await api.soundEvents({ query: "ui_menu", limit: 1 });
+            game.note("Preview: EDGEwave is made ready for the scene's game sounds");
+          }
+          if (typeof api.prepareEvent !== "function") return;
+          // Each sound fetched and decoded ahead (EDGEwave 0.6.0 on), so its first play does not start late and a short clip is heard.
+          for (const event of fresh) {
+            const r = await api.prepareEvent({ name: event });
+            if (r.ok) continue;
+            noPreview.add(event);
+            game.note(`Preview: the game sound "${event}" is not played here: ${r.where === "game" ? "EDGEwave has no recording of it to play in VS Code" : (r.reason ?? "EDGEwave gave no reason")}`);
+          }
         } catch {
           // The first sound is then as late as it was.
         }
-      })();
+      });
     },
     async hush() {
       try {

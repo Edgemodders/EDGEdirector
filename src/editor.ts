@@ -114,8 +114,9 @@ export interface SoundHost {
   hush(): Promise<void>;
   /**
    * A scene was read: when it has a game sound, gets EDGEwave ready once in this window (its list of
-   * events, and its player where EDGEwave offers that), so the preview's first sound does not come
-   * seconds late or not at all (seen by script on 2026-12-29). Says nothing when it cannot.
+   * events, and its player where EDGEwave offers that), and each of the scene's game sounds fetched
+   * ahead, once each, where EDGEwave offers that, so the preview's first sound does not come seconds
+   * late or not at all (seen by script on 2026-12-29). Called at every read; says nothing when it cannot.
    */
   warm(doc: SceneDoc): void;
 }
