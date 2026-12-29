@@ -275,7 +275,7 @@ EDGEdirector 0.0.26 with the game app 0.4.0. The in-game test of DR3's first par
 
 ### Test H: Weather
 
-EDGEdirector 0.0.28 with the game app 0.5.0. D6a, in the editor and then in the game. The game needs REDnode 0.67.2 or later. Use the scene of Test C.
+EDGEdirector 0.0.28 with the game app 0.5.0. D6a, in the editor and then in the game. The game needs REDnode 0.67.2 or later. Use the scene of Test C. **On game 2.51 the weather calls were off until REDnode 0.98.1 (2026-12-15), which has them again (REDnode's changelog, read on 2026-12-28; the owner's game has 0.105.3): H4 to H8 are ready to run** and on the Current Tests page since that day.
 
 | Step | Do | Expect, and say |
 |---|---|---|
