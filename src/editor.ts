@@ -112,6 +112,12 @@ export interface SoundHost {
   preview(event: string): Promise<void>;
   /** Stops the game sound the preview's play started. */
   hush(): Promise<void>;
+  /**
+   * A scene was read: when it has a game sound, gets EDGEwave ready once in this window (its list of
+   * events, and its player where EDGEwave offers that), so the preview's first sound does not come
+   * seconds late or not at all (seen by script on 2026-12-29). Says nothing when it cannot.
+   */
+  warm(doc: SceneDoc): void;
 }
 
 /** What the editor asks about a scene's spoken lines (LN1). */
@@ -281,6 +287,8 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
           // Not on disk (yet): unsaved.
         }
         const doc = readScene(document.uri.path, text);
+        // A scene with a game sound: EDGEwave is made ready, so the preview's first sound is not late.
+        this.sounds.warm(doc);
         // D6a: a scene with a weather track gets the game's weathers for its list, read once.
         // A read that fails (the bridge may not be up yet) is asked again by itself, a few times.
         if (doc.tracks.some((t) => t.kind === "weather") && !this.weathers.list().length)

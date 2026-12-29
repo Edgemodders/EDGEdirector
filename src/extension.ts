@@ -627,7 +627,11 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
     playEvent(o: { name: string; show?: boolean }): Promise<{ ok: boolean; reason?: string; where?: string }>;
     /** Stops what `playEvent` plays with `show: false` (EDGEwave's docs/api.md, "Playing with no tab"). */
     stopSound?(): Promise<unknown>;
+    /** Asked of EDGEwave (its #19, not there yet): makes its player and its events list ready, playing nothing. */
+    warmUp?(): Promise<unknown>;
   }
+  /** Whether EDGEwave was made ready for the preview's game sounds in this window. */
+  let warmed = false;
   /** Game sounds the preview's play does not try again in this window: EDGEwave could not play them in VS Code. */
   const noPreview = new Set<string>();
   const wave = async (): Promise<WaveApi | undefined> => {
@@ -930,6 +934,22 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
         noPreview.add(event);
         game.note(`Preview: the game sound "${event}" is not played here: ${(e as Error).message}`);
       }
+    },
+    warm(doc) {
+      if (warmed || !doc.tracks.some((t) => t.clips.some((c) => soundOf(c)?.event))) return;
+      warmed = true;
+      void (async () => {
+        try {
+          const api = await wave();
+          if (!api) return;
+          // Without EDGEwave's own call, a search builds its events list, which is the long wait of a first sound.
+          if (api.warmUp) await api.warmUp();
+          else await api.soundEvents({ query: "ui_menu", limit: 1 });
+          game.note("Preview: EDGEwave is made ready for the scene's game sounds");
+        } catch {
+          // The first sound is then as late as it was.
+        }
+      })();
     },
     async hush() {
       try {
