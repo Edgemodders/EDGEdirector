@@ -148,7 +148,11 @@ test("every browsing view has Filter... and Clear the Filter, and the Animations
   const anim = titleMenu as { command: string; when: string; group: string }[];
   const search = anim.find((m) => m.command === "edgedirector.searchAnimations")!;
   const searchOn = anim.find((m) => m.command === "edgedirector.searchAnimationsOn")!;
-  assert.equal(commands.get("edgedirector.searchAnimationsOn")?.icon, "$(search-fuzzy)");
+  // The filled magnifier is EDGEweb's font (tools/icons/edge-search-filled.ttf there), since VS Code has none of its own.
+  assert.equal(commands.get("edgedirector.searchAnimationsOn")?.icon, "$(edgedirector-search-filled)");
+  const filledIcon = manifest.contributes.icons["edgedirector-search-filled"].default;
+  assert.equal(filledIcon.fontCharacter, "\\E001");
+  assert.ok(fs.existsSync(path.join(__dirname, "..", filledIcon.fontPath)), "the icon's font is in the extension");
   assert.equal(commands.get("edgedirector.searchAnimationsOn")?.title, "Search...");
   assert.equal(searchOn.group, search.group);
   assert.match(search.when, /!edgedirector\.animSearch$/);
