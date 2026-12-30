@@ -813,6 +813,7 @@ EDGEdirector 0.0.54, built 2026-12-12 on the owner's yes to [the lines plan](lin
 | 14 | Add a line lane to the track with no actor, and a line to it | The voice list has no "fits" row. The line's **In the game** says it has nobody to say it |
 | 15 | Look: are a line lane and its lines easy to tell from the actor's own clips, and do the words read well on the clips? | A picture of the editor with Judy's track, her lane with two lines, and one line selected |
 | 16 | (0.0.55) Put the playhead inside a line, then outside it; mute the lane | Inside, the preview's line at the bottom of the view starts with the speaker and the words in quotes (`Judy Álvarez: "..."`), and `edgedirectorPreview.state().said` has one entry with `who` and `text`. Outside, and with the lane muted, it does not |
+| 18 | (0.0.86) On one lane put a second line so that it starts 4 s after the end of the first, then move it to 5 s after | At 4 s the second line is marked too soon: its tooltip and **In the game** say the game needs about 4.5 s after a line before the same actor speaks again (it was 3 s before 0.0.86, so 4 s passed unmarked). At 5 s the mark is gone |
 | 17 | (0.0.55) Give a lane the voice `takemura` (or another who speaks Japanese) and add one of the Japanese lines | The list, the clip and Says show the translation in plain words, with no `<kiroshi ...>` markup |
 
 | Round | Date | Result |
@@ -1278,6 +1279,7 @@ EDGEdirector 0.0.18 (first built as 0.0.16, 2026-11-17). It covers D5b: what a s
 | 8 | Add an Actor track with no actor, put a clip on it with a typed name (no animation), and select it | No **In the game** heading: a block with no animation plays nowhere |
 | 9 | Select Judy's two clips and the transition, **Save as Sequence**, replace them with the block. Select the block | Under **In the game**: the transition's line. Open the sequence in its own tab and select a clip: no **In the game** heading there (changed in 0.0.18; before, every clip said a sequence plays in the game on an actor, in a scene) |
 | 10 | Mute Judy's track and select the block | No **In the game** heading: a muted track is not played |
+| 11 | (0.0.80) Put an animation made for another rig on an actor's track (a man's on Judy's: turn the fits filter off to find one) and select it | The clip is red, and under **In the game** a line says it is left out of the game and why: it does not fit the actor, with both rigs named |
 
 | Round | Date | Steps | Result |
 |---|---|---|---|

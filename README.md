@@ -4,18 +4,18 @@
 
 <p align="center">
   <a href="https://edgemodders.github.io/EDGEdirector/"><img src="docs/assets/brand/badges/docs.svg" alt="docs: read the docs"></a>
-  <img src="docs/assets/brand/badges/status.svg" alt="status: D6b Audio">
+  <img src="docs/assets/brand/badges/status.svg" alt="status: lines in the game">
   <img src="docs/assets/brand/badges/game.svg" alt="game: Cyberpunk 2077">
   <img src="docs/assets/brand/badges/vscode.svg" alt="runs in: VS Code">
   <a href="LICENSE"><img src="docs/assets/brand/badges/license.svg" alt="license: MIT"></a>
 </p>
 
-A director's tool for Cyberpunk 2077, as a VS Code extension in the EDGE family: design and stitch animations and acting sequences for the game's characters (NPCs), and play them on characters in the running game.
+A director's tool for Cyberpunk 2077, as a VS Code extension in the EDGE family with its own app in the game: give the game's characters new animations made for a scene, in REDcode or EDGEanim, beside any of the game's own, stitch them into acting sequences with spoken lines, and play the scene on characters in the running game.
 
 **[User manual (wiki)](https://edgemodders.ai/wiki/edgedirector/)** &middot; **[Docs](https://edgemodders.github.io/EDGEdirector/)** &middot; [Changelog](CHANGELOG.md) &middot; [Tests](docs/testing.md)
 
 > [!NOTE]
-> **Status: D6b Audio, 2026-11-26. Nothing is released yet.** The design is agreed ([docs/design.md](docs/design.md)). Built, and passed in VS Code in hand tests run by script: the scene editor (a timeline of tracks and clips for `.edgedir` files), the Desk, the actor picker (the game's characters, and V), the Animations view (the game's animations, with search), real animations as clips on the lanes, the 3D preview (each actor's body playing the clip under the playhead), transitions, sequences, sets (a scene made on an EDGEbuilder scene), pins (named places in the world), a weather track, audio tracks (sound files with a waveform, and the game's own sounds by name), and **Play in Game**. By 2026-12-08 the owner's own tests of the editor have passed too (Tests A to D, and what was built since: the viewpoint, which says where V stands and looks when a scene starts, and copy and paste between scenes). Its app in the game (its own download on each release) opens, plays and adjusts a scene there: in the game it plays a scene through on time, with the playhead, Loop, the cast list and Stop working; Pause and Resume do not work right there yet, and adjust, pins, the weather and sound have not run in the game. The game was updated to 2.51 on 2026-12-08, so in-game tests wait for the frameworks to follow. The first release is what is built now, without the camera and packing a scene into a mod. What is open before it is in [docs/testing.md](docs/testing.md).
+> **Status: lines and made animations in the game, 2026-12-30 (0.0.86 with the game app 0.12.2). Nothing is released yet.** The design is agreed ([docs/design.md](docs/design.md)). Built, and passed in VS Code in hand tests run by script and by the owner: the scene editor (a timeline of tracks and clips for `.edgedir` files), the Desk, the actor picker (the game's characters, and V), the Animations view (the game's animations, with search and filter), animations as clips on the lanes, the 3D preview, transitions, sequences, sets (a scene made on an EDGEbuilder scene), pins, the viewpoint, a weather track, audio tracks, spoken lines on a line lane, and **Play in Game**. Its app in the game (its own download on each release) opens, plays and adjusts a scene there. In the game on 2.51, by script in the running game on 2026-12-28 to 30: playing a scene from the app and from VS Code, adjust, pins, the weather, sound, spoken lines with lips, and animations made in REDcode or EDGEanim all work as expected, measured where a script cannot see or hear. Known: Pause and Resume do not hold the actors there yet, spoken lines need EDGEquest's speaking scene writer (not released) and REDnode 0.105.3 or later, and whether a voice comes from where its speaker stands has not been judged by ear. The first release is what is built now, without the camera and packing a scene into a mod. What is open before it is in [docs/testing.md](docs/testing.md).
 
 ## Repo layout
 
