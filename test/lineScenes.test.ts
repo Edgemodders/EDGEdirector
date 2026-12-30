@@ -86,8 +86,9 @@ test("the cue sheet: a line's fact is set a lead before the line, and its speake
   d = addLineClip(d, s.benLane, line(2, 1), 0.4).doc;
   const { sheet, notes } = cuesOf(d);
   assert.deepEqual(sheet.lines, [
-    { t: 0, track: s.ben, slot: 1, fact: "edgedirector_line_01", seconds: 5 },
-    { t: 5, track: s.ana, slot: 2, fact: "edgedirector_line_02", seconds: 6 },
+    // `at` is the line's own time, for the notes; `t` is when its scene starts, a lead before, not before 0.
+    { t: 0, at: 0.4, track: s.ben, slot: 1, fact: "edgedirector_line_01", seconds: 5 },
+    { t: 5, at: 6, track: s.ana, slot: 2, fact: "edgedirector_line_02", seconds: 6 },
   ]);
   assert.deepEqual(sheet.cast.map((m) => m.tag), [actorTag(s.ana), actorTag(s.ben)]);
   // A scene with no lines has neither.

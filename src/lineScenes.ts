@@ -120,6 +120,8 @@ export function linesKey(lines: Spoken[]): string {
 export interface LineCue {
   /** When the slot's fact is set, in seconds: the line's start less the scene's lead, not before 0. */
   t: number;
+  /** When the line itself starts on the timeline, in seconds: what a note names. From 0.0.86; a sheet of before has none. */
+  at?: number;
   /** The speaker's actor track. */
   track: string;
   slot: number;
@@ -130,5 +132,5 @@ export interface LineCue {
 
 /** The cue of a spoken line. */
 export function lineCue(l: Spoken): LineCue {
-  return { t: Math.max(0, Math.round((l.t - LeadMs / 1000) * 1000) / 1000), track: l.track, slot: l.slot, fact: slotFact(l.slot), seconds: Math.round((LeadMs + HoldMs) / 10) / 100 + Math.round(l.line.seconds * 100) / 100 };
+  return { t: Math.max(0, Math.round((l.t - LeadMs / 1000) * 1000) / 1000), at: Math.round(l.t * 1000) / 1000, track: l.track, slot: l.slot, fact: slotFact(l.slot), seconds: Math.round((LeadMs + HoldMs) / 10) / 100 + Math.round(l.line.seconds * 100) / 100 };
 }

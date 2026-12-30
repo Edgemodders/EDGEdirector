@@ -38,8 +38,14 @@ export interface Voice {
   id: string;
 }
 
-/** The seconds a line's scene takes to end in the game after the line (REDnode's spike, 2026-12-12; how short it can be is not known). */
-export const SceneTail = 3;
+/**
+ * The seconds the game needs between the end of an actor's line and the start of their next one. A
+ * line's scene holds its speaker for 3 s after the words (`HoldMs` in src/lineScenes.ts; REDnode's
+ * spike, 2026-12-12), and the next line's scene starts 1 s before its own words (`LeadMs`): 4 s, and
+ * half a second to spare. It was 3 until 0.0.86, which let a line through that the game then left
+ * out (measured in the game on 2026-12-29: a line with 0.2 s to spare was lost to one short freeze).
+ */
+export const SceneTail = 4.5;
 
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);

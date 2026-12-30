@@ -163,26 +163,49 @@ export class Player {
 
   /**
    * Lines: starts a line's scene by its fact, for its speaker. The scene finds the speaker by their
-   * tag; REDnode refuses while the speaker is not in the world. A person is in one scene at a time,
-   * so a line that comes while the same actor's line still runs is left out, and said.
+   * tag; REDnode refuses while the speaker is not in the world. A person is in one scene at a time:
+   * a line's scene holds its speaker from a second before the words until some seconds after them.
+   * So a line that comes while the same actor's line still runs waits for it, up to `LateMs`, and is
+   * said that much late (a short freeze of the game makes a scene end that much later: seen in the
+   * game on 2026-12-29, where a line with 0.2 s to spare was left out). Past that it is left out, and said.
    */
   async say(ctx, run, cue) {
     const { scenes } = this.deps;
     const a = ctx.cast.find((x) => x.track === cue.track);
     const add = (text) => run === this.run && this.set({ notes: [...(this.st.notes ?? []), text] });
     if (!a || !ctx.speaks || !scenes?.play) return;
-    if (ctx.saying.has(cue.track)) return add(`A line of ${a.name} at ${cue.t} s was left out: the line before it had not ended in the game.`);
-    const done = (async () => {
-      try {
-        const r = await scenes.play(cue.fact, { people: [a.id], timeoutMs: Math.round((cue.seconds + 10) * 1000) });
-        if (r && r.ended === false) add(`A line of ${a.name} at ${cue.t} s did not end in the game as expected: ${r.why ?? "no reason given"}`);
-      } catch (e) {
-        add(`A line of ${a.name} at ${cue.t} s was not said: ${e.message}`);
-      }
-    })();
+    // A note names the line's own time on the timeline; its scene starts a second before it.
+    const at = cue.at ?? cue.t;
+    const LateMs = this.deps.lateMs ?? 1500;
+    const before = ctx.saying.get(cue.track);
+    if (before) {
+      // Claimed at once, so a third line that comes meanwhile waits behind this one.
+      const turn = (async () => {
+        const free = await Promise.race([before.then(() => true), new Promise((r) => setTimeout(() => r(false), LateMs))]);
+        if (free && run === this.run && this.ctx === ctx) await this.speak(ctx, run, cue, a, at, add);
+        else if (!free) add(`A line of ${a.name} at ${at} s was left out: the line before it had not ended in the game.`);
+      })();
+      ctx.saying.set(cue.track, turn);
+      await turn;
+      if (ctx.saying.get(cue.track) === turn) ctx.saying.delete(cue.track);
+      return;
+    }
+    const done = this.speak(ctx, run, cue, a, at, add);
     ctx.saying.set(cue.track, done);
     await done;
     if (ctx.saying.get(cue.track) === done) ctx.saying.delete(cue.track);
+  }
+
+  /** One line's scene, from its start to its end in the game. Never throws: what went wrong is a note. */
+  async speak(ctx, run, cue, a, at, add) {
+    const { scenes } = this.deps;
+    try {
+      // The scene's own length and a few seconds: a longer wait only keeps the speaker busy when the end is missed.
+      const r = await scenes.play(cue.fact, { people: [a.id], timeoutMs: Math.round((cue.seconds + 4) * 1000) });
+      if (r && r.ended === false) add(`A line of ${a.name} at ${at} s did not end in the game as expected: ${r.why ?? "no reason given"}`);
+    } catch (e) {
+      add(`A line of ${a.name} at ${at} s was not said: ${e.message}`);
+    }
   }
 
   /** Stops the play and removes the cast and the set. */
@@ -472,7 +495,8 @@ export class Player {
       if (run !== this.run) throw Abandoned;
       return r;
     };
-    this.st = { id: request?.id, state: "writing", text: "", scene: sheet?.scene, length: sheet?.length, late: [], notes: [] };
+    // `loop` from the first state on, so the window's Loop does not read off while the scene starts.
+    this.st = { id: request?.id, state: "writing", text: "", scene: sheet?.scene, length: sheet?.length, loop: !!request?.loop, late: [], notes: [] };
     try {
       const why = refusal(sheet);
       if (why) throw new Error(why);

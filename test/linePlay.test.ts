@@ -103,11 +103,25 @@ test("Stop lets a line that has started end before its speaker is removed", asyn
 
 test("a line that comes while the same actor's line still runs is left out, with a note", async () => {
   const g = game(200);
-  const p = new Player({ world: g.world, player: async () => V, archives: g.archives, scenes: g.scenes, warmMs: 5, leadMs: 5 });
+  // The line before runs 200 ms; the next one waits 20 ms for it, no longer.
+  const p = new Player({ world: g.world, player: async () => V, archives: g.archives, scenes: g.scenes, warmMs: 5, leadMs: 5, lateMs: 20 });
+  const two = [...one, { t: 0.1, at: 1.1, track: "t1", slot: 2, fact: "edgedirector_line_02", seconds: 0.1 }];
+  await p.play({ id: "a", sheet: sheet(two, 5), lines: packed });
+  // The note names the line's own time, not its scene's start.
+  await until(() => (p.state().notes ?? []).some((n: string) => /at 1\.1 s was left out: the line before it had not ended/.test(n)));
+  assert.equal(g.calls.some((c) => c.startsWith("line edgedirector_line_02")), false);
+  await p.stop();
+});
+
+test("a line that comes just before the same actor's line has ended waits for it, and is said late", async () => {
+  const g = game(200);
+  const p = new Player({ world: g.world, player: async () => V, archives: g.archives, scenes: g.scenes, warmMs: 5, leadMs: 5, lateMs: 1000 });
   const two = [...one, { t: 0.1, track: "t1", slot: 2, fact: "edgedirector_line_02", seconds: 0.1 }];
   await p.play({ id: "a", sheet: sheet(two, 5), lines: packed });
-  await until(() => (p.state().notes ?? []).some((n: string) => /was left out: the line before it had not ended/.test(n)));
-  assert.equal(g.calls.some((c) => c.startsWith("line edgedirector_line_02")), false);
+  await until(() => g.calls.some((c) => c.startsWith("line edgedirector_line_02")));
+  // After the first line's end, never beside it: a person is in one scene at a time.
+  assert.ok(g.calls.indexOf("line-end edgedirector_line_01") < g.calls.findIndex((c) => c.startsWith("line edgedirector_line_02")));
+  assert.equal((p.state().notes ?? []).some((n: string) => /left out/.test(n)), false);
   await p.stop();
 });
 
