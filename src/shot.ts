@@ -38,16 +38,18 @@ export const DefaultFov = 50;
 export const DefaultHeight = 1.6;
 /** V's eyes above V's feet, and the lens the preview gives V's own view (the game's is the player's own setting). */
 export const Eye = 1.7;
-export const VFov = 70;
+export const VFov = 51;
 export const MaxGlide = 30;
 
 /**
- * A lens is taken as the angle across the picture's width on a 16:9 screen, which is how the game's
- * own field of view setting reads. (Unverified for a spawned camera: the camera's test in the game
- * measures it.) The preview's renderer wants the angle over the height.
+ * A lens is the angle over the picture's HEIGHT, which is what a spawned camera's `SetFOV` takes in
+ * the game (measured in the camera's test on 2026-12-30: a lens of 60 framed an actor as 60 over the
+ * height does, not as 60 across the width). The preview's renderer takes the same angle, so the
+ * number goes to both as it is. This is the angle across a 16:9 picture's width for it, for the
+ * camera shapes and for what a shot has in its frame. V's own lens above is the game's default
+ * setting, 80 across, read over the height.
  */
-export const verticalFov = (fov: number) => (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (9 / 16)) * 180) / Math.PI;
-export const fromVerticalFov = (v: number) => (2 * Math.atan(Math.tan((v * Math.PI) / 360) * (16 / 9)) * 180) / Math.PI;
+export const widthFov = (fov: number) => (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (16 / 9)) * 180) / Math.PI;
 
 const Near = 0.001;
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -155,7 +157,7 @@ function sees(view: View, p: Place): boolean {
   const pitch = (view.pitch * Math.PI) / 180;
   const f = { x: -Math.sin(yaw) * Math.cos(pitch), y: Math.cos(yaw) * Math.cos(pitch), z: Math.sin(pitch) };
   const cos = (d.x * f.x + d.y * f.y + d.z * f.z) / far;
-  return cos >= Math.cos((view.fov * Math.PI) / 360);
+  return cos >= Math.cos((widthFov(view.fov) * Math.PI) / 360);
 }
 
 /** Whether V, standing at the viewpoint, is in a shot's frame. False where V's place is not known. */
@@ -264,8 +266,12 @@ export function shotCues(doc: SceneDoc): { cues: ShotCue[]; notes: { clip: strin
   const cues: ShotCue[] = [];
   const notes: { clip: string; text: string }[] = [];
   if (!track) return { cues, notes };
-  for (const c of shots(doc)) {
+  const all = shots(doc);
+  for (const c of all) {
     const s = shotOf(c)!;
+    // A glide with no shot on before it starts at V's eyes: V's own body is in the way at its start.
+    if (s.glide > 0 && !all.some((p) => p !== c && Math.abs(clipEnd(p) - c.start) < Near))
+      notes.push({ clip: c.id, text: "This glide starts from V's own eyes, so the view passes through V's body on the way out: for about half a second V's clothes fill the bottom of the picture (seen in the game)." });
     const v = viewOfShot(doc, s);
     cues.push({ t: c.start, end: clipEnd(c), at: tidyPlace(v.at), yaw: tidy(v.yaw, 10), pitch: tidy(v.pitch, 10), fov: tidy(v.fov, 10), glide: s.glide, clip: c.id });
     if (aimsAtActor(s.aim) && !aimedAt(doc, s)) notes.push({ clip: c.id, text: "The actor this shot aims at is no longer in the scene: it looks along Forward. Choose who it aims at again." });

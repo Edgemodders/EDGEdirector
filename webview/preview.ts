@@ -11,7 +11,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { markOf, type Mark, type SceneDoc, type Track } from "../src/doc";
 import { bodies, bodyKey, bodyWant, clipKey, clipWant, clipsNear, poseAt, type BodyWant, type ClipWant } from "../src/pose";
 import { lineOf, speakerOf } from "../src/line";
-import { cameraAt, cameraTrack, fromVerticalFov, shotAt, shotLabel, shotOf, verticalFov, viewOfShot, type View } from "../src/shot";
+import { cameraAt, cameraTrack, shotAt, shotLabel, shotOf, viewOfShot, type View } from "../src/shot";
 import { skyAt, weatherAt, weatherLabel, type SkyLayer, type Tint } from "../src/weather";
 
 /** The host's answer to a `want`. */
@@ -370,10 +370,10 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       (o as THREE.LineSegments).geometry?.dispose();
     }
     for (const { id, view } of views) {
-      // A pyramid from the camera's place to a frame 0.6 m ahead, as wide as the lens, with a tick on its top edge.
+      // A pyramid from the camera's place to a frame 0.6 m ahead, as tall as the lens, with a tick on its top edge.
       const d = 0.6;
-      const w = Math.tan((view.fov * Math.PI) / 360) * d;
-      const h = (w * 9) / 16;
+      const h = Math.tan((view.fov * Math.PI) / 360) * d;
+      const w = (h * 16) / 9;
       const corners = [[-w, h, -d], [w, h, -d], [w, -h, -d], [-w, -h, -d]];
       const pts: number[] = [];
       corners.forEach((c, n) => pts.push(0, 0, 0, ...c, ...c, ...corners[(n + 1) % 4]));
@@ -399,7 +399,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     const flat = Math.hypot(d.x, d.z);
     const r = (n: number, k: number) => Math.round(n * k) / k;
     const yaw = flat < 1e-6 ? 0 : (((Math.atan2(-d.x, -d.z) * 180) / Math.PI) % 360 + 360) % 360;
-    return { at: { x: r(camera.position.x, 1000), y: r(-camera.position.z, 1000), z: r(camera.position.y, 1000) }, yaw: r(yaw, 10) % 360, pitch: r((Math.atan2(d.y, flat) * 180) / Math.PI, 10), fov: r(fromVerticalFov(camera.fov), 10) };
+    return { at: { x: r(camera.position.x, 1000), y: r(-camera.position.z, 1000), z: r(camera.position.y, 1000) }, yaw: r(yaw, 10) % 360, pitch: r((Math.atan2(d.y, flat) * 180) / Math.PI, 10), fov: r(camera.fov, 10) };
   };
   const lens = (vertical: number) => {
     if (Math.abs(camera.fov - vertical) < 1e-4) return;
@@ -410,7 +410,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   const seeFrom = (v: View) => {
     camera.position.copy(hereOf(v.at));
     controls.target.copy(camera.position).addScaledVector(aheadOf(v), 3);
-    lens(verticalFov(v.fov));
+    lens(v.fov);
     controls.update();
     showView();
   };
@@ -788,7 +788,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       through: throughOn,
       shot: shownShot,
       shots: shotMarks.children.length,
-      fov: Math.round(fromVerticalFov(camera.fov) * 10) / 10,
+      fov: Math.round(camera.fov * 10) / 10,
       bodies: [...standing.values()].filter((s) => s.root).length,
       props: boxes.children.length,
       paths: pathLines.children.length,

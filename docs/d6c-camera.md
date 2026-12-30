@@ -103,8 +103,8 @@ Choices made while building, each small:
 
 | Thing | Choice |
 |---|---|
-| The lens number | Taken as the angle across the width of a 16:9 picture, as the game's own field of view setting reads. **Unverified for a spawned camera**: Test M's M6 compares the two frames. A shot made from the free view has 65.8°, which is the preview's own lens read that way |
-| V's own view in a gap, in the editor | From the viewpoint at 1.7 m, level, with a lens of 70°. The game's is the player's own setting. On a set or at a place of its own, where V stands is not known, and the view stays where it was |
+| The lens number | **The angle over the picture's height** (from 0.0.89). In 0.0.87 and 0.0.88 the editor took it as the angle across a 16:9 picture's width; Test M's M6 measured that the game's spawned camera takes it over the height (a lens of 60: the actor filled 34.4% of the picture's height in the game and 63.8% in the editor, and 60 over the height gives 36%), so every shot looked wider in the game. Now the same number goes to the preview's renderer and to the game as it is. Measured with one lens, from two pictures: a second lens is to be measured. A shot made from the free view has 40°, the preview's own lens |
+| V's own view in a gap, in the editor | From the viewpoint at 1.7 m, level, with a lens of 51° (the game's default of 80 across, read over the height). The game's is the player's own setting. On a set or at a place of its own, where V stands is not known, and the view stays where it was |
 | A new shot's length | 3 s |
 | The view moved with Through the Camera on | It changes the selected shot only when that shot is the one under the playhead and its glide is over; else the view goes back. A shot that aims at an actor keeps its aim and takes the place |
 | A looping scene whose last shot runs to its end | The view is not given back to V between rounds |

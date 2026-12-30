@@ -6,7 +6,7 @@ import { turn } from "../director/camera";
 import { Player, refusal } from "../director/play.mjs";
 import { cuesOf, playable, type CueSheet } from "../src/cues";
 import { addClip, addTrack, EditError, findClip, newDoc, pasteTrack, setActor, setMark, setPlace, trimClip, type SceneDoc } from "../src/doc";
-import { addShotClip, cameraAt, fromVerticalFov, lookAt, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, verticalFov, vView, type View } from "../src/shot";
+import { addShotClip, cameraAt, lookAt, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
 import { clipTip } from "../src/tip";
 
 const view = (more: Partial<View> = {}): View => ({ at: { x: 2, y: -4, z: 1.5 }, yaw: 30, pitch: -5, fov: 60, ...more });
@@ -76,7 +76,7 @@ test("a shot aims at an actor's mark, and follows it", () => {
 test("through the camera: the shot under the playhead, V's view in a gap, and a straight glide", () => {
   let doc = filmed();
   // In front of V: a gap shows V's own view, from the viewpoint at eye height.
-  assert.deepEqual(vView(doc), { at: { x: 0, y: -3, z: 1.7 }, yaw: 0, pitch: 0, fov: 70 });
+  assert.deepEqual(vView(doc), { at: { x: 0, y: -3, z: 1.7 }, yaw: 0, pitch: 0, fov: 51 });
   assert.equal(cameraAt(doc, 0.5)?.clip, undefined);
   assert.deepEqual(cameraAt(doc, 0.5)?.at, { x: 0, y: -3, z: 1.7 });
   assert.equal(cameraAt(doc, 2)?.clip, "c1");
@@ -94,9 +94,8 @@ test("through the camera: the shot under the playhead, V's view in a gap, and a 
   const placed = setPlace(doc, { at: [10, 20, 3], yaw: 0 });
   assert.equal(cameraAt(placed, 0.5), undefined);
   assert.equal(cameraAt(placed, 1.5)?.gliding, undefined);
-  // The lens: the angle across a 16:9 picture, and the renderer's angle over its height.
-  assert.ok(Math.abs(fromVerticalFov(verticalFov(60)) - 60) < 1e-9);
-  assert.ok(Math.abs(verticalFov(90) - 58.7155) < 1e-3);
+  // The lens is the angle over the picture's height; across a 16:9 picture's width it is wider.
+  assert.ok(Math.abs(widthFov(36) - 60.02) < 0.01);
 });
 
 test("the cue sheet has the shots, and the notes say what the game shows", () => {
@@ -110,7 +109,11 @@ test("the cue sheet has the shots, and the notes say what the game shows", () =>
   // A scene with only shots plays.
   assert.ok(playable(sheet));
   assert.equal(refusal(sheet), undefined);
-  assert.deepEqual(notes.map((n) => [n.kind, n.clip, n.text.slice(0, 9)]), [["shot", "c2", "The glide"]]);
+  // The first shot, 60° over the height, is wide enough across to have V's starting place in its frame.
+  assert.deepEqual(notes.map((n) => [n.kind, n.clip, n.text.slice(0, 9)]), [["shot", "c1", "V's place"], ["shot", "c2", "The glide"]]);
+  // A glide with no shot on before it starts at V's eyes, and says that V's body is in the way.
+  assert.match(cuesOf(setShot(doc, "c1", { glide: 1 })).notes.map((n) => n.text).join(" "), /starts from V's own eyes/);
+  assert.doesNotMatch(notes.map((n) => n.text).join(" "), /V's own eyes/);
   // A shot from behind V, looking Forward, has V in its frame; one that looks away has not.
   const behind = setShot(doc, "c1", { at: { x: 0, y: -6, z: 1.7 }, aim: { yaw: 0, pitch: 0 } });
   assert.ok(seesV(behind, shotOf(findClip(behind, "c1")!.clip)!));
