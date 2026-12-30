@@ -36,6 +36,8 @@ nav:
     url: /d5-play-in-game.html
   - title: D6 Audio, camera, weather
     url: /d6-audio-camera-weather.html
+  - title: D6c Camera
+    url: /d6c-camera.html
   - title: The game app
     url: /game-app.html
   - title: Play in Game through REDnode

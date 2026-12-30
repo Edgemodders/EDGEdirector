@@ -64,6 +64,8 @@ Each part is a document rule, a piece of the editor, a kind of cue, and a step i
 
 ## Camera (D6c)
 
+**The camera's plan in detail is [D6c Camera](d6c-camera.html)** (written 2026-12-30, for the owner's review). The table below is the first sketch it grew from.
+
 | Thing | Plan |
 |---|---|
 | The clip | A shot: `"shot": { "at": { x, y, z }, "aim": { yaw, pitch } or { "track": "<id>", "height": 1.6 }, "fov": 50 }`. Places are metres from the scene's origin, as actors' marks are. The clip's length is how long the shot is held |
