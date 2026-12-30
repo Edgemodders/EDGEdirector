@@ -282,6 +282,8 @@ function say(text: string, bad = false) {
 function commit(next: SceneDoc) {
   if (next === doc) return;
   doc = next;
+  // A refusal's red line does not outstay the next change that is taken.
+  if ($("status").classList.contains("bad")) $("status").textContent = "";
   send({ type: "edit", doc });
   if (playing) sound.play(doc, playhead);
   render();
@@ -1650,7 +1652,7 @@ function trimDrag(ev: MouseEvent, clip: Clip, edge: "start" | "end") {
 function newClip(trackId: string, at: number, kind?: "transition") {
   // D6c: on the camera track a new clip is a shot from the preview's view.
   const camera = doc && findTrack(doc, trackId)?.kind === "camera";
-  const made = attempt((d) => (camera ? addShotClip(d, trackId, { start: Math.max(0, at), view: preview.shotNow() }) : addClip(d, trackId, { start: Math.max(0, at), length: kind ? 0.4 : 1, kind })));
+  const made = attempt((d) => (camera ? addShotClip(d, trackId, { start: toFrame(d, Math.max(0, at)), view: preview.shotNow() }) : addClip(d, trackId, { start: Math.max(0, at), length: kind ? 0.4 : 1, kind })));
   if (!made) return;
   sel = new Set([made.id]);
   selTrack = trackId;
@@ -1831,6 +1833,8 @@ function stopPlay(back = false) {
   if (back) playhead = was ? playFrom : 0;
   if (doc) {
     playhead = toFrame(doc, playhead);
+    // A playhead sent back out of a zoomed-in timeline's sight: the timeline goes back with it.
+    if (back && (playhead < viewStart || playhead > viewStart + width() * spp)) viewStart = Math.max(0, playhead - 20 * spp);
     render();
   }
 }

@@ -666,10 +666,13 @@ EDGEdirector 0.0.87 with the game app 0.13.0, built 2026-12-30 (C1 to C5 of [the
 | 18 | Remove every actor track's clips but keep the shots, save, and press **Play in Game** | The scene still plays: the cameras are made and the shots printed, with no `spawn` |
 | 19 | Mute the camera track (M) and press **Play in Game** | No `camera` line; the scene plays without shots |
 | 20 | **Look:** with Through the Camera off, are the two camera shapes easy to see and tell apart (which is under the playhead), and is it clear which way each looks? | The owner's yes or no, from the script's picture |
+| 21 | (0.0.88) Zoom the timeline in, and double-click the camera lane between two frames | The new shot's Start is on a frame (a whole number of frames in the inspector's Frames line) |
+| 22 | (0.0.88) Type 5 in a shot's **Lens (°)**, then 30 | The red line about the lens is gone as soon as 30 is taken |
+| 23 | (0.0.88) Zoom the timeline in, play to the scene's end, and press Stop | The playhead is at 0 and in sight: the timeline has gone back with it |
 
 | Round | When | Who | Result |
 |---|---|---|---|
-| | | | Not run yet |
+| 1 | 2026-12-30 | The EDGEweb session, by script in EDGEkit (0.0.87 at `6993336`, the stand-in at 0.13.0, about 12:27 to 12:40) | **20 of 20 as expected.** Step 3: a clip at 1 s, 3 s long, 65.8°; a view at [0.944, 5.327, -3.028] gave Right 0.944, Height 5.327, Forward 3.028, Turn 162.7, Pitch -54.4. Step 9: V's view until 1 s, Shot 1, then "Shot 2 30°, gliding in" from 4.05 to 4.91 s with the lens going from 64.1 down to 33.1 (30 by 5.05 s), and V's view after 7 s. Steps 10 and 11: the drag changed Shot 1 and Ctrl+Z took it back; with the playhead in Shot 2 the view went back and neither changed. Step 15: `camera` twice; `shot` camera 1 at (2.8, 1.2, 1.9), yaw 45, pitch -8, fov 65.8, `camera-on` 0; `shot` camera 2 at (-2.8, 1.4, 1.7), yaw 311.6, pitch -2.4, fov 30, `camera-on` 1; `view-back`, `camera-off` twice. Step 16: `view-back`, off twice, remove twice, then the cast. Step 17: no new `shot` or `camera-on` at Pause and Resume. Step 18: cameras and shots, no `spawn`. Step 19: no `camera` line. **Step 20, the Look, was judged by EDGEweb from its picture and not sent to the owner: yes** (the shapes swap yellow and grey with the playhead, the frame shows which way each looks, the small triangle shows up). Four small things, none failed a step: a double-click on the lane made a shot off the frame grid (Start 4.243 with the playhead at 4.233), and one exactly on a shot's end edge takes the edge and makes nothing; a refusal's red line stayed after the next value was taken; transitions stay on a lane when all of an actor's clips are deleted (the scene was 0.3 s longer for one); after playing to the end in a zoomed-in timeline, Stop put the playhead at 0 out of sight. **0.0.88** has three of them (steps 21 to 23, not run); the transitions left on a lane are as they always were, and stay |
 
 ## Paths from a set
 
