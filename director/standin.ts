@@ -79,6 +79,16 @@ const player = new Player({
   },
   soundFile: async (from: string) => fetchSound(from, path.join(playDir(), "standin-data")),
   freeze: (id: Id, on: boolean) => call(on ? "hold" : "release", [id.hash], undefined, 5),
+  // D6c: the scene's cameras are printed: made, put in place with a lens, switched on (with the
+  // glide's seconds, 0 for a cut), the view given back to V, switched off, removed.
+  cameras: {
+    make: (name: string, position: unknown) => call("camera", [name, position], { name }, 5),
+    aim: (cam: { name: string }, position: unknown, yaw: number, pitch: number, fov: number) => call("shot", [cam.name, position, { yaw, pitch, fov }], undefined, 5),
+    on: (cam: { name: string }, blend: number) => call("camera-on", [cam.name, blend], undefined, 2),
+    toV: (blend: number) => call("view-back", [blend], undefined, 2),
+    off: (cam: { name: string }) => call("camera-off", [cam.name], undefined, 1),
+    remove: (cam: { name: string }) => call("camera-remove", [cam.name], true, 1),
+  },
   // Lines (LN4): the swap and each line's scene are printed. A line's scene ends after --line-ms
   // (1500 by default), as REDnode's scenes.play answers at the scene's end; --no-lines stands in for
   // a REDnode from before 0.92.3, which has neither call.

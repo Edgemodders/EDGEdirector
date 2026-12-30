@@ -5,6 +5,7 @@ import { clipEnd, markOf, playOf, sceneLength, transitionOf, unfit, type Clip, t
 import { lineNotes } from "./line";
 import { actorTag, lineCue, spokenLines, type LineCue } from "./lineScenes";
 import { flat, joinOf } from "./pose";
+import { cameraTrack, shotCues } from "./shot";
 import { soundCues, type Category } from "./sound";
 import { weatherCues, weatherTrack } from "./weather";
 
@@ -66,12 +67,19 @@ export interface CueSheet {
    * cast member has `tag`. Absent when the scene has none.
    */
   lines?: LineCue[];
+  /**
+   * D6c: the camera's shots, each from `t` to `end`: where the camera is and the way it looks, in
+   * the scene's own space (metres right, forward and up from the origin; a turn as a mark's, a pitch
+   * up above 0), the lens, and the seconds it glides in over. Where no shot is, the view is V's.
+   * Absent when the scene has none; a game app from before 0.13.0 leaves the list out.
+   */
+  shots?: { t: number; end: number; at: { x: number; y: number; z: number }; yaw: number; pitch: number; fov: number; glide: number }[];
 }
 
-/** Whether a cue sheet has anything for the game: somebody to play, a weather to hold, or a sound. */
-export const playable = (sheet: CueSheet): boolean => sheet.cast.length > 0 || (sheet.weather?.length ?? 0) > 0 || (sheet.sounds?.length ?? 0) > 0;
+/** Whether a cue sheet has anything for the game: somebody to play, a weather to hold, a sound, or a shot. */
+export const playable = (sheet: CueSheet): boolean => sheet.cast.length > 0 || (sheet.weather?.length ?? 0) > 0 || (sheet.sounds?.length ?? 0) > 0 || (sheet.shots?.length ?? 0) > 0;
 
-export type GameNoteKind = "in" | "speed" | "made" | "unfit" | "transition" | "cut" | "player" | "noActor" | "noRig" | "standIn" | "weather" | "sound" | "line";
+export type GameNoteKind = "in" | "speed" | "made" | "unfit" | "transition" | "cut" | "player" | "noActor" | "noRig" | "standIn" | "weather" | "sound" | "line" | "shot";
 
 /** One thing the game will not play as the preview shows it. */
 export interface GameNote {
@@ -203,6 +211,11 @@ export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; note
     said.push(lineCue(l));
   }
   if (said.length) sheet.lines = said;
+  // D6c: the camera track's shots.
+  const shots = shotCues(doc);
+  const cam = cameraTrack(doc);
+  if (cam) for (const n of shots.notes) notes.push({ kind: "shot", track: cam.id, clip: n.clip, text: n.text });
+  if (shots.cues.length) sheet.shots = shots.cues.map(({ clip: _clip, ...cue }) => cue);
   return { sheet, notes };
 }
 

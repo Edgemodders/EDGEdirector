@@ -11,6 +11,7 @@ import { deskDir, Kind, listDesk } from "../src/desk";
 import { clipEnd, markOf, sceneLength, type Clip, type Mark, type SceneDoc } from "../src/doc";
 import { follow, formatPins, linkPins, markPin, parsePins, PinsEnding, pinsOf, placePin, usedPins, type Pin, type PinsLink } from "../src/pins";
 import { soundsFor, stageFor, type PlayStage } from "../src/play";
+import { shotLabel, shotOf } from "../src/shot";
 import { soundLabel, soundOf } from "../src/sound";
 import { lineLabel } from "../src/line";
 import { linesFor, type PlayLines } from "../src/lineFiles";
@@ -130,9 +131,9 @@ export function viewOf(file: string, doc: SceneDoc, roots: Roots): { view: Scene
     name: t.name,
     kind: t.kind,
     ...(t.actor?.name ? { who: t.actor.name } : {}),
-    cast: cast.has(t.id) || (t.kind === "weather" && !t.mute && t.clips.some((c) => weatherOf(c))) || (t.kind === "audio" && !t.mute && t.clips.some((c) => soundOf(c))),
+    cast: cast.has(t.id) || (t.kind === "weather" && !t.mute && t.clips.some((c) => weatherOf(c))) || (t.kind === "audio" && !t.mute && t.clips.some((c) => soundOf(c))) || (t.kind === "camera" && !t.mute && t.clips.some((c) => shotOf(c))),
     ...(t.kind === "actor" && t.actor ? { mark: markOf(doc, t.id), ...(doc.set && fromOf(t) ? { placed: true } : {}), ...(markPin(t) ? { pin: markPin(t) } : {}) } : {}),
-    clips: t.clips.map((c) => ({ id: c.id, kind: c.kind, start: c.start, end: clipEnd(c), label: String(weatherOf(c) ? (c.name ?? weatherLabel(weatherOf(c)!.state)) : (c.name ?? soundLabel(c) ?? lineLabel(c) ?? label(c))), played: (c.kind !== "transition" && jumps.has(`${t.id} ${c.start}`)) || c.kind === "sequence" || (!!weatherOf(c) && !t.mute) || (!!soundOf(c) && !t.mute) })),
+    clips: t.clips.map((c) => ({ id: c.id, kind: c.kind, start: c.start, end: clipEnd(c), label: String(weatherOf(c) ? (c.name ?? weatherLabel(weatherOf(c)!.state)) : (c.name ?? soundLabel(c) ?? lineLabel(c) ?? (t.kind === "camera" ? shotLabel(t, c) : label(c)))), played: (c.kind !== "transition" && jumps.has(`${t.id} ${c.start}`)) || c.kind === "sequence" || (!!weatherOf(c) && !t.mute) || (!!soundOf(c) && !t.mute) || (!!shotOf(c) && !t.mute) })),
   }));
   const view: SceneView = { file, name: doc.name, length: Math.max(sheet.length, sceneLength(doc)), tracks, notes: notes.map((n) => n.text) };
   const anchor = doc.anchor as { mode: string; at?: [number, number, number]; yaw?: number };

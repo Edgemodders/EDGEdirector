@@ -51,6 +51,7 @@ import { cuesOf, notesFor, type MadeClips } from "../src/cues";
 import { fromOf, type Stage } from "../src/set";
 import { frameOf as placeFrame, markAtPin, markFrom, markPin, pinsOf, placeAtPin, placePin, unlinkPins } from "../src/pins";
 import { joinOf, transitionNote } from "../src/pose";
+import { addShotClip, aimedAt, aimsAtActor, cameraAt, DefaultHeight, FovRange, setShot, shotLabel, shotOf } from "../src/shot";
 import { DefaultBlend, setWeather, weatherLabel, weatherOf } from "../src/weather";
 import { Categories, CategoryNames, MaxVolume, setSound, soundLabel, soundOf } from "../src/sound";
 import { addLineTrack, lineLabel, lineOf, lineTrackOf, SceneTail, speakerOf, voiceOf } from "../src/line";
@@ -117,6 +118,24 @@ function keepView() {
 // The 3D preview above the timeline (D3). It follows the document, the playhead and the selection.
 const preview = mountPreview($("stage"), $("previewNote"), send);
 $("frame").addEventListener("click", () => preview.frame());
+// D6c: Through the Camera. The button is shown while the scene has a camera track (render()).
+$("through").addEventListener("click", () => setThrough(!preview.through()));
+function setThrough(on: boolean) {
+  const now = preview.through(on);
+  $("through").classList.toggle("on", now);
+  $("through").setAttribute("aria-pressed", String(now));
+  $<HTMLButtonElement>("frame").disabled = now;
+}
+// The view moved by hand with Through the Camera on: it becomes the selected shot's, when that
+// shot is the one under the playhead and the view has arrived at it. Else the view goes back.
+preview.moved((view) => {
+  const one = doc && sel.size === 1 ? findClip(doc, [...sel][0]) : undefined;
+  const shot = one && shotOf(one.clip);
+  const now = doc ? cameraAt(doc, playhead) : undefined;
+  if (one && shot && now?.clip === one.clip.id && now.gliding === undefined && !one.track.lock)
+    change((x) => setShot(x, one.clip.id, aimsAtActor(shot.aim) ? { at: view.at } : { at: view.at, aim: { yaw: view.yaw, pitch: view.pitch } }));
+  else draw();
+});
 (window as unknown as { edgedirectorPreview: unknown }).edgedirectorPreview = preview;
 // The scene's sound files (D6b): their waveforms on the lanes, and heard when the preview plays.
 const sound = mountSound((m) => vscode.postMessage(m));
@@ -354,7 +373,7 @@ const laneTop = (i: number) => Ruler + i * Lane;
 /** The colour of a clip that does not fit its actor's rig. */
 const Unfit = "#ff5a5a";
 
-const clipLabel = (c: Clip) => c.name ?? (c.anim as { name?: string } | undefined)?.name ?? (weatherOf(c) ? weatherLabel(weatherOf(c)!.state) : undefined) ?? soundLabel(c) ?? lineLabel(c) ??(c.kind === "sequence" ? `▸ ${seqOf(c)?.name || "sequence"}` : c.kind === "transition" ? "transition" : c.kind);
+const clipLabel = (c: Clip, t?: Track) => (c.kind === "camera" && t ? shotLabel(t, c) : undefined) ?? c.name ??(c.anim as { name?: string } | undefined)?.name ?? (weatherOf(c) ? weatherLabel(weatherOf(c)!.state) : undefined) ?? soundLabel(c) ?? lineLabel(c) ??(c.kind === "sequence" ? `▸ ${seqOf(c)?.name || "sequence"}` : c.kind === "transition" ? "transition" : c.kind);
 
 /** A clip's box in the lane: a transition is a thin band along the top, over the join, clear of the clips' names. */
 function box(c: Clip, lane: number) {
@@ -464,6 +483,20 @@ function draw() {
           g.stroke();
           g.globalAlpha = t.mute ? 0.35 : 1;
         }
+        // D6c: a shot's glide is a ramp at the clip's start, rising over the time the view takes to arrive.
+        const glide = shotOf(c)?.glide ?? 0;
+        if (glide > 0) {
+          const gw = Math.min(b.w, glide / spp);
+          g.globalAlpha = (t.mute ? 0.35 : 1) * 0.4;
+          g.fillStyle = paint;
+          g.beginPath();
+          g.moveTo(b.x, b.y + b.h);
+          g.lineTo(b.x + gw, b.y);
+          g.lineTo(b.x + gw, b.y + b.h);
+          g.closePath();
+          g.fill();
+          g.globalAlpha = t.mute ? 0.35 : 1;
+        }
         const p = playOf(c);
         if (p && p.loops > 1) {
           // A tick where each loop starts again.
@@ -490,10 +523,10 @@ function draw() {
         g.clip();
         g.fillStyle = k.fg;
         g.font = `11px ${k.font}`;
-        g.fillText(clipLabel(c), Math.max(b.x, 0) + 6, b.y + 11);
+        g.fillText(clipLabel(c, t), Math.max(b.x, 0) + 6, b.y + 11);
         g.fillStyle = k.dim;
         g.font = `10px ${k.font}`;
-        g.fillText(`${c.length.toFixed(2)} s${soundOf(c)?.event ? "  ·  game sound" : ""}`, Math.max(b.x, 0) + 6, b.y + 22);
+        g.fillText(`${c.length.toFixed(2)} s${soundOf(c)?.event ? "  ·  game sound" : ""}${shotOf(c)?.glide ? `  ·  glides in ${shotOf(c)!.glide} s` : ""}`,Math.max(b.x, 0) + 6, b.y + 22);
         g.restore();
       }
       g.globalAlpha = 1;
@@ -790,6 +823,50 @@ function drawInspector() {
       if (!w) box.append(note("No weather yet: the clip does nothing in the game until it has one."));
       else box.append(note("The clip's length is how long the weather is held. The preview names it and tints the view; it draws no rain or fog."));
     }
+    // D6c: a camera clip is a shot: where the camera stands, where it looks, its lens, and how the view arrives.
+    if (clip.kind === "camera") {
+      const s = shotOf(clip);
+      const fromView = () => {
+        const v = preview.shotNow();
+        change((x) => setShot(x, clip.id, { at: v.at, aim: { yaw: v.yaw, pitch: v.pitch }, ...(s ? {} : { fov: Math.min(FovRange[1], Math.max(FovRange[0], v.fov)) }) }));
+      };
+      if (!s) box.append(note("No shot yet: the clip does nothing in the game until it has one."), action("Shot from View", "Make this clip a shot from the preview's view as it stands: its place, the way it looks and its lens", fromView));
+      else {
+        const free = (id: string, value: number, step: number, done: (v: number) => void) => {
+          const i = numberInput(id, value, step, done);
+          i.removeAttribute("min");
+          return i;
+        };
+        const actors = d.tracks.filter((t) => t.kind === "actor");
+        const at = aimsAtActor(s.aim) ? s.aim.track : "";
+        const gone = !!at && !aimedAt(d, s);
+        box.append(
+          field("Right (m)", free("f-shotx", s.at.x, 0.1, (v) => change((x) => setShot(x, clip.id, { at: { x: v } })))),
+          field("Forward (m)", free("f-shoty", s.at.y, 0.1, (v) => change((x) => setShot(x, clip.id, { at: { y: v } })))),
+          field("Height (m)", free("f-shotz", s.at.z, 0.1, (v) => change((x) => setShot(x, clip.id, { at: { z: v } })))),
+          field(
+            "Aims",
+            choice("f-shotaim", at, [["", "By its own angles"], ...actors.map((t): [string, string] => [t.id, `At ${t.actor?.name ?? t.name}`]), ...(gone ? [[at, "At an actor who is gone", true] as [string, string, boolean]] : [])], (v) =>
+              change((x) => setShot(x, clip.id, { aim: v ? { track: v } : { yaw: undefined } })),
+            ),
+          ),
+        );
+        if (aimsAtActor(s.aim)) {
+          const height = s.aim.height;
+          box.append(field("At height (m)", free("f-shotheight", height, 0.1, (v) => change((x) => setShot(x, clip.id, { aim: { height: v } })))), note(`The camera looks at the actor's mark, ${height === DefaultHeight ? "at a standing person's face" : `${height} m up`}, and follows the mark when it is moved.`));
+        } else
+          box.append(
+            field("Turn (°)", free("f-shotyaw", s.aim.yaw, 5, (v) => change((x) => setShot(x, clip.id, { aim: { yaw: v } })))),
+            field("Pitch (°)", free("f-shotpitch", s.aim.pitch, 5, (v) => change((x) => setShot(x, clip.id, { aim: { pitch: v } })))),
+          );
+        box.append(
+          field("Lens (°)", numberInput("f-shotfov", s.fov, 5, (v) => change((x) => setShot(x, clip.id, { fov: v })))),
+          field("Glide in (s)", numberInput("f-shotglide", s.glide, 0.5, (v) => change((x) => setShot(x, clip.id, { glide: v })))),
+          action("Shot from View", "Put this shot where the preview's view is now, looking the way it looks. Its lens stays", fromView),
+          note("The clip's length is how long the shot is held. A glide of 0 is a cut; above 0 the view takes that long to arrive from the shot before it, or from V's view. With Through the Camera on and this clip selected, moving the view changes the shot."),
+        );
+      }
+    }
     // D6b: an audio clip is a sound file kept with the scene, or one of the game's sounds by name.
     if (clip.kind === "audio") {
       const s = soundOf(clip);
@@ -899,7 +976,7 @@ function drawInspector() {
     // D5b: what the game will not play as the preview shows it. The cut at a bare join is said above.
     // D6a: a weather clip says what the game does with it.
     // D6b: so does a sound clip.
-    if (track.kind === "actor" || track.kind === "weather" || track.kind === "audio" || track.kind === "line") {
+    if (track.kind === "actor" || track.kind === "weather" || track.kind === "audio" || track.kind === "line" || track.kind === "camera") {
       // In a sequence's own tab every clip would say the same thing (it plays on an actor, in a scene): left out there.
       const said = notesFor(cuesOf(d, made).notes, track, clip).filter((n) => n.kind !== "cut" && !(seqMode && n.kind === "standIn"));
       if (said.length) {
@@ -1020,6 +1097,12 @@ function drawInspector() {
         }),
       );
       if (track.kind === "ai") box.append(note("What an AI track does is not decided yet. It holds named blocks for now."));
+      // D6c: the camera track takes shots, each made from the preview's view.
+      if (track.kind === "camera")
+        box.append(
+          note("Each clip is a shot: the game's view cuts or glides to it at its start, and where no shot is the view is V's own. Move the preview's view to where the camera should be, then press Shot from View. V can still walk and look around during a shot."),
+          action("Shot from View", "A new shot at the playhead, from the preview's view as it stands: its place, the way it looks and its lens", () => newClip(track.id, playhead)),
+        );
       // D6b: an audio track takes sound files and the game's own sounds.
       if (track.kind === "audio")
         box.append(
@@ -1164,6 +1247,11 @@ function render() {
   const track = findTrack(doc, selTrack);
   const one = sel.size === 1 ? findClip(doc, [...sel][0]) : undefined;
   $<HTMLButtonElement>("addClip").disabled = !track;
+  // D6c: on the camera track Add Clip makes a shot from the view. Through the Camera is there while the scene has a camera track.
+  $("addClip").textContent = track?.kind === "camera" ? "Shot from View" : "Add Clip";
+  const filmed = !seqMode && doc.tracks.some((t) => t.kind === "camera");
+  $("through").hidden = !filmed;
+  if (!filmed && preview.through()) setThrough(false);
   $("addTransition").hidden = track?.kind !== "actor";
   // D6b: on an audio track the two ways to add a sound stand in for Add Clip, which would make an empty one.
   $("addSound").hidden = track?.kind !== "audio";
@@ -1560,7 +1648,9 @@ function trimDrag(ev: MouseEvent, clip: Clip, edge: "start" | "end") {
 // ---- commands ------------------------------------------------------------------------------------
 
 function newClip(trackId: string, at: number, kind?: "transition") {
-  const made = attempt((d) => addClip(d, trackId, { start: Math.max(0, at), length: kind ? 0.4 : 1, kind }));
+  // D6c: on the camera track a new clip is a shot from the preview's view.
+  const camera = doc && findTrack(doc, trackId)?.kind === "camera";
+  const made = attempt((d) => (camera ? addShotClip(d, trackId, { start: Math.max(0, at), view: preview.shotNow() }) : addClip(d, trackId, { start: Math.max(0, at), length: kind ? 0.4 : 1, kind })));
   if (!made) return;
   sel = new Set([made.id]);
   selTrack = trackId;

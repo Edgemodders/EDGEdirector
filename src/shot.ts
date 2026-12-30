@@ -1,0 +1,277 @@
+// The camera track (D6c): a clip is a shot, held for as long as the clip lasts.
+// `"shot": { "at": { x, y, z }, "aim": { yaw, pitch } or { track, height }, "fov": 50, "glide": 0 }`
+// on a clip of the camera track. Places are metres from the scene's origin, as actors' marks are
+// (x right, y forward), and z is the height above the scene's floor. A turn is as a mark's: 0 looks
+// Forward, 90 to the left. A pitch looks up when it is above 0. A scene has one camera track.
+// Pure: no files, no VS Code. docs/d6c-camera.md.
+import { clipEnd, EditError, findTrack, fits, freeStart, markOf, nextClipId, viewOf, type Clip, type SceneDoc, type Track } from "./doc";
+
+export interface Place {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** Where a shot looks: by its own angles, or at an actor's mark at a height. */
+export type Aim = { yaw: number; pitch: number } | { track: string; height: number };
+
+export interface Shot {
+  at: Place;
+  aim: Aim;
+  /** The lens: the field of view in degrees. */
+  fov: number;
+  /** Seconds the view takes to arrive at this shot from what was on before. 0 is a cut. */
+  glide: number;
+}
+
+/** A view worked out: where it is and the way it looks, in the scene's own space. */
+export interface View {
+  at: Place;
+  yaw: number;
+  pitch: number;
+  fov: number;
+}
+
+export const FovRange = [10, 120] as const;
+export const DefaultFov = 50;
+/** A standing person's face, above their mark. */
+export const DefaultHeight = 1.6;
+/** V's eyes above V's feet, and the lens the preview gives V's own view (the game's is the player's own setting). */
+export const Eye = 1.7;
+export const VFov = 70;
+export const MaxGlide = 30;
+
+/**
+ * A lens is taken as the angle across the picture's width on a 16:9 screen, which is how the game's
+ * own field of view setting reads. (Unverified for a spawned camera: the camera's test in the game
+ * measures it.) The preview's renderer wants the angle over the height.
+ */
+export const verticalFov = (fov: number) => (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (9 / 16)) * 180) / Math.PI;
+export const fromVerticalFov = (v: number) => (2 * Math.atan(Math.tan((v * Math.PI) / 360) * (16 / 9)) * 180) / Math.PI;
+
+const Near = 0.001;
+const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const tidy = (n: number, k = 1000) => Math.round(n * k) / k;
+const norm = (deg: number) => ((deg % 360) + 360) % 360;
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+export const aimsAtActor = (aim: Aim): aim is { track: string; height: number } => typeof (aim as { track?: unknown }).track === "string";
+
+/** A camera clip's shot, when it has a place. What is missing is filled in. */
+export function shotOf(clip: Clip): Shot | undefined {
+  const s = clip.shot as Partial<Shot> | undefined;
+  if (clip.kind !== "camera" || !s || typeof s !== "object") return undefined;
+  const at = s.at as Partial<Place> | undefined;
+  if (!at || !isNumber(at.x) || !isNumber(at.y)) return undefined;
+  const a = (s.aim ?? {}) as { yaw?: unknown; pitch?: unknown; track?: unknown; height?: unknown };
+  const aim: Aim = typeof a.track === "string" && a.track ? { track: a.track, height: isNumber(a.height) ? a.height : DefaultHeight } : { yaw: isNumber(a.yaw) ? norm(a.yaw) : 0, pitch: isNumber(a.pitch) ? clamp(a.pitch, -89, 89) : 0 };
+  return {
+    at: { x: at.x, y: at.y, z: isNumber(at.z) ? at.z : Eye },
+    aim,
+    fov: isNumber(s.fov) ? clamp(s.fov, FovRange[0], FovRange[1]) : DefaultFov,
+    glide: isNumber(s.glide) ? clamp(s.glide, 0, Math.min(MaxGlide, clip.length)) : 0,
+  };
+}
+
+/** The scene's camera track that plays: the first that is not muted. */
+export const cameraTrack = (doc: SceneDoc): Track | undefined => doc.tracks.find((t) => t.kind === "camera" && !t.mute);
+
+/** The turn and pitch that look from one place at another. */
+export function lookAt(from: Place, to: Place): { yaw: number; pitch: number } {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const flat = Math.hypot(dx, dy);
+  return { yaw: flat < 1e-6 ? 0 : tidy(norm((Math.atan2(-dx, dy) * 180) / Math.PI), 10) % 360, pitch: tidy((Math.atan2(to.z - from.z, flat) * 180) / Math.PI, 10) };
+}
+
+/** The actor's track a shot aims at, when it is in the scene. */
+export function aimedAt(doc: SceneDoc, shot: Shot): Track | undefined {
+  if (!aimsAtActor(shot.aim)) return undefined;
+  const t = findTrack(doc, shot.aim.track);
+  return t?.kind === "actor" ? t : undefined;
+}
+
+/** A shot as a view: its angles as they are, or worked out from the actor it aims at. An actor who is gone leaves it looking Forward. */
+export function viewOfShot(doc: SceneDoc, shot: Shot): View {
+  let look = { yaw: 0, pitch: 0 };
+  if (aimsAtActor(shot.aim)) {
+    const who = aimedAt(doc, shot);
+    if (who) {
+      const m = markOf(doc, who.id);
+      look = lookAt(shot.at, { x: m.x, y: m.y, z: shot.aim.height });
+    }
+  } else look = { yaw: shot.aim.yaw, pitch: shot.aim.pitch };
+  return { at: shot.at, ...look, fov: shot.fov };
+}
+
+/** V's own view at the scene's start, when the scene starts in front of V: at the viewpoint, at eye height. */
+export function vView(doc: SceneDoc): View | undefined {
+  if (doc.anchor.mode !== "player") return undefined;
+  const v = viewOf(doc);
+  return { at: { x: v.x, y: v.y, z: Eye }, yaw: norm(v.yaw), pitch: 0, fov: VFov };
+}
+
+const shots = (doc: SceneDoc) => (cameraTrack(doc)?.clips ?? []).filter((c) => shotOf(c)).sort((a, b) => a.start - b.start);
+
+/** The shot's clip under a moment. */
+export function shotAt(doc: SceneDoc, time: number): Clip | undefined {
+  return shots(doc).find((c) => time >= c.start - 1e-6 && time < clipEnd(c) - 1e-6);
+}
+
+const mix = (a: View, b: View, k: number): View => {
+  const turn = ((b.yaw - a.yaw + 540) % 360) - 180;
+  const l = (x: number, y: number) => x + (y - x) * k;
+  return { at: { x: l(a.at.x, b.at.x), y: l(a.at.y, b.at.y), z: l(a.at.z, b.at.z) }, yaw: norm(a.yaw + turn * k), pitch: l(a.pitch, b.pitch), fov: l(a.fov, b.fov) };
+};
+
+/**
+ * What the camera shows at a moment, for Through the Camera: the shot under it, or V's own view in a
+ * gap (`clip` is then absent; undefined where V's place is not known, on a set or at a place). Inside
+ * a shot's glide the view is part way from what was on before, in a straight line: the game's own
+ * blend may move otherwise.
+ */
+export function cameraAt(doc: SceneDoc, time: number): (View & { clip?: string; gliding?: number }) | undefined {
+  const all = shots(doc);
+  const i = all.findIndex((c) => time >= c.start - 1e-6 && time < clipEnd(c) - 1e-6);
+  if (i < 0) return vView(doc);
+  const clip = all[i];
+  const shot = shotOf(clip)!;
+  const here = viewOfShot(doc, shot);
+  const into = time - clip.start;
+  if (shot.glide <= 0 || into >= shot.glide) return { ...here, clip: clip.id };
+  const prev = all[i - 1];
+  const before = prev && Math.abs(clipEnd(prev) - clip.start) < Near ? viewOfShot(doc, shotOf(prev)!) : vView(doc);
+  if (!before) return { ...here, clip: clip.id };
+  const k = clamp(into / shot.glide, 0, 1);
+  return { ...mix(before, here, k), clip: clip.id, gliding: tidy(k) };
+}
+
+/** Whether a point is in a view's frame, taken as a cone of the lens's angle: near enough for a note. */
+function sees(view: View, p: Place): boolean {
+  const d = { x: p.x - view.at.x, y: p.y - view.at.y, z: p.z - view.at.z };
+  const far = Math.hypot(d.x, d.y, d.z);
+  if (far < 0.05) return true;
+  const yaw = (view.yaw * Math.PI) / 180;
+  const pitch = (view.pitch * Math.PI) / 180;
+  const f = { x: -Math.sin(yaw) * Math.cos(pitch), y: Math.cos(yaw) * Math.cos(pitch), z: Math.sin(pitch) };
+  const cos = (d.x * f.x + d.y * f.y + d.z * f.z) / far;
+  return cos >= Math.cos((view.fov * Math.PI) / 360);
+}
+
+/** Whether V, standing at the viewpoint, is in a shot's frame. False where V's place is not known. */
+export function seesV(doc: SceneDoc, shot: Shot): boolean {
+  if (doc.anchor.mode !== "player") return false;
+  const v = viewOf(doc);
+  const view = viewOfShot(doc, shot);
+  return [0.3, 0.9, 1.5].some((z) => sees(view, { x: v.x, y: v.y, z }));
+}
+
+const tidyPlace = (p: Place): Place => ({ x: tidy(p.x), y: tidy(p.y), z: tidy(p.z) });
+
+function tidyShot(s: Shot): Shot {
+  const aim: Aim = aimsAtActor(s.aim) ? { track: s.aim.track, height: tidy(s.aim.height, 100) } : { yaw: tidy(norm(s.aim.yaw), 10) % 360, pitch: tidy(s.aim.pitch, 10) };
+  return { at: tidyPlace(s.at), aim, fov: tidy(s.fov, 10), glide: tidy(s.glide, 100) };
+}
+
+/** A new shot on the camera track, at a time or the first free place after it. */
+export function addShotClip(doc: SceneDoc, trackId: string, o: { start: number; length?: number; view: View }): { doc: SceneDoc; id: string } {
+  const track = findTrack(doc, trackId);
+  if (!track) throw new EditError("That track is no longer in the scene");
+  if (track.kind !== "camera") throw new EditError("A shot goes on the camera track");
+  if (track.lock) throw new EditError("That track is locked");
+  const length = o.length ?? 3;
+  const start = freeStart(track, "camera", Math.max(0, o.start), length);
+  if (!fits(track, "camera", start, length)) throw new EditError("There is no room for a shot there");
+  const id = nextClipId(doc);
+  const shot = tidyShot({ at: o.view.at, aim: { yaw: o.view.yaw, pitch: clamp(o.view.pitch, -89, 89) }, fov: clamp(o.view.fov, FovRange[0], FovRange[1]), glide: 0 });
+  const clip: Clip = { id, kind: "camera", start, length, shot };
+  return { doc: { ...doc, tracks: doc.tracks.map((t) => (t.id === trackId ? { ...t, clips: [...t.clips, clip].sort((a, b) => a.start - b.start) } : t)) }, id };
+}
+
+export interface ShotChange {
+  at?: Partial<Place>;
+  aim?: Partial<{ yaw: number; pitch: number; track: string; height: number }>;
+  fov?: number;
+  glide?: number;
+}
+
+/** Changes a shot. What is not named stays. An `aim` with a `track` aims at that actor; one with `yaw` or `pitch` goes back to angles, from the way the shot looks now. */
+export function setShot(doc: SceneDoc, clipId: string, change: ShotChange): SceneDoc {
+  let found = false;
+  const tracks = doc.tracks.map((t) => {
+    const clip = t.clips.find((c) => c.id === clipId);
+    if (!clip) return t;
+    found = true;
+    if (t.kind !== "camera" || clip.kind !== "camera") throw new EditError("Only a clip on the camera track is a shot");
+    if (t.lock) throw new EditError("That track is locked");
+    const was = shotOf(clip) ?? { at: { x: 0, y: -3, z: Eye }, aim: { yaw: 0, pitch: 0 }, fov: DefaultFov, glide: 0 };
+    const at = { ...was.at, ...change.at };
+    if (![at.x, at.y, at.z].every(isNumber)) throw new EditError("A shot's place is three numbers");
+    let aim: Aim = was.aim;
+    if (change.aim) {
+      const a = change.aim;
+      if (a.track !== undefined) {
+        const who = findTrack(doc, a.track);
+        if (who?.kind !== "actor") throw new EditError("A shot aims at an actor's track");
+        aim = { track: a.track, height: isNumber(a.height) ? a.height : aimsAtActor(was.aim) ? was.aim.height : DefaultHeight };
+      } else if (a.height !== undefined && aimsAtActor(was.aim)) {
+        if (!isNumber(a.height)) throw new EditError("A height is a number of metres");
+        aim = { track: was.aim.track, height: a.height };
+      } else {
+        const now = viewOfShot(doc, { ...was, at });
+        const yaw = a.yaw ?? now.yaw;
+        const pitch = a.pitch ?? now.pitch;
+        if (!isNumber(yaw) || !isNumber(pitch)) throw new EditError("A turn and a pitch are numbers of degrees");
+        if (pitch < -89 || pitch > 89) throw new EditError("A pitch is from -89 to 89 degrees");
+        aim = { yaw, pitch };
+      }
+    }
+    const fov = change.fov ?? was.fov;
+    if (!isNumber(fov) || fov < FovRange[0] || fov > FovRange[1]) throw new EditError(`A lens is from ${FovRange[0]} to ${FovRange[1]} degrees`);
+    const glide = change.glide ?? was.glide;
+    if (!isNumber(glide) || glide < 0) throw new EditError("A glide is 0 seconds or more");
+    if (glide > clip.length + Near) throw new EditError(`A glide is not longer than its shot (${tidy(clip.length, 100)} s)`);
+    if (glide > MaxGlide) throw new EditError(`A glide is ${MaxGlide} seconds at most`);
+    return { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, shot: tidyShot({ at, aim, fov, glide }) } : c)) };
+  });
+  if (!found) throw new EditError("That clip is no longer in the scene");
+  return { ...doc, tracks };
+}
+
+/** What a shot's clip reads on the lane: its name, or "Shot 3" by its place on the track, with the lens. */
+export function shotLabel(track: Track, clip: Clip): string {
+  const s = shotOf(clip);
+  const n = [...track.clips].sort((a, b) => a.start - b.start).findIndex((c) => c.id === clip.id) + 1;
+  return `${clip.name ?? `Shot ${n}`}${s ? `  ${tidy(s.fov, 10)}°` : ""}`;
+}
+
+/** What the game is told for a shot: from `t` to `end`, the camera's place and the way it looks, in the scene's own space. */
+export interface ShotCue {
+  t: number;
+  end: number;
+  at: Place;
+  yaw: number;
+  pitch: number;
+  fov: number;
+  glide: number;
+  /** The clip the cue is from. */
+  clip: string;
+}
+
+/** The shots of a scene, in time, and the notes: what the game will not show as the preview does. */
+export function shotCues(doc: SceneDoc): { cues: ShotCue[]; notes: { clip: string; text: string }[] } {
+  const track = cameraTrack(doc);
+  const cues: ShotCue[] = [];
+  const notes: { clip: string; text: string }[] = [];
+  if (!track) return { cues, notes };
+  for (const c of shots(doc)) {
+    const s = shotOf(c)!;
+    const v = viewOfShot(doc, s);
+    cues.push({ t: c.start, end: clipEnd(c), at: tidyPlace(v.at), yaw: tidy(v.yaw, 10), pitch: tidy(v.pitch, 10), fov: tidy(v.fov, 10), glide: s.glide, clip: c.id });
+    if (aimsAtActor(s.aim) && !aimedAt(doc, s)) notes.push({ clip: c.id, text: "The actor this shot aims at is no longer in the scene: it looks along Forward. Choose who it aims at again." });
+    if (s.glide > 0) notes.push({ clip: c.id, text: `The glide (${s.glide} s) is the game's own blend from the view before: the preview shows a straight move, and the game's may look different.` });
+    if (seesV(doc, s)) notes.push({ clip: c.id, text: "V's place at the scene's start is in this shot's frame: the game shows V's first person body, with no head. Frame V out, or keep it for V's hands or back." });
+  }
+  for (const c of track.clips) if (c.kind === "camera" && !shotOf(c)) notes.push({ clip: c.id, text: "Left out of the game: this clip has no shot yet. Use Shot from View." });
+  return { cues, notes };
+}

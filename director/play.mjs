@@ -82,7 +82,7 @@ export function sceneFor(stage, sheet) {
 /** What is wrong with a request, in words; undefined when it can be played. */
 export function refusal(sheet) {
   if (!sheet || sheet.cues !== 1) return "This is not a cue sheet this player knows (cues: 1). Update EDGEdirector or its player.";
-  if (!Array.isArray(sheet.cast) || (!sheet.cast.length && !sheet.weather?.length && !sheet.sounds?.length)) return "The scene has nobody to play: no actor track has a clip the game can play.";
+  if (!Array.isArray(sheet.cast) || (!sheet.cast.length && !sheet.weather?.length && !sheet.sounds?.length && !sheet.shots?.length)) return "The scene has nobody to play: no actor track has a clip the game can play.";
   for (const m of sheet.cast) {
     if (!m.record || !m.rig || !m.clips?.length) return `"${m.name ?? m.track}" has no character, rig or clips.`;
   }
@@ -101,6 +101,9 @@ const Abandoned = Symbol("abandoned");
  *   deps.soundFile optional: async (path) puts a sound file where REDnode may play it, and answers that path
  *   deps.archives optional: REDnode's `archives` (reload), to swap a scene's lines archive in (LN4) and its made clips (MA3)
  *   deps.scenes   optional: REDnode's `scenes` (play), to start a line's scene by its fact (LN4)
+ *   deps.cameras  optional: the scene's cameras (D6c; director/camera.ts): make(name, position) gives a
+ *                 camera, aim(cam, position, yaw, pitch, fov) puts it and sets its lens, on(cam, blend)
+ *                 gives it the view, toV(blend) gives the view back to V, off(cam), remove(cam)
  *   deps.warmMs   how long the cast is given after its first play, for the T pose to pass (1500)
  *   deps.leadMs   from the last step to the scene's start (300)
  */
@@ -141,6 +144,9 @@ export class Player {
     // Lines: a line that has started is let end before its speaker is removed. Removing a speaker
     // part way through a line is untried in the game, and a line with no speaker crashes it.
     await this.quiet(ctx);
+    // D6c: the view goes back to V, then the scene's cameras are removed.
+    await this.cam(ctx, () => this.backToV(ctx));
+    for (const c of (ctx.cams ?? []).splice(0)) await Promise.resolve().then(() => this.deps.cameras.remove(c)).catch(() => false);
     for (const a of ctx.cast.splice(0)) await world.remove(a.id).catch(() => false);
     // D6a: a weather the scene holds is given back. REDnode does the same when the package is ended.
     if (ctx.held) {
@@ -151,6 +157,54 @@ export class Player {
       ctx.loaded = false;
       await world.unload(SET).catch(() => 0);
     }
+  }
+
+  /** D6c: one camera step after another, so a cut and the view's return never cross. Never throws. */
+  cam(ctx, step) {
+    ctx.camQ = (ctx.camQ ?? Promise.resolve()).then(step).catch(() => undefined);
+    return ctx.camQ;
+  }
+
+  /**
+   * D6c: the view goes to a shot. The camera that is off is put in place with its lens (set before
+   * it goes on: set after, a frame showed the old lens), then switched on, with the shot's glide as
+   * the game's own blend from the view before, or none for a cut. Two cameras take turns, so a
+   * glide can go from the one that is on to the other. A shot that is on already is left as it is.
+   */
+  async shoot(ctx, run, cue, cut) {
+    const { cameras } = this.deps;
+    if (run !== this.run || !ctx.cams?.length || !ctx.frame) return;
+    const key = `${cue.t}|${cue.end}`;
+    if (ctx.shotOn === key) return;
+    const next = ctx.camOn === 0 ? 1 : 0;
+    const p = placeOf(ctx.frame, { x: cue.at.x, y: cue.at.y, yaw: cue.yaw }, ctx.frame.o.z + cue.at.z);
+    const tidy = (n) => Math.round(n * 1000) / 1000;
+    try {
+      await cameras.aim(ctx.cams[next], { x: tidy(p.position.x), y: tidy(p.position.y), z: tidy(p.position.z) }, tidy(p.yaw), cue.pitch, cue.fov);
+      if (run !== this.run) return;
+      await cameras.on(ctx.cams[next], cut ? 0 : (cue.glide ?? 0));
+      ctx.camOn = next;
+      ctx.shotOn = key;
+    } catch (e) {
+      if (run === this.run) this.set({ notes: [...(this.st.notes ?? []), `The shot at ${cue.t} s was not shown: ${e.message}`] });
+    }
+  }
+
+  /**
+   * D6c: the view goes back to V. V's own camera is switched on first and the scene's cameras off
+   * after it: the other way round, the view flew off and back (the camera spike, 2026-12-28).
+   */
+  async backToV(ctx) {
+    const { cameras } = this.deps;
+    if (!cameras || ctx.camOn === undefined || ctx.camOn < 0) return;
+    ctx.camOn = -1;
+    ctx.shotOn = undefined;
+    try {
+      await cameras.toV(0);
+    } catch (e) {
+      if (ctx === this.ctx) this.set({ notes: [...(this.st.notes ?? []), `The view was not given back to V: ${e.message}. Close EDGEdirector's app in REDnode's Mod Manager to get it back.`] });
+    }
+    for (const c of ctx.cams ?? []) await Promise.resolve().then(() => cameras.off(c)).catch(() => undefined);
   }
 
   /** Waits until no line's scene of this play is running. Each ends by itself, or at its own time limit. */
@@ -313,6 +367,22 @@ export class Player {
       const offset = Math.max(0, from - cue.t);
       const due = t0 + Math.max(0, cue.t - from) * 1000;
       ctx.timers.push(setTimeout(() => void this.sound(ctx, run, token, cue, offset), Math.max(0, due - now())));
+    }
+    // D6c: the shots. The one this moment is inside goes on as a cut (it stays when it is on
+    // already, as after a pause); with none the view is V's. Each later shot goes on at its start,
+    // with its glide, and where a shot ends with none starting there the view goes back to V.
+    const shots = ctx.cams?.length ? (sheet.shots ?? []) : [];
+    if (shots.length) {
+      const passed = (s) => s.t < from || (jumped && s.t === from);
+      const onNow = shots.find((s) => passed(s) && from < s.end);
+      void this.cam(ctx, () => (onNow ? this.shoot(ctx, run, onNow, true) : this.backToV(ctx)));
+      for (const s of shots) {
+        if (!passed(s)) ctx.timers.push(setTimeout(() => void this.cam(ctx, () => this.shoot(ctx, run, s, false)), Math.max(0, t0 + (s.t - from) * 1000 - now())));
+        const joins = shots.some((n) => n !== s && Math.abs(n.t - s.end) < 0.001);
+        // A looping scene whose last shot runs to its end starts again at once: no look through V's eyes between.
+        const loops = ctx.loop && s.end >= sheet.length - 0.001;
+        if (!joins && !loops && s.end > from) ctx.timers.push(setTimeout(() => run === this.run && void this.cam(ctx, () => this.backToV(ctx)), Math.max(0, t0 + (s.end - from) * 1000 - now())));
+      }
     }
     // Lines: each line's scene is started at its time. A line whose start has passed is not said
     // part way in: a seek into a line, or a play from the middle of one, leaves it out.
@@ -565,9 +635,10 @@ export class Player {
       // 2. Place.
       const onSet = sheet.anchor?.mode === "set";
       if (onSet && !Array.isArray(stage?.origin)) throw new Error("The scene plays on a set, and the set did not come with it.");
-      // A scene with nobody in it (weather alone) needs no place.
-      const v = onSet || sheet.anchor?.mode === "world" || !sheet.cast.length ? null : await step(this.deps.player());
-      ctx.frame = sheet.cast.length ? frameOf(sheet, stage, v) : undefined;
+      // A scene with nobody in it and no shot (weather or sound alone) needs no place.
+      const placed = sheet.cast.length > 0 || (sheet.shots?.length ?? 0) > 0;
+      const v = onSet || sheet.anchor?.mode === "world" || !placed ? null : await step(this.deps.player());
+      ctx.frame = placed ? frameOf(sheet, stage, v) : undefined;
       ctx.v = v;
       const places = sheet.cast.length ? placements(sheet, stage, v) : {};
       if (onSet && stage.scene) {
@@ -593,6 +664,26 @@ export class Player {
         const r = await step(world.useWorkspot(a.id, { entry: entryAt(sheet, m, from) }));
         if (r?.id) a.id = r.id;
         if (!r?.started) throw new Error(`${m.name} did not start playing: ${r?.why ?? "no reason given"}`);
+      }
+      // D6c: two cameras for the scene's shots, made at the scene's origin and off until a shot.
+      if (sheet.shots?.length) {
+        const { cameras } = this.deps;
+        if (!cameras) this.set({ notes: [...(this.st.notes ?? []), "The shots are left out: this EDGEdirector has no camera."] });
+        else {
+          ctx.cams = [];
+          ctx.camOn = -1;
+          try {
+            for (const n of [1, 2]) {
+              // Kept before the check, so a Stop meanwhile still removes it.
+              ctx.cams.push(await cameras.make(`edgedirector_camera_${n}`, { x: ctx.frame.o.x, y: ctx.frame.o.y, z: ctx.frame.o.z + 1.6 }));
+              if (run !== this.run) throw Abandoned;
+            }
+          } catch (e) {
+            if (e === Abandoned) throw e;
+            for (const c of ctx.cams.splice(0)) await Promise.resolve().then(() => cameras.remove(c)).catch(() => false);
+            this.set({ notes: [...(this.st.notes ?? []), `The shots are left out: a camera could not be made: ${e.message}`] });
+          }
+        }
       }
       if (sheet.cast.length) {
         this.set({ state: "warming", text: "Starting the cast" });

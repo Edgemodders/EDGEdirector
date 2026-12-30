@@ -10,6 +10,7 @@ import { api, audio, channel, game, pkg, world } from "rednode";
 import * as fs from "node:fs";
 import { deskDir } from "../src/desk";
 import { callsOf } from "./calls";
+import { camerasOf } from "./camera";
 import { heartbeat, playDir, put } from "./inbox.mjs";
 import { Player } from "./play.mjs";
 import type { PageMessage, PlayNow } from "./protocol";
@@ -40,6 +41,8 @@ const player = new Player({
   // with a note. Read from the module as a whole, so an older REDnode still loads the app.
   archives: (rednode as { archives?: unknown }).archives,
   scenes: (rednode as { scenes?: unknown }).scenes,
+  // D6c: the scene's two cameras, for its shots.
+  cameras: camerasOf({ api, game, world }),
   // Time stops for one person, or runs again: the game's own slow motion for a single character.
   // (Unverified in the game on a person in a workspot.)
   freeze: async (id: unknown, on: boolean) => {

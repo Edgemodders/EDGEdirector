@@ -4,7 +4,7 @@ title: D6c Camera
 
 # D6c <span class="y">Camera</span>
 
-**Status: a plan for the owner's review, written on 2026-12-30. Not agreed, nothing built.** Five questions, CA1 to CA5, are at [the end](#questions-for-the-owner). It details the camera part of [D6's plan](d6-audio-camera-weather.html), whose three camera questions (C1 to C3) the owner agreed on 2026-11-18, from what [the camera spike](testing.html#test-j-the-camera-spike) found in the game on 2026-12-28.
+**Status: agreed by the owner on 2026-12-30, all five questions as recommended. C1 to C5 are built the same day, EDGEdirector 0.0.87 with the game app 0.13.0: unit tested and seen in a headless browser; not run in VS Code, against the stand-in by hand, or in the game** ([what is built](#what-is-built)). The five questions, CA1 to CA5, are at [the end](#questions-for-the-owner). It details the camera part of [D6's plan](d6-audio-camera-weather.html), whose three camera questions (C1 to C3) the owner agreed on 2026-11-18, from what [the camera spike](testing.html#test-j-the-camera-spike) found in the game on 2026-12-28.
 
 ## What it ends with
 
@@ -82,6 +82,35 @@ A shot that shows V shows V's first person body, with no head. A V with a head i
 | **C7 Moving shots** | A shot with keys, from REDcode's Shot step ([EDGEdirector #3](https://github.com/Edgemodders/EDGEdirector/issues/3)), and a shot that travels a set's path (EDGEbuilder's paths). Its own plan when C6 has passed | A REDnode call that plays a camera path on the game's thread, to ask then |
 
 C1 to C5 are built in that order, each with its steps in the tests. C6 is the next letter of the owner's tests.
+
+## What is built
+
+C1 to C5, on 2026-12-30, EDGEdirector 0.0.87 with the game app 0.13.0. Tests: [D6c Camera](testing.html#d6c-camera) (20 steps for a script, one a Look) and the owner's [Test M](testing.html#test-m-camera-shots-in-the-game) (12 steps in the game).
+
+| Where | What |
+|---|---|
+| `src/shot.ts` (pure) | `clip.shot`, `shotOf`, `addShotClip`, `setShot` (a glide longer than its clip and a lens outside 10 to 120 are refused), `viewOfShot` (an aim at an actor worked out from their mark), `cameraAt` (what Through the Camera shows at a moment, with a straight glide), `vView`, `seesV`, `shotCues`, `shotLabel`, and the lens's two readings (`verticalFov`, `fromVerticalFov`) |
+| `src/doc.ts` | One camera track: `addTrack` and `pasteTrack` refuse a second |
+| `src/cues.ts` | `sheet.shots` (each shot's time, end, place, turn, pitch, lens and glide, the aim already worked out), note kind `shot`, and `playable` counts a scene with only shots |
+| `src/tip.ts` | A shot's tooltip |
+| `webview/preview.ts` | The camera shapes (`state().shots`), `through(on)`, `shotNow()`, `moved(then)`; `state().through`, `.shot`, `.fov` |
+| `webview/editor.ts`, `src/editor.ts` | **Through the Camera** beside Frame, **Shot from View** (the toolbar's Add Clip on the camera track, a double-click on its lane, and in both inspectors), the shot's fields, the ramp and the lens on the lane, **In the game** on a shot |
+| `director/play.mjs` | `shoot`, `backToV` and `cam` (one camera step after another); the two cameras are made after the cast is spawned, at the scene's origin; `begin` sets the cuts, glides and returns; `clear` gives the view back and removes the cameras. A shot that is on stays on through Pause and Resume |
+| `director/camera.ts` | `camerasOf({ api, game, world })`: the spike's route (a bare entity with a `gameCameraComponent`, `SetFOV`, `world.move` with a turn and pitch, `Activate`, V's own camera to give the view back); `turn(yaw, pitch)` |
+| `director/standin.ts` | Prints `camera`, `shot`, `camera-on`, `view-back`, `camera-off`, `camera-remove` |
+
+Choices made while building, each small:
+
+| Thing | Choice |
+|---|---|
+| The lens number | Taken as the angle across the width of a 16:9 picture, as the game's own field of view setting reads. **Unverified for a spawned camera**: Test M's M6 compares the two frames. A shot made from the free view has 65.8°, which is the preview's own lens read that way |
+| V's own view in a gap, in the editor | From the viewpoint at 1.7 m, level, with a lens of 70°. The game's is the player's own setting. On a set or at a place of its own, where V stands is not known, and the view stays where it was |
+| A new shot's length | 3 s |
+| The view moved with Through the Camera on | It changes the selected shot only when that shot is the one under the playhead and its glide is over; else the view goes back. A shot that aims at an actor keeps its aim and takes the place |
+| A looping scene whose last shot runs to its end | The view is not given back to V between rounds |
+| The cameras when a scene's place is changed with Adjust while it plays | The shot that is on stays where it was; the next shot is in the new place |
+
+Not built: C6 has not run; C7 (moving shots); a shot at a pin; whether the HUD is hidden under a shot (Test M's M7 says what shows).
 
 ## Requests
 

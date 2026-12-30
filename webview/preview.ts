@@ -11,6 +11,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { markOf, type Mark, type SceneDoc, type Track } from "../src/doc";
 import { bodies, bodyKey, bodyWant, clipKey, clipWant, clipsNear, poseAt, type BodyWant, type ClipWant } from "../src/pose";
 import { lineOf, speakerOf } from "../src/line";
+import { cameraAt, cameraTrack, fromVerticalFov, shotAt, shotLabel, shotOf, verticalFov, viewOfShot, type View } from "../src/shot";
 import { skyAt, weatherAt, weatherLabel, type SkyLayer, type Tint } from "../src/weather";
 
 /** The host's answer to a `want`. */
@@ -42,8 +43,14 @@ export interface Preview {
   look(): void;
   /** The view as a viewpoint: where its camera is over the ground, and the way it looks. */
   viewNow(): Mark | undefined;
+  /** D6c: the view as a shot would hold it: its place with its height, the way it looks, and its lens. */
+  shotNow(): View;
+  /** D6c: Through the Camera, on or off: on, the view is the shot under the playhead. Answers what it is now. */
+  through(on?: boolean): boolean;
+  /** D6c: called when the modder has moved the view with Through the Camera on, with the view as it is now. */
+  moved(then: (view: View) => void): void;
   /** What the preview has, for tests of the page: bodies standing, files waited for, and the note. */
-  state(): { bodies: number; props: number; paths?: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
+  state(): { through?: boolean; shot?: string; shots?: number; fov?: number; bodies: number; props: number; paths?: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
 }
 
 interface Loaded {
@@ -93,7 +100,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   } catch (e) {
     noteEl.textContent = `The 3D preview could not start (${e instanceof Error ? e.message : String(e)}). The timeline works as before.`;
-    return { sync: () => undefined, got: () => undefined, frame: () => undefined, look: () => undefined, viewNow: () => undefined, state: () => ({ bodies: 0, props: 0, waiting: 0, failed: 0, note: noteEl.textContent ?? "", poses: {} }) };
+    return { sync: () => undefined, got: () => undefined, frame: () => undefined, look: () => undefined, viewNow: () => undefined, shotNow: () => ({ at: { x: 0, y: -3, z: 1.7 }, yaw: 0, pitch: 0, fov: 50 }), through: () => false, moved: () => undefined, state: () => ({ bodies: 0, props: 0, waiting: 0, failed: 0, note: noteEl.textContent ?? "", poses: {} }) };
   }
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setClearColor(0x000000, 0);
@@ -330,6 +337,91 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   /** The modder moved the view: it is theirs now, and new bodies no longer fit it again. */
   let touched = false;
   controls.addEventListener("start", () => (touched = true));
+
+  // D6c: the camera track's shots. Through the Camera off: each is a small camera shape with its
+  // frame, the one under the playhead lit. On: the view is the shot under the playhead.
+  const FreeFov = 40;
+  let throughOn = false;
+  let shownShot = "";
+  let whenMoved: ((view: View) => void) | undefined;
+  /** The free view, kept while Through the Camera is on, to go back to. */
+  let free: { at: THREE.Vector3; to: THREE.Vector3 } | undefined;
+  const shotMarks = new THREE.Group();
+  scene.add(shotMarks);
+  const shotMaterial = new THREE.LineBasicMaterial({ color: 0x8fa3c8 });
+  const shotLit = new THREE.LineBasicMaterial({ color: 0xfcee0a });
+  let shotsKey = "";
+  // The game's x is right, y forward and z up; here y is up and the game's y is -z.
+  const hereOf = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.z, -p.y);
+  const aheadOf = (v: View) => {
+    const yaw = (v.yaw * Math.PI) / 180;
+    const pitch = (v.pitch * Math.PI) / 180;
+    return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+  };
+  const setShots = () => {
+    const track = doc && !throughOn ? cameraTrack(doc) : undefined;
+    const lit = doc ? (shotAt(doc, time)?.id ?? "") : "";
+    const views = track ? track.clips.filter((c) => shotOf(c)).map((c) => ({ id: c.id, view: viewOfShot(doc!, shotOf(c)!) })) : [];
+    const key = JSON.stringify([views, lit]);
+    if (key === shotsKey) return;
+    shotsKey = key;
+    for (const o of [...shotMarks.children]) {
+      shotMarks.remove(o);
+      (o as THREE.LineSegments).geometry?.dispose();
+    }
+    for (const { id, view } of views) {
+      // A pyramid from the camera's place to a frame 0.6 m ahead, as wide as the lens, with a tick on its top edge.
+      const d = 0.6;
+      const w = Math.tan((view.fov * Math.PI) / 360) * d;
+      const h = (w * 9) / 16;
+      const corners = [[-w, h, -d], [w, h, -d], [w, -h, -d], [-w, -h, -d]];
+      const pts: number[] = [];
+      corners.forEach((c, n) => pts.push(0, 0, 0, ...c, ...c, ...corners[(n + 1) % 4]));
+      pts.push(-w * 0.3, h, -d, 0, h * 1.35, -d, 0, h * 1.35, -d, w * 0.3, h, -d);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+      const mark = new THREE.LineSegments(g, id === lit ? shotLit : shotMaterial);
+      mark.name = id;
+      mark.position.copy(hereOf(view.at));
+      mark.rotation.set((view.pitch * Math.PI) / 180, (view.yaw * Math.PI) / 180, 0, "YXZ");
+      shotMarks.add(mark);
+    }
+    showShots();
+  };
+  /** A shot's shape is not drawn while the view looks from inside it (a shot just made from the view): its frame would lie across the picture. */
+  const showShots = () => {
+    for (const mark of shotMarks.children) mark.visible = camera.position.distanceTo(mark.position) > 0.3;
+  };
+  controls.addEventListener("change", showShots);
+  /** The view as a shot would hold it. */
+  const shotNow = (): View => {
+    const d = controls.target.clone().sub(camera.position);
+    const flat = Math.hypot(d.x, d.z);
+    const r = (n: number, k: number) => Math.round(n * k) / k;
+    const yaw = flat < 1e-6 ? 0 : (((Math.atan2(-d.x, -d.z) * 180) / Math.PI) % 360 + 360) % 360;
+    return { at: { x: r(camera.position.x, 1000), y: r(-camera.position.z, 1000), z: r(camera.position.y, 1000) }, yaw: r(yaw, 10) % 360, pitch: r((Math.atan2(d.y, flat) * 180) / Math.PI, 10), fov: r(fromVerticalFov(camera.fov), 10) };
+  };
+  const lens = (vertical: number) => {
+    if (Math.abs(camera.fov - vertical) < 1e-4) return;
+    camera.fov = vertical;
+    camera.updateProjectionMatrix();
+  };
+  /** Puts the view where a shot's is. */
+  const seeFrom = (v: View) => {
+    camera.position.copy(hereOf(v.at));
+    controls.target.copy(camera.position).addScaledVector(aheadOf(v), 3);
+    lens(verticalFov(v.fov));
+    controls.update();
+    showView();
+  };
+  // With Through the Camera on, a move of the view by hand is told to the page when it ends: it
+  // changes the selected shot, or the view goes back at the next draw.
+  let moving = false;
+  controls.addEventListener("start", () => (moving = true));
+  controls.addEventListener("end", () => {
+    moving = false;
+    if (throughOn) whenMoved?.(shotNow());
+  });
   let retryTimer = 0;
 
   /** Asks again for every file that failed: the bridge may be there now. */
@@ -389,7 +481,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     }
     apply();
     // Each new body fits the view again, until the modder moves it.
-    if (f.scene && !touched) frame();
+    if (f.scene && !touched && !throughOn) frame();
   }
 
   function remove(id: string) {
@@ -597,12 +689,25 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
         shownSaid.push({ who: who?.actor?.name ?? who?.name ?? "Nobody", text: l.text ?? "(a line with no words)" });
       }
     lines.unshift(...shownSaid.map((s) => `${s.who}: "${s.text}"`));
+    // D6c: the shots as camera shapes, or the view through the shot under the playhead.
+    setShots();
+    shownShot = doc ? (shotAt(doc, time)?.id ?? "") : "";
+    if (doc && throughOn) {
+      const cam = cameraAt(doc, time);
+      // Not while the modder is moving the view: that move may become the shot's.
+      if (cam && !moving) seeFrom(cam);
+      const track = cameraTrack(doc);
+      const clip = cam?.clip ? track?.clips.find((c) => c.id === cam.clip) : undefined;
+      lines.unshift(clip ? `Camera: ${shotLabel(track!, clip)}${cam!.gliding !== undefined ? ", gliding in" : ""}` : cam ? "Camera: V's own view, from the viewpoint" : "Camera: V's own view (where V stands is not known for this scene)");
+    }
     noteEl.textContent = lines.join("  ·  ");
     noteEl.title = [...lines, ...new Set(tracks.flatMap((t) => { const w = bodyWant(t.actor); return w ? (files.get(bodyKey(w))?.notes ?? []).map((n) => `${t.actor?.name ?? t.name}: ${n}`) : []; }))].join("\n");
     draw();
   }
 
   function frame() {
+    // Through the Camera, the view is the shot's.
+    if (throughOn) return draw();
     const box = new THREE.Box3();
     for (const s of standing.values()) {
       // Room for arms out and for a clip that lies down.
@@ -639,8 +744,29 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       retry();
       frame();
     },
+    shotNow,
+    through(on) {
+      if (on === undefined || on === throughOn) return throughOn;
+      if (on) free = { at: camera.position.clone(), to: controls.target.clone() };
+      throughOn = on;
+      if (!on) {
+        if (free) {
+          camera.position.copy(free.at);
+          controls.target.copy(free.to);
+        }
+        lens(FreeFov);
+        controls.update();
+        showView();
+      }
+      touched = true;
+      apply();
+      return throughOn;
+    },
+    moved(then) {
+      whenMoved = then;
+    },
     look() {
-      if (!viewAt) return;
+      if (!viewAt || throughOn) return;
       const r = (viewAt.yaw * Math.PI) / 180;
       camera.position.set(viewAt.x, Eye, -viewAt.y);
       controls.target.set(viewAt.x - Math.sin(r) * 3, Eye, -viewAt.y - Math.cos(r) * 3);
@@ -659,6 +785,10 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     state: () => ({
       ...(viewAt ? { view: viewAt } : {}),
       camera: { at: camera.position.toArray().map((n) => Math.round(n * 1000) / 1000), to: controls.target.toArray().map((n) => Math.round(n * 1000) / 1000) },
+      through: throughOn,
+      shot: shownShot,
+      shots: shotMarks.children.length,
+      fov: Math.round(fromVerticalFov(camera.fov) * 10) / 10,
       bodies: [...standing.values()].filter((s) => s.root).length,
       props: boxes.children.length,
       paths: pathLines.children.length,

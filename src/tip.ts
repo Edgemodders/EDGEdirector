@@ -7,6 +7,7 @@ import { cuesOf, notesFor, type MadeClips } from "./cues";
 import { lineNotes, lineOf, SceneTail, speakerOf } from "./line";
 import { joinOf } from "./pose";
 import { CategoryNames, soundOf } from "./sound";
+import { aimedAt, aimsAtActor, shotOf } from "./shot";
 import { weatherLabel, weatherOf } from "./weather";
 
 export interface ClipTip {
@@ -120,6 +121,18 @@ export function clipTip(doc: SceneDoc, track: Track, clip: Clip, options: TipOpt
     else if (!line.voice) warnings.push("The game has no voice file for this line");
     const soon = lineNotes(doc).find((n) => n.clip === clip.id && n.kind === "tooSoon");
     if (soon) warnings.push(`Too soon after the line before it: the game needs about ${SceneTail} s between an actor's lines`);
+  } else if (clip.kind === "camera") {
+    const shot = shotOf(clip);
+    title = "Shot";
+    if (named) facts.push(["Name", clip.name!]);
+    facts.push(when);
+    if (shot) {
+      const who = aimedAt(doc, shot);
+      facts.push(["Lens", `${num(shot.fov)}°`]);
+      facts.push(["From", `${num(shot.at.x)} right, ${num(shot.at.y)} forward, ${num(shot.at.z)} up`]);
+      if (aimsAtActor(shot.aim)) facts.push(["Aims at", who ? (who.actor?.name ?? who.name) : "An actor who is gone"]);
+      facts.push(["Arrives", shot.glide > 0 ? `Glides in over ${num(shot.glide)} s` : "A cut"]);
+    } else warnings.push("No shot yet: use Shot from View");
   } else {
     title = clip.kind === "anim" ? "Animation" : `${clip.kind.charAt(0).toUpperCase()}${clip.kind.slice(1)} clip`;
     if (named) facts.push(["Name", clip.name!]);
@@ -131,7 +144,7 @@ export function clipTip(doc: SceneDoc, track: Track, clip: Clip, options: TipOpt
   if (why) warnings.push(`Unfit: ${why}`);
   if (track.lock) warnings.push("The track is locked");
   // What the game will not play as the preview shows: counted here, read in the inspector.
-  if (track.kind === "actor" || track.kind === "weather" || track.kind === "audio" || track.kind === "line") {
+  if (track.kind === "actor" || track.kind === "weather" || track.kind === "audio" || track.kind === "line" || track.kind === "camera") {
     const said = notesFor(cuesOf(doc, options.made).notes, track, clip).filter((n) => n.kind !== "cut" && !(options.sequence && n.kind === "standIn"));
     if (said.length) warnings.push(`In the game: ${said.length} ${said.length === 1 ? "note" : "notes"} in the inspector`);
   }

@@ -702,6 +702,8 @@ export function setView(doc: SceneDoc, change: Partial<Mark>): SceneDoc {
 export function addTrack(doc: SceneDoc, kind: TrackKind, name?: string): SceneDoc {
   // D6a: the game has one weather at a time.
   if (kind === "weather" && doc.tracks.some((t) => t.kind === "weather")) throw new EditError("A scene has one weather track: the game has one weather at a time");
+  // D6c: one view at a time.
+  if (kind === "camera" && doc.tracks.some((t) => t.kind === "camera")) throw new EditError("A scene has one camera track: the game shows one view at a time");
   // Lines: a line lane is made for an actor (addLineTrack in src/line.ts).
   if (kind === "line") throw new EditError("A line lane belongs to an actor: select the actor's track and click Add Line Lane");
   let label = name?.trim() || TrackKindNames[kind];
@@ -959,6 +961,7 @@ export function isHeld(v: unknown): v is Held {
  */
 export function pasteTrack(doc: SceneDoc, track: Track, line?: Track): { doc: SceneDoc; id: string } {
   if (track.kind === "weather" && doc.tracks.some((t) => t.kind === "weather")) throw new EditError("A scene has one weather track: the game has one weather at a time");
+  if (track.kind === "camera" && doc.tracks.some((t) => t.kind === "camera")) throw new EditError("A scene has one camera track: the game shows one view at a time");
   if (track.kind === "line") throw new EditError("A line lane is copied with its actor: copy the actor's track");
   const v = playerTrack(doc);
   if (track.actor?.player && v) throw new EditError(`V is already in this scene, on the track "${v.name}"`);

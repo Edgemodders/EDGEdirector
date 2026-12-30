@@ -97,6 +97,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [J](#test-j-the-camera-spike) | The camera spike, before D6c Camera is built: cuts, the lens, V during a shot, the scene tier. Needs none of the tests before it | The game with REDnode 0.70.0 or later, and the spike package copied in | 15 minutes | Answered: J1 to J11 by script in the owner's game (EDGEweb, 2026-12-28) |
 | [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
 | [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.1, REDcode with a clip of your own | 15 minutes | Not run yet |
+| [M](#test-m-camera-shots-in-the-game) | Camera shots in the game: cuts on time, a glide, the frame against the editor's, V during a shot | The game with REDnode 0.70.0 or later, the game app 0.13.0 | 20 minutes | Not run yet; not ready until the game app 0.13.0 is in the game |
 
 Tests A to D are the spot tests S1 to S12 and S15, one short test for each major feature; each names the full test it is drawn from, which has the detail. S13 and S14 (play in game, EDGEdirector) are Test E now.
 
@@ -416,6 +417,29 @@ EDGEdirector 0.0.63 with the game app 0.12.1 ([the plan](made-animations-in-the-
 | 3 | 2026-12-28 | The EDGEweb session, by script in the owner's game, after the owner's Allow (17:03 to 17:11, the extension 0.0.79) | **L4 as expected:** the clip trimmed from 4.97 s to 2 s in REDcode, then Play in Game: "Made clips: 1 ... copied and packed", "Swapping the made animations in", no save load; the packed archive's `.anims` has the same md5 as the project's file, and the right hand's height (read from the bones) goes up and down about every 2 s from 3 s to 8 s. **So L1 to L5, L7 and L8 are as expected; open is L6, the owner's** (REDcode's Pack and Play writes a mod into the game) |
 | 4 | 2026-12-29 | The EDGEweb session's run in the owner's game (the extension 0.0.82, the game app 0.12.1, REDnode 0.105.3) | **L6 as expected: nothing differs with the clip in two archives.** The scene (the game's clip, the made clip, the game's clip) was played without and then with REDcode's packed project in the game: the same pose at 5.5 s, and the clips change at the same places. One limit, EDGEweb's own word: the project was packed by REDcode's Pack and Play, but its swap waits for the owner's Allow, which EDGEweb does not press; it put that same packed file in with its granted test session's `archives_reload`. So the two archives at once are tested; REDcode's own swap is not. **All eight steps of Test L are as expected by EDGEweb's runs: passed.** Its report, not seen here; the result is in the page's `handoffs/DR23-L-r1` |
 
+### Test M: Camera shots in the game
+
+EDGEdirector 0.0.87 with the game app 0.13.0 ([the plan](d6c-camera.html), C6). **Not ready until the game app 0.13.0 is in the game.** It needs: the game with REDnode 0.70.0 or later and Codeware; in VS Code a scene in front of V with one actor who plays a clip of 20 s or more (or several), and a camera track with: Shot 1 from 2 s to 6 s, a wide view of the actor from the side; Shot 2 from 6 s to 10 s, close on the actor's face (Aims: at the actor), with **Glide in** 0; a gap from 10 s to 13 s; Shot 3 from 13 s to 18 s from behind the viewpoint looking at the actor, with **Glide in** 2 and **Lens** 30. Save. Stand V on open, level ground. If V is ever left with no view, switch the game app off in REDnode's Mod Manager: the view comes back by itself.
+
+| Step | Do | Say |
+|---|---|---|
+| M1 | Open the scene in the game app and press **Play**. Do not touch the mouse | The view is V's own until 2 s, then cuts to Shot 1. Say whether the cut is clean (no frame from somewhere else, no wrong lens for a moment) |
+| M2 | Watch 6 s | The view cuts from Shot 1 to Shot 2. Say whether the actor's face is in the middle of the picture |
+| M3 | Watch 10 s | The view is V's own again, at once. Say whether it came back clean, and the right way up |
+| M4 | Watch 13 s to 15 s | The view glides from V's eyes to Shot 3 over about 2 s. Say how the glide looks (a straight move, a curve, a jump), and whether the lens narrows on the way or at once |
+| M5 | During Shot 3, look at where V stands | V is in the picture, with no head. Say what of V shows |
+| M6 | Compare Shot 1 in the game with **Through the Camera** in the editor at 3 s | Say whether the two frame the actor alike: the same amount of the body, the same room at the sides. This says whether the lens number means the same in both |
+| M7 | Play again, and during Shot 1 walk V forward and turn | V walks and turns, and the view stays the shot's. Say what the game's HUD shows under a shot (the minimap, the crosshair, quest text) |
+| M8 | During a shot press **Pause**, wait, then **Resume** | The shot stays on through both, with no flicker |
+| M9 | During a shot press **Stop** | The view is V's own at once, and the cast is gone |
+| M10 | Switch **Loop** on and press **Play**; watch two rounds | Each round has the same cuts at the same times |
+| M11 | In VS Code press **Play in Game** on the same scene | The same as M1 to M4 |
+| M12 | Press **Stop**, then load the save | The view is V's, and nothing of the scene is left |
+
+| Round | When | Who | Result |
+|---|---|---|---|
+| | | | Not run yet |
+
 ### Sitting 2 by script, 2026-12-28: each step
 
 The owner handed Tests K, E, F, G, I and L to the EDGEweb session from the Current Tests page on 2026-12-28. EDGEweb ran them by script in the owner's game (the game app 0.12.1, REDnode 0.105.1, game 2.51), on copies of the owner's scenes and a Library and a made clip of its own. The rows below are its answers as it wrote them into the page ("game": run by script with the game open; "owner": left for the owner), with its later corrections marked. Nothing here was seen by this session, and nobody listened.
@@ -613,6 +637,39 @@ EDGEdirector 0.0.42, built 2026-12-07 at the owner's ask: a **Filter** beside th
 From round 1's notes, in **0.0.43**: with a search on over a filter, the view's line says the filter is set aside while the search is on (step 9); it read Filter "walk*" with its counts above a list the filter does not narrow. The round's view for the owner's question: the filter is not redundant (wildcards, and the tree with counts), but its box and the search's look alike. With both on, the title has seven buttons in a narrow view.
 
 **From EDGEdirector 0.0.63 this test's words are overtaken by [Search and Filter](#search-and-filter):** the buttons read **Filter...** and **Clear the Filter**; with a search on, the filter narrows the search's hits (step 9's "set aside" line is gone); a pattern nothing has gives one row that says the filter keeps nothing (step 8).
+
+## D6c Camera
+
+EDGEdirector 0.0.87 with the game app 0.13.0, built 2026-12-30 (C1 to C5 of [the plan](d6c-camera.html)): the camera track's shots in the document (`src/shot.ts`), **Shot from View**, **Through the Camera** and the camera shapes in the preview, `sheet.shots`, and the game app's two cameras (`director/play.mjs`, `director/camera.ts`). `test/shot.test.ts` has the rules. The page's side was seen in a headless browser with the harness on 2026-12-30 (a shot made from the view, the shapes, Through the Camera, a drag that changes the selected shot, a glide, the view going back). This round is for a script in VS Code, with the stand-in for the game.
+
+**Before you start:** a scene in front of V with two actors who have clips (the picture kit's scene will do), and REDbridge with the game's files so the bodies show. The stand-in with its channel: `node dist/director-standin.mjs --channel` with a scratch `LOCALAPPDATA`, as for "Play in Game through REDnode". `window.edgedirectorPreview.state()` has `through`, `shot` (the id of the shot's clip under the playhead), `shots` (camera shapes drawn), `fov` and `camera`.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | **Add Track**, Camera. Then **Add Track**, Camera again | A camera lane, pink. **Through the Camera** appears beside **Frame** in the preview. The second try is refused: "A scene has one camera track: the game shows one view at a time" |
+| 2 | Select the camera track. Read the toolbar and the inspector | The toolbar's Add Clip reads **Shot from View**; the inspector says what a shot is and has **Shot from View** |
+| 3 | Move the preview's view (drag in it), put the playhead at 1 s, and press **Shot from View** | A clip 3 s long at 1 s, reading "Shot 1" with its lens (65.8° from the free view). Selected, its inspector has Right, Forward, Height, Aims, Turn, Pitch, Lens and Glide in, and the numbers are where the view was (`state().camera.at` is right, up, back; Forward is the third number with its sign turned) |
+| 4 | Move the view somewhere else, put the playhead at 4 s and double-click the camera lane at 4 s | A second shot there, from the new view. With **Through the Camera** off, `state().shots` is 2: two small camera shapes, the one under the playhead yellow, the other grey. The shape the view was just made from is not drawn until the view moves away from it |
+| 5 | Select the second shot and choose **Aims**: At the first actor | Turn and Pitch give way to **At height (m)**, 1.6. The shape turns to the actor. Move the actor's mark (Right, in the actor track's inspector): the shape turns with it |
+| 6 | Type 1 in **Glide in (s)** on the second shot. Then type 9 | The clip has a ramp over its first second and reads "glides in 1 s". 9 is refused: "A glide is not longer than its shot (3 s)", and the box goes back to 1 |
+| 7 | Type 5 in **Lens (°)**, then 30 | 5 is refused ("A lens is from 10 to 120 degrees"); 30 is taken and the shape narrows |
+| 8 | Put the playhead at 2 s and press **Through the Camera** | The button is yellow and **Frame** is greyed. The view is the first shot's (`state().camera.at` matches its numbers), and the preview's line starts "Camera: Shot 1" |
+| 9 | Press Play in the editor (Space) from 0 | The line reads "Camera: V's own view, from the viewpoint" until 1 s, then Shot 1; at 4 s it reads "Shot 2 30°, gliding in" for a second while the view travels from the first shot to the second and the lens narrows; after the last shot it is V's view again |
+| 10 | Stop. Select the first shot's clip, put the playhead inside it, and drag in the preview | The shot's numbers in the inspector follow the view when the drag ends, and the document is marked unsaved. Undo (Ctrl+Z) takes the change back |
+| 11 | With the first shot still selected, put the playhead inside the second shot and drag in the preview | The view goes back to the second shot when the drag ends; neither shot changed |
+| 12 | Press **Through the Camera** again | The button is plain, **Frame** works, and the view is where it was before it was switched on. The shapes are back |
+| 13 | Make a shot from a view behind the viewpoint's pink mark that looks at it. Select it and read **In the game** | A line says V's place at the scene's start is in the shot's frame and that the game shows V with no head. The second shot's own **In the game** has the line about the glide being the game's own blend |
+| 14 | Rest the pointer on a shot's clip | The tooltip is titled Shot, with When, Lens, From, Arrives (A cut, or Glides in over 1 s), and Aims at for the second |
+| 15 | Save. Press **Play in Game**, then **Play Anyway** if asked | The stand-in prints `camera` twice (two cameras at one place), then at each shot's time `shot` (a camera's name, a place, and `{ yaw, pitch, fov }`) followed by `camera-on` with 0 for the first shot and 1 for the second; the two cameras take turns. At the second shot's end: `view-back`, then `camera-off` twice |
+| 16 | Press **Stop in Game** during a shot | `view-back`, `camera-off` twice, `camera-remove` twice, before the cast's `remove` lines |
+| 17 | In the stand-in's window (http://127.0.0.1:4173/) open the scene, press **Play**, and at a moment inside the first shot press **Pause**, then **Resume** | The camera lane shows the shots as played. At Pause and Resume no new `shot` or `camera-on` is printed for the shot that is on |
+| 18 | Remove every actor track's clips but keep the shots, save, and press **Play in Game** | The scene still plays: the cameras are made and the shots printed, with no `spawn` |
+| 19 | Mute the camera track (M) and press **Play in Game** | No `camera` line; the scene plays without shots |
+| 20 | **Look:** with Through the Camera off, are the two camera shapes easy to see and tell apart (which is under the playhead), and is it clear which way each looks? | The owner's yes or no, from the script's picture |
+
+| Round | When | Who | Result |
+|---|---|---|---|
+| | | | Not run yet |
 
 ## Paths from a set
 
