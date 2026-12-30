@@ -110,7 +110,7 @@ Choices made while building, each small:
 | A looping scene whose last shot runs to its end | The view is not given back to V between rounds |
 | The cameras when a scene's place is changed with Adjust while it plays | The shot that is on stays where it was; the next shot is in the new place |
 
-Not built: C6 has not run; C7 (moving shots); a shot at a pin; whether the HUD is hidden under a shot (Test M's M7 says what shows).
+C6, the owner's Test M, passed by EDGEweb's runs in the game on 2026-12-30 (14 of 14, with the lens mended). Not built: C7, moving shots, which has [its own plan](moving-shots.html) for the owner's review; a shot at a pin; whether the HUD is hidden under a shot (Test M's M7 says what shows).
 
 ## Requests
 
