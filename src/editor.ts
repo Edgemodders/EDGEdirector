@@ -472,7 +472,7 @@ export const PageBody = `<header>
   <div id="stage"></div>
   <p id="previewNote" role="status"></p>
   <div id="viewTools">
-    <button id="through" aria-pressed="false" title="Through the Camera: the view is the shot under the playhead, and cuts or glides with the camera track. With a shot's clip selected, moving the view changes that shot">Through the Camera</button>
+    <button id="through" aria-pressed="false" title="Through the Camera: the view is the shot under the playhead, and cuts or glides with the camera track. With a shot's clip selected, moving the view at the clip's start or at a key changes it; elsewhere in the shot the view waits for Key from View">Through the Camera</button>
     <button id="frame" title="Fit the view to every actor, and ask again for anything that could not be loaded">Frame</button>
   </div>
 </section>

@@ -108,6 +108,8 @@ Keys from the view, on 2026-12-30, EDGEdirector 0.0.90 with the game app 0.14.0.
 | `director/camera.ts` | `put` (a move with no lens call) and `lens` |
 | `director/standin.ts` | A step takes 15 ms there and is not printed; `moved` sums a shot up |
 
+**0.0.91 with the game app 0.14.1 (2026-12-30), from the first round by script:** a view moved with Through the Camera on changes the selected shot only at its start or at a key. Later in the shot the view stays where it was put (`state().kept`) until the playhead or the scene changes, so that Key from View keys it there; in 0.0.90 a shot with no key yet took the move as its own place, and the first key landed on it. The mover takes one step after another with no timer between them, and a changed lens goes with the move in one wait (0.14.0 took three timer ticks a step in the stand-in). The preview's line shows the lens on its way, and Frame takes the camera shapes in.
+
 Not built, against the plan above: the diamonds are drawn but cannot be clicked or dragged (a key's time is a box in the inspector, with Go to Key); the inspector has a later key's time and lens, and its place and look are changed by moving the view at the key. Along a path (MS4) and Shot from the Clip (MS5) come after the trial.
 
 ## Requests

@@ -226,8 +226,9 @@ export class Player {
       try {
         const position = { x: tidy(p.position.x), y: tidy(p.position.y), z: tidy(p.position.z) };
         if (cameras.put) {
-          if (m.lens === undefined || Math.abs(m.lens - v.fov) > 0.01) await cameras.lens(cam, tidy(v.fov));
-          await cameras.put(cam, position, tidy(p.yaw), tidy(v.pitch));
+          // The lens, when it has changed, goes with the move, not before it: one wait for both.
+          const lens = m.lens === undefined || Math.abs(m.lens - v.fov) > 0.01 ? cameras.lens(cam, tidy(v.fov)) : undefined;
+          await Promise.all([cameras.put(cam, position, tidy(p.yaw), tidy(v.pitch)), lens]);
         } else await cameras.aim(cam, position, tidy(p.yaw), tidy(v.pitch), tidy(v.fov));
         m.lens = v.fov;
         const at = now();
@@ -246,15 +247,22 @@ export class Player {
       }
       if (into >= lastT) done();
     };
-    m.timer = setInterval(() => void step(), this.deps.moveMs ?? 8);
     ctx.mover = m;
+    // One step after another, with no wait of its own between them: the game's answer is the pace.
+    // (A timer between steps cost a whole timer tick each, about 16 ms on Windows.) `deps.moveMs`
+    // puts a wait between steps, for a test.
+    const gap = this.deps.moveMs;
+    void (async () => {
+      while (ctx.mover === m) {
+        await step();
+        await new Promise((r) => (gap ? setTimeout(r, gap) : setImmediate(r)));
+      }
+    })();
   }
 
   /** Moving shots: the camera stops where it is. */
   unfollow(ctx) {
-    if (!ctx?.mover) return;
-    clearInterval(ctx.mover.timer);
-    ctx.mover = null;
+    if (ctx?.mover) ctx.mover = null;
   }
 
   /**

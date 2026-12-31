@@ -132,12 +132,18 @@ preview.moved((view) => {
   const one = doc && sel.size === 1 ? findClip(doc, [...sel][0]) : undefined;
   const shot = one && shotOf(one.clip);
   const now = doc ? cameraAt(doc, playhead) : undefined;
-  // A moving shot is changed only at a key: between keys the view is worked out, and goes back.
-  const at = one && shot ? (shot.keys ? keyAt(shot, playhead - one.clip.start, doc ? frame(doc) / 2 : undefined) : -1) : undefined;
-  if (one && shot && at !== undefined && now?.clip === one.clip.id && now.gliding === undefined && !one.track.lock) {
-    const look = aimsAtActor(shot.aim) ? {} : { aim: { yaw: view.yaw, pitch: view.pitch } };
-    change((x) => (at < 0 ? setShot(x, one.clip.id, { at: view.at, ...look }) : changeKey(x, one.clip.id, at, { at: view.at, ...look })));
-  } else draw();
+  // A shot is changed only at a key: at its start (the shot's own place) or at a later key. At any
+  // other moment of the selected shot the view stays where it was put, for Key from View to key it
+  // there (or Shot from View to make it the shot's own). Outside the selected shot it goes back.
+  const mine = one && shot && now?.clip === one.clip.id && now.gliding === undefined && !one.track.lock;
+  const at = mine ? keyAt(shot!, playhead - one!.clip.start, doc ? frame(doc) / 2 : undefined) : undefined;
+  if (mine && at !== undefined) {
+    const look = aimsAtActor(shot!.aim) ? {} : { aim: { yaw: view.yaw, pitch: view.pitch } };
+    change((x) => (at < 0 ? setShot(x, one!.clip.id, { at: view.at, ...look }) : changeKey(x, one!.clip.id, at, { at: view.at, ...look })));
+    return;
+  }
+  if (mine) return "keep";
+  draw();
 });
 (window as unknown as { edgedirectorPreview: unknown }).edgedirectorPreview = preview;
 // The scene's sound files (D6b): their waveforms on the lanes, and heard when the preview plays.
@@ -900,8 +906,8 @@ function drawInspector() {
         });
         if (s.keys) box.append(field("Ease", choice("f-shotease", s.ease ?? "smooth", [["smooth", "Smooth: slow out and slow in"], ["linear", "Linear: an even speed"]], (v) => change((x) => setShot(x, clip.id, { ease: v as "smooth" | "linear" })))));
         box.append(
-          note(s.keys ? "The camera travels from the shot's own place (key 1, the fields above) to each key in turn, and holds the last. To change a key's place or look, go to it and move the view with Through the Camera on, or press Key from View there." : "A shot with keys moves while it is held: put the playhead later in the shot, move the view, and press Key from View."),
-          note("The clip's length is how long the shot is held. A glide of 0 is a cut; above 0 the view takes that long to arrive from the shot before it, or from V's view. With Through the Camera on and this clip selected, moving the view changes the shot."),
+          note(s.keys ? "The camera travels from the shot's own place (key 1, the fields above) to each key in turn, and holds the last. To change a key's place or look, go to it and move the view with Through the Camera on, or press Key from View there." : "A shot with keys moves while it is held: put the playhead later in the shot, move the view to where the camera should be by then, and press Key from View. The shot's own place stays as it is."),
+          note("The clip's length is how long the shot is held. A glide of 0 is a cut; above 0 the view takes that long to arrive from the shot before it, or from V's view. With Through the Camera on and this clip selected, moving the view with the playhead at the clip's start changes the shot's own place; later in the clip the view waits for Key from View or Shot from View."),
         );
       }
     }

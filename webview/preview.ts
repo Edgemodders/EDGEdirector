@@ -47,10 +47,14 @@ export interface Preview {
   shotNow(): View;
   /** D6c: Through the Camera, on or off: on, the view is the shot under the playhead. Answers what it is now. */
   through(on?: boolean): boolean;
-  /** D6c: called when the modder has moved the view with Through the Camera on, with the view as it is now. */
-  moved(then: (view: View) => void): void;
+  /**
+   * D6c: called when the modder has moved the view with Through the Camera on, with the view as it is
+   * now. Answering "keep" leaves the view where it was put until the playhead or the scene changes
+   * (`state().kept`), for Key from View; otherwise the next draw puts the camera's view back.
+   */
+  moved(then: (view: View) => "keep" | void): void;
   /** What the preview has, for tests of the page: bodies standing, files waited for, and the note. */
-  state(): { through?: boolean; shot?: string; shots?: number; keys?: number; fov?: number; bodies: number; props: number; paths?: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
+  state(): { through?: boolean; kept?: boolean; shot?: string; shots?: number; keys?: number; fov?: number; bodies: number; props: number; paths?: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
 }
 
 interface Loaded {
@@ -343,7 +347,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   const FreeFov = 40;
   let throughOn = false;
   let shownShot = "";
-  let whenMoved: ((view: View) => void) | undefined;
+  let whenMoved: ((view: View) => "keep" | void) | undefined;
   /** The free view, kept while Through the Camera is on, to go back to. */
   let free: { at: THREE.Vector3; to: THREE.Vector3 } | undefined;
   const shotMarks = new THREE.Group();
@@ -434,10 +438,17 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   // With Through the Camera on, a move of the view by hand is told to the page when it ends: it
   // changes the selected shot, or the view goes back at the next draw.
   let moving = false;
+  /**
+   * A view the modder moved to with Through the Camera on, and that the page asked to keep: it stays
+   * until the playhead or the scene changes, so Key from View or Shot from View can take it.
+   */
+  let kept: { doc: SceneDoc | null; time: number } | undefined;
   controls.addEventListener("start", () => (moving = true));
   controls.addEventListener("end", () => {
     moving = false;
-    if (throughOn) whenMoved?.(shotNow());
+    if (!throughOn) return;
+    kept = whenMoved?.(shotNow()) === "keep" ? { doc, time } : undefined;
+    if (kept) apply();
   });
   let retryTimer = 0;
 
@@ -711,11 +722,14 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     shownShot = doc ? (shotAt(doc, time)?.id ?? "") : "";
     if (doc && throughOn) {
       const cam = cameraAt(doc, time);
+      // A view kept for a key stays while the playhead and the scene are as they were.
+      if (kept && (kept.doc !== doc || kept.time !== time)) kept = undefined;
       // Not while the modder is moving the view: that move may become the shot's.
-      if (cam && !moving) seeFrom(cam);
+      if (cam && !moving && !kept) seeFrom(cam);
       const track = cameraTrack(doc);
       const clip = cam?.clip ? track?.clips.find((c) => c.id === cam.clip) : undefined;
-      lines.unshift(clip ? `Camera: ${shotLabel(track!, clip)}${shotOf(clip)?.keys ? ", moving" : ""}${cam!.gliding !== undefined ? ", gliding in" : ""}` : cam ? "Camera: V's own view, from the viewpoint" : "Camera: V's own view (where V stands is not known for this scene)");
+      if (kept) lines.unshift("The view is yours here: Key from View keys it at the playhead, Shot from View makes it the shot's own place. Moving the playhead puts the camera's view back");
+      else lines.unshift(clip ? `Camera: ${shotLabel(track!, clip, cam!.fov)}${shotOf(clip)?.keys ? ", moving" : ""}${cam!.gliding !== undefined ? ", gliding in" : ""}` : cam ? "Camera: V's own view, from the viewpoint" : "Camera: V's own view (where V stands is not known for this scene)");
     }
     noteEl.textContent = lines.join("  ·  ");
     noteEl.title = [...lines, ...new Set(tracks.flatMap((t) => { const w = bodyWant(t.actor); return w ? (files.get(bodyKey(w))?.notes ?? []).map((n) => `${t.actor?.name ?? t.name}: ${n}`) : []; }))].join("\n");
@@ -733,6 +747,8 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     }
     // The set's props are part of the picture.
     if (boxes.children.length) box.union(new THREE.Box3().setFromObject(boxes));
+    // So are the camera's shots and their ways.
+    if (shotMarks.children.length) box.union(new THREE.Box3().setFromObject(shotMarks));
     if (box.isEmpty()) box.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, Height, 0.5));
     const centre = box.getCenter(new THREE.Vector3());
     const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
@@ -766,6 +782,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       if (on === undefined || on === throughOn) return throughOn;
       if (on) free = { at: camera.position.clone(), to: controls.target.clone() };
       throughOn = on;
+      kept = undefined;
       if (!on) {
         if (free) {
           camera.position.copy(free.at);
@@ -801,6 +818,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
     },
     state: () => ({
       ...(viewAt ? { view: viewAt } : {}),
+      kept: !!kept,
       camera: { at: camera.position.toArray().map((n) => Math.round(n * 1000) / 1000), to: controls.target.toArray().map((n) => Math.round(n * 1000) / 1000) },
       through: throughOn,
       shot: shownShot,

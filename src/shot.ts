@@ -356,10 +356,11 @@ export function keyAt(shot: Shot, into: number, near = 1 / 30): number | undefin
 }
 
 /** What a shot's clip reads on the lane: its name, or "Shot 3" by its place on the track, with the lens. */
-export function shotLabel(track: Track, clip: Clip): string {
+export function shotLabel(track: Track, clip: Clip, lens?: number): string {
   const s = shotOf(clip);
   const n = [...track.clips].sort((a, b) => a.start - b.start).findIndex((c) => c.id === clip.id) + 1;
-  return `${clip.name ?? `Shot ${n}`}${s ? `  ${tidy(s.fov, 10)}°` : ""}`;
+  // `lens`: the lens at a moment of a moving shot, in place of its first key's.
+  return `${clip.name ?? `Shot ${n}`}${s ? `  ${tidy(lens ?? s.fov, 10)}°` : ""}`;
 }
 
 /** What the game is told for a shot: from `t` to `end`, the camera's place and the way it looks, in the scene's own space. */
