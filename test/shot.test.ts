@@ -7,7 +7,7 @@ import { Player, refusal, viewAtKeys } from "../director/play.mjs";
 import { cuesOf, playable, type CueSheet } from "../src/cues";
 import { addAnimClip, addClip, addTrack, EditError, findClip, newDoc, pasteTrack, setActor, setMark, setPlace, setPlay, trimClip, type SceneDoc } from "../src/doc";
 import { cameraOf } from "../src/core/made";
-import { addShotClip, bakeAlong, cameraAt, changeKey, driftOf, setAlong, shotFromClip, travel, type TravelPath, keyAt, keyShot, lookAt, moveAt, removeKey, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
+import { addShotClip, bakeAlong, cameraAt, changeKey, driftOf, ownKeys, setAlong, shotFrom, shotFromClip, travel, type TravelPath, keyAt, keyShot, lookAt, moveAt, removeKey, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
 import { clipTip } from "../src/tip";
 
 const view = (more: Partial<View> = {}): View => ({ at: { x: 2, y: -4, z: 1.5 }, yaw: 30, pitch: -5, fov: 60, ...more });
@@ -253,9 +253,19 @@ test("Shot from the Clip: a made clip's REDcode camera becomes a shot over the c
   const shot = shotOf(cam.clips[0])!;
   // 3 m behind the actor (who stands 2 m right), looking at them; then a metre to their right 2 s in, with a longer lens.
   assert.deepEqual([shot.at, shot.aim, shot.fov, shot.glide], [{ x: 2, y: -3, z: 1.5 }, { yaw: 0, pitch: 0 }, 50, 0.2]);
-  assert.deepEqual(shot.keys!.map((k) => [k.t, k.at, k.fov]), [[2, { x: 3, y: -3, z: 1.5 }, 30]]);
-  assert.equal(shot.keys![0].aim.yaw, 18.4);
+  // It follows the clip's camera: a key every tenth of a second up to the clip's last key, an even speed between them.
+  assert.deepEqual([shot.keys!.length, shot.ease, shot.keys![19].t, shot.keys![19].at, shot.keys![19].fov, shot.keys![19].aim.yaw], [20, "linear", 2, { x: 3, y: -3, z: 1.5 }, 30, 18.4]);
+  assert.deepEqual(shotFrom(cam.clips[0]), { clip: "c1", start: 1, in: 0, speed: 1, x: 2, y: 0, yaw: 0, keys: [2], follows: true });
+  // Half way in time the camera is half way there, and looks at the point the clip's camera looks at (the actor,
+  // 9.5 degrees off Forward from there), which is not the two keys' angles eased (9.2).
+  assert.deepEqual([shot.keys![9].t, shot.keys![9].at.x, shot.keys![9].aim.yaw, shot.keys![9].fov], [1, 2.5, 9.5, 40]);
   assert.equal(driftOf(got.doc, cam.clips[0]), undefined);
+  // Its keys are not made by hand until Key It by Hand, which keeps the clip's own keys, eased smoothly.
+  assert.throws(() => keyShot(got.doc, got.id, 1, view()), /follows its clip's camera/);
+  const mine = ownKeys(got.doc, got.id);
+  const kept = mine.tracks.find((t) => t.kind === "camera")!.clips[0];
+  assert.deepEqual([shotOf(kept)!.keys!.map((k) => k.t), shotOf(kept)!.ease, shotFrom(kept)!.follows, shotFrom(kept)!.clip], [[2], "smooth", undefined, "c1"]);
+  assert.equal(shotOf(findClip(keyShot(mine, got.id, 1, view()), got.id)!.clip)!.keys!.length, 2);
   // The actor turned to face left: the clip's own right is then the scene's Forward.
   const turned = shotFromClip(setMark(doc, "t1", { yaw: 90 }), "c1", applied).doc.tracks.find((t) => t.kind === "camera")!.clips[0];
   assert.deepEqual([shotOf(turned)!.at, shotOf(turned)!.aim], [{ x: 5, y: 0, z: 1.5 }, { yaw: 90, pitch: 0 }]);
@@ -274,7 +284,8 @@ test("Shot from the Clip: a made clip's REDcode camera becomes a shot over the c
   assert.match(driftOf(gone, gone.tracks.find((t) => t.kind === "camera")!.clips[0]) ?? "", /no longer in the scene/);
   // A clip that plays from 1 s in at double speed: the key at 2 s of the clip comes half a second into the shot.
   const part = shotFromClip(setPlay(doc, "c1", { in: 1, speed: 2 }), "c1", applied).doc.tracks.find((t) => t.kind === "camera")!.clips[0];
-  assert.deepEqual(shotOf(part)!.keys!.map((k) => k.t), [0.5]);
+  assert.deepEqual(shotOf(part)!.keys!.map((k) => k.t), [0.1, 0.2, 0.3, 0.4, 0.5]);
+  assert.deepEqual(shotFrom(part)!.keys, [0.5]);
   assert.deepEqual(shotOf(part)!.at, { x: 2.5, y: -3, z: 1.5 });
   assert.throws(() => shotFromClip(doc, "c1", { glideIn: 0, keys: [] }), /no camera keyed/);
 });

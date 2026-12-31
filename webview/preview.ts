@@ -11,7 +11,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { markOf, type Mark, type SceneDoc, type Track } from "../src/doc";
 import { bodies, bodyKey, bodyWant, clipKey, clipWant, clipsNear, poseAt, type BodyWant, type ClipWant } from "../src/pose";
 import { lineOf, speakerOf } from "../src/line";
-import { cameraAt, cameraTrack, keyViews, moveAt, shotAt, shotLabel, shotOf, type View } from "../src/shot";
+import { cameraAt, cameraTrack, keyViews, moveAt, shotAt, shotFrom, shotLabel, shotOf, type View } from "../src/shot";
 import { skyAt, weatherAt, weatherLabel, type SkyLayer, type Tint } from "../src/weather";
 
 /** The host's answer to a `want`. */
@@ -373,7 +373,10 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       if (!s) continue;
       const keys = keyViews(doc!, s);
       // A shot that travels a path has many worked-out keys: its start and its end are drawn.
-      keys.forEach((k, n) => (!s.along || n === 0 || n === keys.length - 1) && views.push({ id: n ? `${c.id}#${n}` : c.id, view: k.view, small: n > 0 }));
+      // So has a shot that follows its clip's camera: its start and the clip's own keys are drawn.
+      const follow = shotFrom(c);
+      const own = (t: number) => (follow?.keys ?? []).some((k) => Math.abs(k - t) < 0.002);
+      keys.forEach((k, n) => (follow?.follows ? n === 0 || own(k.t) : !s.along || n === 0 || n === keys.length - 1) && views.push({ id: n ? `${c.id}#${n}` : c.id, view: k.view, small: n > 0 }));
       if (keys.length > 1) {
         const end = keys[keys.length - 1].t;
         ways.push({ id: `${c.id}~`, line: Array.from({ length: 49 }, (_, n) => hereOf(moveAt(doc!, s, (end * n) / 48).at)) });

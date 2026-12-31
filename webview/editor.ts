@@ -51,7 +51,7 @@ import { cuesOf, notesFor, type MadeClips } from "../src/cues";
 import { fromOf, type Stage } from "../src/set";
 import { frameOf as placeFrame, markAtPin, markFrom, markPin, pinsOf, placeAtPin, placePin, unlinkPins } from "../src/pins";
 import { joinOf, transitionNote } from "../src/pose";
-import { addShotClip, aimedAt, aimsAtActor, bakeAlong, cameraAt, changeKey, setAlong, shotFromClip, type ClipCam, DefaultHeight, FovRange, keyAt, keyShot, removeKey, setShot, shotLabel, shotOf } from "../src/shot";
+import { addShotClip, aimedAt, aimsAtActor, bakeAlong, cameraAt, changeKey, ownKeys, setAlong, shotFrom, shotFromClip, type ClipCam, DefaultHeight, FovRange, keyAt, keyShot, removeKey, setShot, shotLabel, shotOf } from "../src/shot";
 import { DefaultBlend, setWeather, weatherLabel, weatherOf } from "../src/weather";
 import { Categories, CategoryNames, MaxVolume, setSound, soundLabel, soundOf } from "../src/sound";
 import { addLineTrack, lineLabel, lineOf, lineTrackOf, SceneTail, speakerOf, voiceOf } from "../src/line";
@@ -138,7 +138,7 @@ preview.moved((view) => {
   // other moment of the selected shot the view stays where it was put, for Key from View to key it
   // there (or Shot from View to make it the shot's own). Outside the selected shot it goes back.
   // A shot that travels a path is not changed by the view: its place and keys are the path's.
-  const mine = one && shot && !shot.along && now?.clip === one.clip.id && now.gliding === undefined && !one.track.lock;
+  const mine = one && shot && !shot.along && !shotFrom(one.clip)?.follows && now?.clip === one.clip.id && now.gliding === undefined && !one.track.lock;
   const at = mine ? keyAt(shot!, playhead - one!.clip.start, doc ? frame(doc) / 2 : undefined) : undefined;
   if (mine && at !== undefined) {
     const look = aimsAtActor(shot!.aim) ? {} : { aim: { yaw: view.yaw, pitch: view.pitch } };
@@ -528,7 +528,8 @@ function draw() {
         }
         // Moving shots: a small diamond at each later key.
         // A shot that travels a path has a key every fifth of a second, worked out: none is drawn.
-        for (const key of shotOf(c)?.along ? [] : (shotOf(c)?.keys ?? [])) {
+        // A shot that follows its clip's camera has one at each of the clip's own keys.
+        for (const key of shotOf(c)?.along ? [] : shotFrom(c)?.follows ? (shotFrom(c)!.keys ?? []).map((t) => ({ t })) : (shotOf(c)?.keys ?? [])) {
           const kx = b.x + key.t / spp;
           const ky = b.y + b.h - 7;
           g.globalAlpha = t.mute ? 0.35 : 1;
@@ -900,7 +901,16 @@ function drawInspector() {
         // Moving shots: a shot may travel one of the set's paths; its place and its keys then come from the path.
         const paths = stage?.paths ?? [];
         const along = s.along;
-        if (paths.length || along) {
+        // A shot made from a clip follows the clip's camera until it is keyed by hand.
+        const follows = !!shotFrom(clip)?.follows;
+        // Worked out from a path or from a clip's camera: the place and the keys are not typed or made by hand.
+        const worked = !!along || follows;
+        if (follows)
+          box.append(
+            note("This shot follows the camera keyed on its clip in REDcode, a key every tenth of a second, so its place and keys are not made here. To change the camera, change it in REDcode and press Shot from the Clip on the clip again; or key it by hand."),
+            action("Key It by Hand", "Keep only the keys at the clip's own keys' times, eased smoothly between them, and key the shot by hand from then on. Between keys the look is then not quite the clip's camera", () => change((x) => ownKeys(x, clip.id))),
+          );
+        if ((paths.length || along) && !follows) {
           const known = along && paths.some((p) => p.id === along.path);
           box.append(
             field(
@@ -922,7 +932,7 @@ function drawInspector() {
           }
         }
         box.append(
-          ...(along
+          ...(worked
             ? []
             : [
                 field("Right (m)", free("f-shotx", s.at.x, 0.1, (v) => change((x) => setShot(x, clip.id, { at: { x: v } })))),
@@ -939,17 +949,18 @@ function drawInspector() {
         if (aimsAtActor(s.aim)) {
           const height = s.aim.height;
           box.append(field("At height (m)", free("f-shotheight", height, 0.1, (v) => change((x) => setShot(x, clip.id, { aim: { height: v } })))), note(`The camera looks at the actor's mark, ${height === DefaultHeight ? "at a standing person's face" : `${height} m up`}, and follows the mark when it is moved.`));
-        } else if (!along)
+        } else if (!worked)
           box.append(
             field("Turn (°)", free("f-shotyaw", s.aim.yaw, 5, (v) => change((x) => setShot(x, clip.id, { aim: { yaw: v } })))),
             field("Pitch (°)", free("f-shotpitch", s.aim.pitch, 5, (v) => change((x) => setShot(x, clip.id, { aim: { pitch: v } })))),
           );
         box.append(
-          field("Lens (°)", numberInput("f-shotfov", s.fov, 5, (v) => change((x) => setShot(x, clip.id, { fov: v })))),
+          // A shot that follows its clip's camera has the clip's lens at every key.
+          ...(follows ? [fact("Lens", "The clip's own, at each key")] : [field("Lens (°)", numberInput("f-shotfov", s.fov, 5, (v) => change((x) => setShot(x, clip.id, { fov: v }))))]),
           field("Glide in (s)", numberInput("f-shotglide", s.glide, 0.5, (v) => change((x) => setShot(x, clip.id, { glide: v })))),
         );
-        // A shot that travels a path has its place and keys from the path: none are made by hand.
-        if (!along) {
+        // A shot that travels a path, or follows its clip's camera, has its place and keys from there: none are made by hand.
+        if (!worked) {
         box.append(
           action("Shot from View", "Put this shot where the preview's view is now, looking the way it looks. Its lens stays. On a moving shot this is its first key", fromView),
           // Moving shots: later keys, each where the camera is at a moment of the shot.
@@ -972,7 +983,7 @@ function drawInspector() {
         box.append(note(s.keys ? "The camera travels from the shot's own place (key 1, the fields above) to each key in turn, and holds the last. To change a key's place or look, go to it and move the view with Through the Camera on, or press Key from View there." : "A shot with keys moves while it is held: put the playhead later in the shot, move the view to where the camera should be by then, and press Key from View. The shot's own place stays as it is."));
         }
         box.append(
-          note(`The clip's length is how long the shot is held. A glide of 0 is a cut; above 0 the view takes that long to arrive from the shot before it, or from V's view.${along ? " Moving the view does not change a shot that travels a path." : " With Through the Camera on and this clip selected, moving the view with the playhead at the clip's start changes the shot's own place; later in the clip the view waits for Key from View or Shot from View."}`),
+          note(`The clip's length is how long the shot is held. A glide of 0 is a cut; above 0 the view takes that long to arrive from the shot before it, or from V's view.${follows ? " Moving the view does not change a shot that follows its clip's camera." : along ? " Moving the view does not change a shot that travels a path." : " With Through the Camera on and this clip selected, moving the view with the playhead at the clip's start changes the shot's own place; later in the clip the view waits for Key from View or Shot from View."}`),
         );
       }
     }

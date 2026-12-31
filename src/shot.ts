@@ -353,6 +353,7 @@ const theShot = (doc: SceneDoc, clipId: string, own = true): { clip: Clip; shot:
     const clip = t.clips.find((c) => c.id === clipId);
     const shot = clip && shotOf(clip);
     if (clip && shot?.along && own) throw new EditError("This shot travels a path, which sets its keys. Choose No path under Travels to key it by hand");
+    if (clip && shot && own && shotFrom(clip)?.follows) throw new EditError("This shot follows its clip's camera. Press Key It by Hand first");
     if (clip && shot) return { clip, shot };
     if (clip) throw new EditError("That clip has no shot yet");
   }
@@ -507,6 +508,46 @@ export function bakeAlong(doc: SceneDoc, paths: TravelPath[] | undefined): Scene
 
 // ---- Shot from the Clip ----
 
+/** How many keys a second a shot made from a clip follows the clip's camera with. */
+export const FollowRate = 10;
+
+/** What a shot made from a clip remembers of it. */
+export interface ShotFrom {
+  /** The clip's id on its actor's lane, and where it started, what part it played and where its actor stood when the shot was made. */
+  clip: string;
+  start?: number;
+  in?: number;
+  speed?: number;
+  x?: number;
+  y?: number;
+  yaw?: number;
+  /** The times in the shot of the clip's own camera keys. */
+  keys?: number[];
+  /** The shot's keys follow the clip's camera, worked out ten a second: they are not made by hand until Key It by Hand. */
+  follows?: boolean;
+}
+
+/** What a camera clip's shot remembers of the made clip it came from, when it came from one. */
+export function shotFrom(clip: Clip): ShotFrom | undefined {
+  const from = (clip.shot as { from?: ShotFrom } | undefined)?.from;
+  return clip.kind === "camera" && from && typeof from === "object" && typeof from.clip === "string" ? from : undefined;
+}
+
+/**
+ * Key It by Hand: a shot that follows its clip's camera keeps only the keys at the clip's own keys'
+ * times, eased smoothly between them, and is keyed by hand from then on. Between keys its look is
+ * then the keys' angles eased, which is not quite the clip's camera, whose look-at point is eased.
+ */
+export function ownKeys(doc: SceneDoc, clipId: string): SceneDoc {
+  const { clip, shot } = theShot(doc, clipId, false);
+  const from = shotFrom(clip);
+  if (!from?.follows) return doc;
+  const keep = (shot.keys ?? []).filter((k) => (from.keys ?? []).some((t) => Math.abs(t - k.t) < 0.002));
+  const next = setShot(doc, clipId, { keys: keep, ease: "smooth" });
+  const { follows: _follows, ...rest } = from;
+  return { ...next, tracks: next.tracks.map((t) => ({ ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, shot: { ...(c.shot as object), from: rest } } : c)) })) };
+}
+
 /** A made clip's own camera (`ClipCamera` in src/core/made.ts is one): keys in the clip's seconds, in the game's axes from the clip's root at its start. */
 export interface ClipCam {
   glideIn: number;
@@ -532,25 +573,40 @@ export function shotFromClip(doc: SceneDoc, clipId: string, camera: ClipCam): { 
   const r = (mark.yaw * Math.PI) / 180;
   // The clip's x is to its right and its y is forward; a turn of 0 faces Forward, 90 to the left.
   const place = (p: [number, number, number]): Place => ({ x: mark.x + p[0] * Math.cos(r) - p[1] * Math.sin(r), y: mark.y + p[0] * Math.sin(r) + p[1] * Math.cos(r), z: p[2] });
-  const views = camera.keys.map((k, n) => {
-    const at = place(k.position);
-    return { at: k.at, view: { at, ...lookAt(at, place(k.target)), fov: clamp(k.fov ?? camera.keys.slice(0, n).reverse().find((b) => b.fov !== undefined)?.fov ?? DefaultFov, FovRange[0], FovRange[1]) } };
-  });
-  // Where the camera is at a moment of the clip's own time: REDcode's rule, a smoothstep between keys, held at the ends.
+  const marks = camera.keys.map((k, n) => ({ at: k.at, from: place(k.position), to: place(k.target), fov: clamp(k.fov ?? camera.keys.slice(0, n).reverse().find((b) => b.fov !== undefined)?.fov ?? DefaultFov, FovRange[0], FovRange[1]) }));
+  // Where the camera is at a moment of the clip's own time, by REDcode's rule: the place it stands
+  // at and the POINT it looks at each ease from one key to the next (a smoothstep), held at the
+  // ends. The look is worked out from the two, so between keys it is not the keys' angles eased:
+  // close to a body the two differ by tens of degrees (seen by script on 2026-12-31).
   const viewAt = (s: number): View => {
-    if (s <= views[0].at) return views[0].view;
-    const last = views[views.length - 1];
-    if (s >= last.at) return last.view;
-    const i = views.findIndex((k) => k.at > s);
-    return mix(views[i - 1].view, views[i].view, eased((s - views[i - 1].at) / (views[i].at - views[i - 1].at), "smooth"));
+    const one = (m: (typeof marks)[number]): View => ({ at: m.from, ...lookAt(m.from, m.to), fov: m.fov });
+    if (s <= marks[0].at) return one(marks[0]);
+    const last = marks[marks.length - 1];
+    if (s >= last.at) return one(last);
+    const i = marks.findIndex((k) => k.at > s);
+    const a = marks[i - 1];
+    const b = marks[i];
+    const u = eased((s - a.at) / (b.at - a.at), "smooth");
+    const l = (p: Place, q: Place): Place => ({ x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, z: p.z + (q.z - p.z) * u });
+    const at = l(a.from, b.from);
+    return { at, ...lookAt(at, l(a.to, b.to)), fov: a.fov + (b.fov - a.fov) * u };
   };
   // The first time through the part played: a looping clip's later times through have no camera of their own.
   const once = Math.min(clip.length, (play.out - play.in) / play.speed);
   const first = viewAt(play.in);
-  const keys: ShotKey[] = views
-    .map((k) => ({ t: (k.at - play.in) / play.speed, k }))
-    .filter(({ t }) => t > Near && t <= once + Near)
-    .map(({ t, k }) => ({ t, at: k.view.at, aim: { yaw: k.view.yaw, pitch: clamp(k.view.pitch, -89, 89) }, fov: k.view.fov }));
+  // The shot follows that motion: a key every tenth of a second, and one at each of the clip's own
+  // keys, with an even speed between them (the ease is in their places). None after the clip's last
+  // key: the camera holds there.
+  const own = marks.map((k) => (k.at - play.in) / play.speed).filter((t) => t > Near && t <= once + Near);
+  const end = Math.min(once, (marks[marks.length - 1].at - play.in) / play.speed);
+  const times = [...own];
+  for (let n = 1; n / FollowRate < end - Near; n++) if (!own.some((t) => Math.abs(t - n / FollowRate) < 0.02)) times.push(n / FollowRate);
+  const keys: ShotKey[] = times
+    .sort((a, b) => a - b)
+    .map((t) => {
+      const v = viewAt(play.in + t * play.speed);
+      return { t, at: v.at, aim: { yaw: v.yaw, pitch: clamp(v.pitch, -89, 89) }, fov: v.fov };
+    });
   // The camera track: the scene's own, or a new one.
   let next = doc;
   let lane = next.tracks.find((t) => t.kind === "camera");
@@ -563,8 +619,9 @@ export function shotFromClip(doc: SceneDoc, clipId: string, camera: ClipCam): { 
   const old = lane.clips.filter((c) => (c.shot as { from?: { clip?: string } } | undefined)?.from?.clip === clip.id).map((c) => c.id);
   if (!fits(lane, "camera", clip.start, clip.length, old)) throw new EditError("Another shot is in the way on the camera track, over the clip's time. Move or remove it first");
   const id = old[0] ?? nextClipId(next);
-  const from = { clip: clip.id, start: clip.start, in: tidy(play.in), speed: tidy(play.speed), x: mark.x, y: mark.y, yaw: mark.yaw };
-  const shot = { ...tidyShot({ at: first.at, aim: { yaw: first.yaw, pitch: clamp(first.pitch, -89, 89) }, fov: first.fov, glide: Math.min(camera.glideIn, clip.length), keys, ease: "smooth" }), from };
+  // `keys`: the times of the clip's own keys in the shot, for the lane's diamonds and for Key It by Hand. `follows`: the keys are worked out, not made by hand.
+  const from: ShotFrom = { clip: clip.id, start: clip.start, in: tidy(play.in), speed: tidy(play.speed), x: mark.x, y: mark.y, yaw: mark.yaw, keys: own.map((t) => tidy(t)), follows: true };
+  const shot = { ...tidyShot({ at: first.at, aim: { yaw: first.yaw, pitch: clamp(first.pitch, -89, 89) }, fov: first.fov, glide: Math.min(camera.glideIn, clip.length), keys, ease: "linear" }), from };
   const made: Clip = { id, kind: "camera", start: clip.start, length: clip.length, name: `From ${clip.name ?? play.anim.name}`, shot };
   const laneId = lane.id;
   return { doc: { ...next, tracks: next.tracks.map((t) => (t.id === laneId ? { ...t, clips: [...t.clips.filter((c) => !old.includes(c.id)), made].sort((a, b) => a.start - b.start) } : t)) }, id };
