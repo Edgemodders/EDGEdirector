@@ -98,7 +98,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
 | [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.1, REDcode with a clip of your own | 15 minutes | Not run yet |
 | [M](#test-m-camera-shots-in-the-game) | Camera shots in the game: cuts on time, a glide, the frame against the editor's, V during a shot | The game with REDnode 0.70.0 or later, the game app 0.13.0 | 20 minutes | Passed by EDGEweb's runs in the owner's game on 2026-12-30: 11 of 12 as expected at first; M6 (the lens read two ways) mended in 0.0.89, and M13 and M14 as expected with it |
-| [N](#test-n-moving-shots-in-the-game) | Moving shots in the game: is a camera moved by the game app smooth, a push in, Pause, a seek | The game with REDnode 0.70.0 or later, the game app 0.14.0 | 20 minutes | Not run yet; not ready until the game app 0.14.0 is in the game |
+| [N](#test-n-moving-shots-in-the-game) | Moving shots in the game: is a camera moved by the game app smooth, a push in, Pause, a seek | The game with REDnode 0.70.0 or later, the game app 0.14.1 | 20 minutes | Not run yet; not ready until the game app 0.14.1 is in the game |
 
 Tests A to D are the spot tests S1 to S12 and S15, one short test for each major feature; each names the full test it is drawn from, which has the detail. S13 and S14 (play in game, EDGEdirector) are Test E now.
 
@@ -446,7 +446,7 @@ EDGEdirector 0.0.87 with the game app 0.13.0 ([the plan](d6c-camera.html), C6). 
 
 ### Test N: Moving shots in the game
 
-EDGEdirector 0.0.90 with the game app 0.14.0 ([the plan](moving-shots.html)). **Not ready until the game app 0.14.0 is in the game.** N1 to N4 are the plan's trial (MS1): they say whether the game app may go on moving the camera itself, or whether REDnode must be asked for a call. It needs a scene in front of V with one actor who plays a clip of 15 s or more, and a camera track with: Shot 1 from 1 s to 6 s, beside the actor at eye height, with one key at 4 s that is 4 m further along, looking at the same spot (a travel past the actor); Shot 2 from 6 s to 11 s that aims at the actor, with a key at 4 s that is 3 m closer with **Lens** 20 (a push in). Save. Stand V on open, level ground.
+EDGEdirector 0.0.91 with the game app 0.14.1 ([the plan](moving-shots.html)). **Not ready until the game app 0.14.1 is in the game.** N1 to N4 are the plan's trial (MS1): they say whether the game app may go on moving the camera itself, or whether REDnode must be asked for a call. It needs a scene in front of V with one actor who plays a clip of 15 s or more, and a camera track with: Shot 1 from 1 s to 6 s, beside the actor at eye height, with one key at 4 s that is 4 m further along, looking at the same spot (a travel past the actor); Shot 2 from 6 s to 11 s that aims at the actor, with a key at 4 s that is 3 m closer with **Lens** 20 (a push in). Save. Stand V on open, level ground.
 
 | Step | Do | Say |
 |---|---|---|
