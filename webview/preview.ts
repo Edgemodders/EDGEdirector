@@ -729,7 +729,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       const track = cameraTrack(doc);
       const clip = cam?.clip ? track?.clips.find((c) => c.id === cam.clip) : undefined;
       if (kept) lines.unshift("The view is yours here: Key from View keys it at the playhead, Shot from View makes it the shot's own place. Moving the playhead puts the camera's view back");
-      else lines.unshift(clip ? `Camera: ${shotLabel(track!, clip, cam!.fov)}${shotOf(clip)?.keys ? ", moving" : ""}${cam!.gliding !== undefined ? ", gliding in" : ""}` : cam ? "Camera: V's own view, from the viewpoint" : "Camera: V's own view (where V stands is not known for this scene)");
+      else lines.unshift(clip ? `Camera: ${shotLabel(track!, clip, cam!.fov)}${(shotOf(clip)?.keys ?? []).some((k) => k.t > time - clip.start + 1e-6) ? ", moving" : ""}${cam!.gliding !== undefined ? ", gliding in" : ""}` : cam ? "Camera: V's own view, from the viewpoint" : "Camera: V's own view (where V stands is not known for this scene)");
     }
     noteEl.textContent = lines.join("  ·  ");
     noteEl.title = [...lines, ...new Set(tracks.flatMap((t) => { const w = bodyWant(t.actor); return w ? (files.get(bodyKey(w))?.notes ?? []).map((n) => `${t.actor?.name ?? t.name}: ${n}`) : []; }))].join("\n");
