@@ -2,7 +2,7 @@
 // (EDGEbuilder's scene format 1 and 2, and format 3's paths; its world edits are passed over) and keeps the link between a scene and its set, as pure
 // functions: no VS Code, no page, no files. docs/design.md, "Sets: the stage from EDGEbuilder".
 import { EditError, nextTrackId, type Actor, type Mark, type SceneDoc, type Track } from "./doc";
-import { lengthOf, lineOf, readPath, type SetPath } from "./paths";
+import { lengthOf, lineOf, lookOfFacing, readPath, type SetPath } from "./paths";
 
 /** A person the set places: EDGEbuilder's `npc` kind. */
 export interface SetPerson {
@@ -136,7 +136,7 @@ export interface StagePath {
   /** Metres along the curve. */
   length: number;
   /** The path's own points, for their marks: where, and whether the path turns sharply there. */
-  points: { at: [number, number, number]; corner: boolean }[];
+  points: { at: [number, number, number]; corner: boolean; /** The way a camera faced when the point was set, where EDGEbuilder kept one. */ look?: { yaw: number; pitch: number } }[];
   /** The curve as a line of places, close enough to draw. */
   line: [number, number, number][];
 }
@@ -147,7 +147,7 @@ export function stagePaths(info: SetInfo, origin = originOf(info)): StagePath[] 
   const from = (p: [number, number, number]): [number, number, number] => [r3(p[0] - ox), r3(p[1] - oy), r3(p[2] - oz)];
   return info.paths.map((p) => {
     const line = lineOf(p);
-    return { id: p.id, name: p.name, closed: p.closed, length: Math.round(lengthOf(line) * 100) / 100, points: p.points.map((pt) => ({ at: from(pt.at), corner: pt.join === "corner" })), line: line.map(from) };
+    return { id: p.id, name: p.name, closed: p.closed, length: Math.round(lengthOf(line) * 100) / 100, points: p.points.map((pt) => ({ at: from(pt.at), corner: pt.join === "corner", ...(pt.facing ? { look: lookOfFacing(pt.facing) } : {}) })), line: line.map(from) };
   });
 }
 

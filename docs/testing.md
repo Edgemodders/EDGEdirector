@@ -460,6 +460,7 @@ EDGEdirector 0.0.91 with the game app 0.14.1 ([the plan](moving-shots.html)). **
 | N8 | Give Shot 2 a **Glide in** of 1 s, save, and play | The view glides from Shot 1's last place into Shot 2 while Shot 2 is already moving. Say whether it looks right |
 | N9 | Press **Stop** during a move | The view is V's own at once; nothing keeps moving |
 | N10 | In VS Code press **Play in Game** on the same scene | The same as N1 and N3 |
+| N11 | (0.0.93) On a scene on a set with a path drawn in EDGEbuilder (P at several places, the camera turned at each): a shot with **Travels** that path, **Looks** As the path's points face. Play it | The camera travels the path as EDGEbuilder's **Fly along** does: the same line, the same looks. Say how the two compare, and how the move looks |
 
 | Round | When | Who | Result |
 |---|---|---|---|
@@ -732,6 +733,34 @@ EDGEdirector 0.0.90 with the game app 0.14.0, built 2026-12-30 (keys from the vi
 |---|---|---|---|
 | 1 | 2026-12-30 | The EDGEweb session, by script in the editor (0.0.90 from its VSIX, the stand-in at 0.14.0) | **15 of 17 as expected, steps 1 and 14 not.** Step 1: the diamond and the Keys fields came, but done as written the shot did not move: a shot with no key yet followed the view while Through the Camera was on, so moving the view moved the shot's own place too, and Key 2 was made at that same place. With Through the Camera off while the view was moved it worked, and steps 2 to 17 went on from there. Step 14: `camera` twice, `shot`, `camera-on`, one `moved` line after 2 s, and `state.json` agreed, but the move took 43 steps 46.8 ms apart on average, 61 at worst (two more plays: 46.1 and 46.7), not about 15: three timer ticks of 15.6 ms a step, in the stand-in. Small: the Camera line kept the shot's first lens while the lens was on its way (step 2); Frame left the camera shapes out, so a high key was cut off (10); a key's diamond past the clip's end shows only once the clip is long enough (11). Step 17, the Look, was judged by EDGEweb from its picture. **0.0.91 with the game app 0.14.1** mends steps 1 and 14 and the first two small things (steps 18 and 19): a view moved later in the selected shot stays where it was put and waits for Key from View, and the shot changes only with the playhead at its start or at a key; the mover takes one step after another with no timer between, and the lens goes with the move. Steps 1, 2, 5, 14, 18 and 19 are to run |
 | 2 | 2026-12-30 | The EDGEweb session, by script in the editor (0.0.91 from its VSIX, the stand-in at 0.14.1) | **Steps 1, 2, 5, 14, 18 and 19 as expected, so every step has passed** (with round 1's 3, 4, 6 to 13 and 15 to 17), and D6c Camera's step 10 as reworded. Step 14: "moved in 124 steps, 16 ms apart on average, 30 ms at worst"; a second play 122 steps, 16.2 and 31. Small: at 3 s the Camera line still said "moving" after the camera had arrived; **0.0.92** says it only until the last key is reached (not run) |
+
+## A shot along a path
+
+EDGEdirector 0.0.93, built 2026-12-31 (MS4 of [the plan](moving-shots.html)): a shot travels a path of the scene's set. `test/shot.test.ts` has the rules. The page's side was seen in a headless browser with a made-up set (Travels chosen, the worked-out keys, Through the Camera half way, Looks, To, Ease, the lens, the path moved and gone in the set, No path). This round is for a script in the editor. The game app is unchanged (0.14.1): the travel is keys in the scene's file.
+
+**Before you start:** a scene on a set whose EDGEbuilder scene has a path of three or more points, two of them with a facing (as for [Paths from a set](#paths-from-a-set); a hand-written scene file will do, format 3), with an actor, a camera track and one still shot 4 s long.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Select the shot | The inspector has **Travels**: No path, and the set's paths by name with their lengths |
+| 2 | Choose the path | **From (%)** 0, **To (%)** 100, **Ease** Smooth, **Looks** As the path's points face. Right, Forward, Height, Turn, Pitch, Shot from View and the Keys section are gone. The clip reads "travels" with the path's name and has no diamonds. The scene's file has the shot's `along`, and `keys` five a second with `ease` linear |
+| 3 | With Through the Camera off, look at the preview | The camera's way lies on the path's cyan line, with a camera shape at its start and a smaller one at its end |
+| 4 | Through the Camera on; step from 0 to 4 s | The view travels the path: at 2 s it is half way along it. At the first point it looks as that point faced, at the last as the last faced |
+| 5 | Choose **Looks**: Along the path | The view looks the way the path goes at each moment |
+| 6 | Type 50 in **To (%)**, then 100 in **From (%)** and 0 in **To (%)** | First the travel ends half way along the path. Then it starts at the path's end and travels it backwards, looking the way it travels |
+| 7 | Type 50 in both **From (%)** and **To (%)** | Refused: "A travel needs somewhere to go: From and To are the same place" |
+| 8 | Drag the clip's end from 4 s to 8 s | The travel takes 8 s: the file has 40 keys, the last at the travel's end |
+| 9 | Type a new **Lens** | Every key in the file has it |
+| 10 | Set **Aims** to an actor | **Looks** is gone; through the camera the actor stays in the middle all the way |
+| 11 | Drag in the preview with Through the Camera on and the playhead inside the shot | The view goes back; the shot does not change |
+| 12 | In the set's file move a point of the path, save it, and come back to the scene's tab | The shot follows: its way lies on the new line, and the scene is marked unsaved |
+| 13 | Take the path out of the set's file and save it | The shot keeps its travel; **In the game** says the path is no longer in the scene's set; **Travels** reads "A path that is gone" |
+| 14 | Choose **Travels**: No path | A still shot again, at the travel's start, with its place fields, Shot from View and Keys back |
+| 15 | With a travelling shot, save, and **Play in Game** against the stand-in (0.14.1) | `shot` at the travel's start, then one `moved` line when its last key's time is reached |
+
+| Round | When | Who | Result |
+|---|---|---|---|
+| | | | Not run yet |
 
 ## Paths from a set
 

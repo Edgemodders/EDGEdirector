@@ -30,6 +30,35 @@ export interface Shot {
   keys?: ShotKey[];
   /** How the camera goes from one key to the next: `smooth` (slow out and slow in) when none is given. */
   ease?: Ease;
+  /**
+   * Moving shots: the shot travels a path of the scene's set. Its place and its keys are then worked
+   * out from the path (`bakeAlong`) and kept in the document, a key every fifth of a second with an
+   * even speed between them, so the cue sheet and the game need nothing of the set to play it.
+   */
+  along?: Along;
+}
+
+export interface Along {
+  /** The path's id in the set. */
+  path: string;
+  /** The part travelled, as shares of the path's length from 0 to 1. `from` above `to` travels it backwards. */
+  from: number;
+  to: number;
+  /** The look: as the path's points face (the way a camera faced when each was set; along the path where none did), or along the path. A shot that aims at an actor looks at the actor instead. */
+  look: "points" | "ahead";
+  /** The whole travel's ease. */
+  ease: Ease;
+  /** The path was not in the set when the shot was last worked out: it keeps the travel it had. */
+  gone?: true;
+}
+
+/** A set's path as a travel needs it: `StagePath` in src/set.ts is one. Places are from the scene's origin. */
+export interface TravelPath {
+  id: string;
+  name: string;
+  length: number;
+  points: { at: [number, number, number]; look?: { yaw: number; pitch: number } }[];
+  line: [number, number, number][];
 }
 
 export type Ease = "smooth" | "linear";
@@ -101,7 +130,14 @@ export function shotOf(clip: Clip): Shot | undefined {
     fov,
     glide: isNumber(s.glide) ? clamp(s.glide, 0, Math.min(MaxGlide, clip.length)) : 0,
     ...(keys.length ? { keys, ease: s.ease === "linear" ? "linear" : "smooth" } : {}),
+    ...(alongOf(s.along) ? { along: alongOf(s.along) } : {}),
   };
+}
+
+function alongOf(a: unknown): Along | undefined {
+  const x = a as Partial<Along> | undefined;
+  if (!x || typeof x !== "object" || typeof x.path !== "string" || !x.path) return undefined;
+  return { path: x.path, from: isNumber(x.from) ? clamp(x.from, 0, 1) : 0, to: isNumber(x.to) ? clamp(x.to, 0, 1) : 1, look: x.look === "ahead" ? "ahead" : "points", ease: x.ease === "linear" ? "linear" : "smooth", ...(x.gone ? { gone: true as const } : {}) };
 }
 
 /** The scene's camera track that plays: the first that is not muted. */
@@ -225,7 +261,8 @@ const tidyPlace = (p: Place): Place => ({ x: tidy(p.x), y: tidy(p.y), z: tidy(p.
 function tidyShot(s: Shot): Shot {
   const aim: Aim = aimsAtActor(s.aim) ? { track: s.aim.track, height: tidy(s.aim.height, 100) } : { yaw: tidy(norm(s.aim.yaw), 10) % 360, pitch: tidy(s.aim.pitch, 10) };
   const keys = [...(s.keys ?? [])].sort((a, b) => a.t - b.t).map((k) => ({ t: tidy(k.t), at: tidyPlace(k.at), aim: { yaw: tidy(norm(k.aim.yaw), 10) % 360, pitch: tidy(k.aim.pitch, 10) }, fov: tidy(k.fov, 10) }));
-  return { at: tidyPlace(s.at), aim, fov: tidy(s.fov, 10), glide: tidy(s.glide, 100), ...(keys.length ? { keys, ...(s.ease === "linear" ? { ease: "linear" as const } : {}) } : {}) };
+  const along = s.along ? { path: s.along.path, from: tidy(s.along.from), to: tidy(s.along.to), look: s.along.look, ease: s.along.ease, ...(s.along.gone ? { gone: true as const } : {}) } : undefined;
+  return { at: tidyPlace(s.at), aim, fov: tidy(s.fov, 10), glide: tidy(s.glide, 100), ...(keys.length ? { keys, ...(s.ease === "linear" ? { ease: "linear" as const } : {}) } : {}), ...(along ? { along } : {}) };
 }
 
 /** A new shot on the camera track, at a time or the first free place after it. */
@@ -251,6 +288,8 @@ export interface ShotChange {
   /** Moving shots: how the camera goes between keys, and the later keys as a whole. */
   ease?: Ease;
   keys?: ShotKey[];
+  /** The travel along a path, or null to take it off (`setAlong` and `bakeAlong` use it). */
+  along?: Along | null;
 }
 
 /** Changes a shot. What is not named stays. An `aim` with a `track` aims at that actor; one with `yaw` or `pitch` goes back to angles, from the way the shot looks now. */
@@ -298,16 +337,19 @@ export function setShot(doc: SceneDoc, clipId: string, change: ShotChange): Scen
       if (!isNumber(k.fov) || k.fov < FovRange[0] || k.fov > FovRange[1]) throw new EditError(`A lens is from ${FovRange[0]} to ${FovRange[1]} degrees`);
     }
     const ease = change.ease ?? was.ease;
-    return { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, shot: tidyShot({ at, aim, fov, glide, keys, ease }) } : c)) };
+    const along = change.along === null ? undefined : (change.along ?? was.along);
+    return { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, shot: tidyShot({ at, aim, fov, glide, keys, ease, along }) } : c)) };
   });
   if (!found) throw new EditError("That clip is no longer in the scene");
   return { ...doc, tracks };
 }
 
-const theShot = (doc: SceneDoc, clipId: string): { clip: Clip; shot: Shot } => {
+/** A clip's shot, for an edit. `own`: for an edit of keys by hand, which a shot that travels a path refuses. */
+const theShot = (doc: SceneDoc, clipId: string, own = true): { clip: Clip; shot: Shot } => {
   for (const t of doc.tracks) {
     const clip = t.clips.find((c) => c.id === clipId);
     const shot = clip && shotOf(clip);
+    if (clip && shot?.along && own) throw new EditError("This shot travels a path, which sets its keys. Choose No path under Travels to key it by hand");
     if (clip && shot) return { clip, shot };
     if (clip) throw new EditError("That clip has no shot yet");
   }
@@ -355,6 +397,108 @@ export function keyAt(shot: Shot, into: number, near = 1 / 30): number | undefin
   return i < 0 ? undefined : i;
 }
 
+// ---- Along a path ----
+
+/** How many keys a second a travel along a path is worked out into. */
+export const AlongRate = 5;
+
+/**
+ * A place on a path, `share` of its length along it (0 to 1), with the way the path goes there and,
+ * where the path's points have facings, the facing blended between the two points it lies between
+ * (one alone where only one has a facing).
+ */
+export function travel(path: TravelPath, share: number): { at: Place; ahead: { yaw: number; pitch: number }; look?: { yaw: number; pitch: number } } {
+  const line = path.line;
+  const far = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  // Each line place's distance from the path's start.
+  const run: number[] = [0];
+  for (let i = 1; i < line.length; i++) run.push(run[i - 1] + far(line[i - 1], line[i]));
+  const total = run[run.length - 1] || 0;
+  const d = clamp(share, 0, 1) * total;
+  let i = run.findIndex((r) => r >= d - 1e-9);
+  if (i < 1) i = 1;
+  const a = line[i - 1];
+  const b = line[i] ?? a;
+  const span = run[i] - run[i - 1];
+  const k = span > 1e-9 ? (d - run[i - 1]) / span : 0;
+  const at = { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, z: a[2] + (b[2] - a[2]) * k };
+  const ahead = lookAt({ x: a[0], y: a[1], z: a[2] }, { x: b[0], y: b[1], z: b[2] });
+  // The path's own points are places of the line: each one's distance is its line place's.
+  const marks = path.points.map((p) => {
+    const n = line.findIndex((q) => far(q, p.at) < 1e-6);
+    return { d: n < 0 ? 0 : run[n], look: p.look };
+  });
+  const before = [...marks].reverse().find((m) => m.d <= d + 1e-9);
+  const after = marks.find((m) => m.d > d + 1e-9);
+  let look: { yaw: number; pitch: number } | undefined;
+  if (before?.look && after?.look) {
+    const u = after.d - before.d > 1e-9 ? (d - before.d) / (after.d - before.d) : 0;
+    const turn = ((after.look.yaw - before.look.yaw + 540) % 360) - 180;
+    look = { yaw: norm(before.look.yaw + turn * u), pitch: before.look.pitch + (after.look.pitch - before.look.pitch) * u };
+  } else look = before?.look ?? after?.look;
+  return { at, ahead, ...(look ? { look } : {}) };
+}
+
+/** A shot's place and keys for its travel along a path, over a clip of a length: a key every fifth of a second, the ease in their places. */
+function alongKeys(along: Along, path: TravelPath, length: number): { first: { at: Place; aim: { yaw: number; pitch: number } }; keys: Omit<ShotKey, "fov">[] } {
+  const steps = Math.max(2, Math.round(length * AlongRate));
+  // Travelling a path backwards looks along the way travelled, not the way the path was drawn.
+  const back = along.to < along.from;
+  const at = (n: number) => {
+    const here = travel(path, along.from + (along.to - along.from) * eased(n / steps, along.ease));
+    const ahead = back ? { yaw: norm(here.ahead.yaw + 180), pitch: -here.ahead.pitch || 0 } : here.ahead;
+    const aim = along.look === "points" && here.look ? here.look : ahead;
+    return { at: here.at, aim: { yaw: aim.yaw, pitch: clamp(aim.pitch, -89, 89) } };
+  };
+  return { first: at(0), keys: Array.from({ length: steps }, (_, n) => ({ t: ((n + 1) * length) / steps, ...at(n + 1) })) };
+}
+
+/**
+ * Sets, changes or takes off a shot's travel along a path of the scene's set. `paths` are the set's,
+ * from the scene's origin; the shot's place and keys are worked out from the path at once.
+ */
+export function setAlong(doc: SceneDoc, clipId: string, change: Partial<Omit<Along, "gone">> | null, paths: TravelPath[] | undefined): SceneDoc {
+  const { shot } = theShot(doc, clipId, false);
+  // Taken off: the shot stays where the travel started, with no keys.
+  if (change === null) return shot.along ? setShot(doc, clipId, { along: null, keys: [], ease: "smooth" }) : doc;
+  const next: Along = { path: change.path ?? shot.along?.path ?? "", from: change.from ?? shot.along?.from ?? 0, to: change.to ?? shot.along?.to ?? 1, look: change.look ?? shot.along?.look ?? "points", ease: change.ease ?? shot.along?.ease ?? "smooth" };
+  if (!paths?.some((p) => p.id === next.path)) throw new EditError("That path is not in the scene's set");
+  if (![next.from, next.to].every((n) => isNumber(n) && n >= 0 && n <= 1)) throw new EditError("A travel goes from 0 to 100 percent of the path");
+  if (Math.abs(next.to - next.from) < 1e-6) throw new EditError("A travel needs somewhere to go: From and To are the same place");
+  return bakeAlong(setShot(doc, clipId, { along: next }), paths);
+}
+
+/**
+ * Works out every travelling shot's place and keys from the set's paths, again: after a clip's
+ * length changed, or the set's path did. The same document comes back when nothing changes. With
+ * no paths at hand (the set is not read) nothing is touched; a path that is gone from the set
+ * leaves its shot the travel it had, and marks it.
+ */
+export function bakeAlong(doc: SceneDoc, paths: TravelPath[] | undefined): SceneDoc {
+  if (!paths) return doc;
+  let out = doc;
+  for (const t of doc.tracks) {
+    if (t.kind !== "camera") continue;
+    for (const c of t.clips) {
+      const shot = shotOf(c);
+      if (!shot?.along) continue;
+      const path = paths.find((p) => p.id === shot.along!.path);
+      let next: SceneDoc;
+      if (!path) next = shot.along.gone ? out : setShot(out, c.id, { along: { ...shot.along, gone: true } });
+      else {
+        const { first, keys } = alongKeys(shot.along, path, c.length);
+        const { gone: _gone, ...along } = shot.along;
+        next = setShot(out, c.id, { at: first.at, ...(aimsAtActor(shot.aim) ? {} : { aim: first.aim }), keys: keys.map((k) => ({ ...k, fov: shot.fov })), ease: "linear", along });
+      }
+      // Only a real change makes a new document: the page asks after every edit.
+      const was = JSON.stringify(c.shot);
+      const now = JSON.stringify(next.tracks.find((x) => x.id === t.id)?.clips.find((x) => x.id === c.id)?.shot);
+      if (was !== now) out = next;
+    }
+  }
+  return out;
+}
+
 /** What a shot's clip reads on the lane: its name, or "Shot 3" by its place on the track, with the lens. */
 export function shotLabel(track: Track, clip: Clip, lens?: number): string {
   const s = shotOf(clip);
@@ -397,7 +541,8 @@ export function shotCues(doc: SceneDoc): { cues: ShotCue[]; notes: { clip: strin
     const reached = later.filter((k) => k.t <= c.length + Near);
     const keys = reached.map((k) => ({ t: k.t, at: tidyPlace(k.view.at), yaw: tidy(k.view.yaw, 10), pitch: tidy(k.view.pitch, 10), fov: tidy(k.view.fov, 10) }));
     cues.push({ t: c.start, end: clipEnd(c), at: tidyPlace(v.at), yaw: tidy(v.yaw, 10), pitch: tidy(v.pitch, 10), fov: tidy(v.fov, 10), glide: s.glide, ...(keys.length ? { keys, ease: s.ease ?? "smooth" } : {}), clip: c.id });
-    if (later.length > reached.length) notes.push({ clip: c.id, text: `${later.length - reached.length === 1 ? "A key is" : `${later.length - reached.length} keys are`} past the clip's end and never reached. Make the clip longer, or move or remove the key.` });
+    if (s.along?.gone) notes.push({ clip: c.id, text: "The path this shot travels is no longer in the scene's set: it keeps the travel it had. Choose a path again, or No path." });
+    if (later.length > reached.length && !s.along) notes.push({ clip: c.id, text: `${later.length - reached.length === 1 ? "A key is" : `${later.length - reached.length} keys are`} past the clip's end and never reached. Make the clip longer, or move or remove the key.` });
     if (aimsAtActor(s.aim) && !aimedAt(doc, s)) notes.push({ clip: c.id, text: "The actor this shot aims at is no longer in the scene: it looks along Forward. Choose who it aims at again." });
     if (s.glide > 0) notes.push({ clip: c.id, text: `The glide (${s.glide} s) is the game's own blend from the view before: the preview shows a straight move, and the game's may look different.` });
     if (seesV(doc, s)) notes.push({ clip: c.id, text: "V's place at the scene's start is in this shot's frame: the game shows V's first person body, with no head. Frame V out, or keep it for V's hands or back." });

@@ -6,7 +6,7 @@ import { turn } from "../director/camera";
 import { Player, refusal, viewAtKeys } from "../director/play.mjs";
 import { cuesOf, playable, type CueSheet } from "../src/cues";
 import { addClip, addTrack, EditError, findClip, newDoc, pasteTrack, setActor, setMark, setPlace, trimClip, type SceneDoc } from "../src/doc";
-import { addShotClip, cameraAt, changeKey, keyAt, keyShot, lookAt, moveAt, removeKey, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
+import { addShotClip, bakeAlong, cameraAt, changeKey, setAlong, travel, type TravelPath, keyAt, keyShot, lookAt, moveAt, removeKey, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
 import { clipTip } from "../src/tip";
 
 const view = (more: Partial<View> = {}): View => ({ at: { x: 2, y: -4, z: 1.5 }, yaw: 30, pitch: -5, fov: 60, ...more });
@@ -173,6 +173,59 @@ test("a moving shot: keys after its start, eased between, and held at the ends",
   const cue = cuesOf(keyShot(filmed(), "c1", 2, { at: { x: 2, y: 0, z: 1.5 }, yaw: 90, pitch: -5, fov: 30 })).sheet.shots![0];
   assert.deepEqual(viewAtKeys(cue, 1), { at: { x: 2, y: -2, z: 1.5 }, yaw: 60, pitch: -5, fov: 45 });
   assert.equal(viewAtKeys(cue, 5).fov, 30);
+});
+
+test("a shot travels a path of the set: its place and keys are worked out from the path", () => {
+  // A straight path 10 m to the right at 1.5 m, drawn with a camera that faced Forward at its start and to the left at its end.
+  const rail: TravelPath = { id: "rail", name: "Rail", length: 10, points: [{ at: [0, 0, 1.5], look: { yaw: 0, pitch: 0 } }, { at: [10, 0, 1.5], look: { yaw: 90, pitch: -10 } }], line: [[0, 0, 1.5], [5, 0, 1.5], [10, 0, 1.5]] };
+  const bare: TravelPath = { ...rail, id: "bare", points: rail.points.map((p) => ({ at: p.at })) };
+  // Half way: 5 m along, the facings blended; the way the path goes is to the right, a turn of 270.
+  assert.deepEqual(travel(rail, 0.5), { at: { x: 5, y: 0, z: 1.5 }, ahead: { yaw: 270, pitch: 0 }, look: { yaw: 45, pitch: -5 } });
+  assert.equal(travel(bare, 0.5).look, undefined);
+  assert.deepEqual(travel(rail, 2).at, { x: 10, y: 0, z: 1.5 });
+  // The second shot (2 s long) travels it, at an even speed: 10 keys, one every fifth of a second.
+  let doc = setAlong(filmed(), "c2", { path: "rail", ease: "linear" }, [rail, bare]);
+  const shot = () => shotOf(findClip(doc, "c2")!.clip)!;
+  assert.deepEqual([shot().at, shot().aim, shot().ease], [{ x: 0, y: 0, z: 1.5 }, { yaw: 0, pitch: 0 }, "linear"]);
+  assert.deepEqual(shot().keys!.map((k) => [k.t, k.at.x]), [[0.2, 1], [0.4, 2], [0.6, 3], [0.8, 4], [1, 5], [1.2, 6], [1.4, 7], [1.6, 8], [1.8, 9], [2, 10]]);
+  assert.deepEqual(shot().keys![9].aim, { yaw: 90, pitch: -10 });
+  assert.deepEqual(shot().along, { path: "rail", from: 0, to: 1, look: "points", ease: "linear" });
+  assert.equal(shot().keys!.every((k) => k.fov === 35), true);
+  // Through the camera at half its time it is half way; the cue sheet has the keys.
+  assert.deepEqual(cameraAt(doc, 5)!.at, { x: 5, y: 0, z: 1.5 });
+  assert.equal(cuesOf(doc).sheet.shots![1].keys!.length, 10);
+  // Smooth: the same places, eased in time. Looking along the path; backwards looks the way it travels.
+  doc = setAlong(doc, "c2", { ease: "smooth", look: "ahead" }, [rail]);
+  assert.deepEqual([shot().keys![0].at.x, shot().keys![4].at.x, shot().keys![0].aim.yaw], [0.28, 5, 270]);
+  doc = setAlong(doc, "c2", { from: 1, to: 0.5 }, [rail]);
+  assert.deepEqual([shot().at.x, shot().keys![9].at.x, shot().aim], [10, 5, { yaw: 90, pitch: 0 }]);
+  // A path with no facings looks along the path, though the shot asks for the points' facings.
+  doc = setAlong(doc, "c2", { path: "bare", from: 0, to: 1, look: "points" }, [rail, bare]);
+  assert.deepEqual(shot().aim, { yaw: 270, pitch: 0 });
+  // Its keys are not made by hand, and the same document comes back when nothing has changed.
+  assert.throws(() => keyShot(doc, "c2", 1, view()), /travels a path/);
+  assert.equal(bakeAlong(doc, [rail, bare]), doc);
+  assert.equal(bakeAlong(doc, undefined), doc);
+  // The clip made longer: more keys, the end still at the path's end. A new lens: every key has it.
+  const longer = bakeAlong(trimClip(doc, "c2", "end", 8), [bare]);
+  assert.deepEqual([shotOf(findClip(longer, "c2")!.clip)!.keys!.length, shotOf(findClip(longer, "c2")!.clip)!.keys![19].at.x], [20, 10]);
+  assert.equal(shotOf(findClip(bakeAlong(setShot(doc, "c2", { fov: 20 }), [bare]), "c2")!.clip)!.keys![3].fov, 20);
+  // The path gone from the set: the shot keeps its travel and says so; back in the set, it is worked out again.
+  const gone = bakeAlong(doc, [rail]);
+  assert.equal(shotOf(findClip(gone, "c2")!.clip)!.along!.gone, true);
+  assert.equal(shotOf(findClip(gone, "c2")!.clip)!.keys!.length, 10);
+  assert.match(cuesOf(gone).notes.map((n) => n.text).join(" "), /no longer in the scene's set/);
+  assert.equal(shotOf(findClip(bakeAlong(gone, [bare]), "c2")!.clip)!.along!.gone, undefined);
+  // What is refused, and taking the path off: the shot stays where the travel started, still.
+  assert.throws(() => setAlong(doc, "c2", { path: "nope" }, [rail]), /not in the scene's set/);
+  assert.throws(() => setAlong(doc, "c2", { from: 0.4, to: 0.4 }, [bare]), /somewhere to go/);
+  const off = setAlong(doc, "c2", null, [bare]);
+  assert.deepEqual([shotOf(findClip(off, "c2")!.clip)!.along, shotOf(findClip(off, "c2")!.clip)!.keys, shotOf(findClip(off, "c2")!.clip)!.at.x], [undefined, undefined, 0]);
+  // A shot that aims at an actor travels and goes on aiming: the keys' own looks are not used.
+  let aimed = setActor(addTrack(filmed(), "actor"), "t2", { record: "Character.Ana", name: "Ana", rig: "w.rig" });
+  aimed = setAlong(setShot(setMark(aimed, "t2", { x: 5, y: 5 }), "c2", { aim: { track: "t2" } }), "c2", { path: "rail" }, [rail]);
+  assert.deepEqual(shotOf(findClip(aimed, "c2")!.clip)!.aim, { track: "t2", height: 1.6 });
+  assert.equal(cuesOf(aimed).sheet.shots![1].keys![9].yaw, 45);
 });
 
 // ---- the player's camera steps ----

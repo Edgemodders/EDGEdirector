@@ -42,6 +42,17 @@ function rotate(q: Quat, v: V3): V3 {
   return [v[0] + w * t[0] + (y * t[2] - z * t[1]), v[1] + w * t[1] + (z * t[0] - x * t[2]), v[2] + w * t[2] + (x * t[1] - y * t[0])];
 }
 
+/**
+ * A point's facing as a turn and a pitch, as a mark and a shot have them: a turn of 0 looks north
+ * (the game's +Y), 90 to the west; a pitch above 0 looks up. The facing is the way a camera looked.
+ */
+export function lookOfFacing(q: Quat): { yaw: number; pitch: number } {
+  const f = rotate(q, [0, 1, 0]);
+  const flat = Math.hypot(f[0], f[1]);
+  const yaw = flat < 1e-9 ? 0 : (((Math.atan2(-f[0], f[1]) * 180) / Math.PI) % 360 + 360) % 360;
+  return { yaw: Math.round(yaw * 10) / 10, pitch: Math.round(((Math.atan2(f[2], flat) * 180) / Math.PI) * 10) / 10 };
+}
+
 /** Two turns as one: `a` after `b`. */
 function turns(a: Quat, b: Quat): Quat {
   const [ax, ay, az, aw] = a;

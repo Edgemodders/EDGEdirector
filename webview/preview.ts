@@ -372,7 +372,8 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       const s = shotOf(c);
       if (!s) continue;
       const keys = keyViews(doc!, s);
-      keys.forEach((k, n) => views.push({ id: n ? `${c.id}#${n}` : c.id, view: k.view, small: n > 0 }));
+      // A shot that travels a path has many worked-out keys: its start and its end are drawn.
+      keys.forEach((k, n) => (!s.along || n === 0 || n === keys.length - 1) && views.push({ id: n ? `${c.id}#${n}` : c.id, view: k.view, small: n > 0 }));
       if (keys.length > 1) {
         const end = keys[keys.length - 1].t;
         ways.push({ id: `${c.id}~`, line: Array.from({ length: 49 }, (_, n) => hereOf(moveAt(doc!, s, (end * n) / 48).at)) });
