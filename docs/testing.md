@@ -98,6 +98,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
 | [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.1, REDcode with a clip of your own | 15 minutes | Not run yet |
 | [M](#test-m-camera-shots-in-the-game) | Camera shots in the game: cuts on time, a glide, the frame against the editor's, V during a shot | The game with REDnode 0.70.0 or later, the game app 0.13.0 | 20 minutes | Passed by EDGEweb's runs in the owner's game on 2026-12-30: 11 of 12 as expected at first; M6 (the lens read two ways) mended in 0.0.89, and M13 and M14 as expected with it |
+| [N](#test-n-moving-shots-in-the-game) | Moving shots in the game: is a camera moved by the game app smooth, a push in, Pause, a seek | The game with REDnode 0.70.0 or later, the game app 0.14.0 | 20 minutes | Not run yet; not ready until the game app 0.14.0 is in the game |
 
 Tests A to D are the spot tests S1 to S12 and S15, one short test for each major feature; each names the full test it is drawn from, which has the detail. S13 and S14 (play in game, EDGEdirector) are Test E now.
 
@@ -443,6 +444,27 @@ EDGEdirector 0.0.87 with the game app 0.13.0 ([the plan](d6c-camera.html), C6). 
 | 1 | 2026-12-30 | The EDGEweb session, by script in the owner's game (13:30 to 13:39; the game app 0.13.0, deployed through EDGEdeck at the owner's word to EDGEweb, the extension 0.0.88, REDnode 0.106.3, game 2.51; the scene in EDGEweb's own test project) | **11 of 12 as expected; M6 not.** M1 to M3: clean cuts; at 6 s the cut fell between two frames 19 ms apart; V's view came back the right way up each time, and is the same before a play and after Stop. M4: one smooth move with no jump, the lens narrowing on the way; **it starts through V's own body: about 0.5 s in, V's jacket fills the bottom of the picture.** M5: V's back, arms and suit show, no head. **M6: the lens does not mean the same in both.** Shot 1 at 60°, at 3 s: Judy is 34.4% of the picture's height in the game and 63.8% in the editor, which fits the game taking the number as the angle over the height where the editor took it across a 16:9 width (60 across is 36 over the height). All three shots looked wider in the game than in the editor. Worked out from two pictures of one lens. M7: V moved with real keys (a step left and a turn) and the shot stayed put; no game HUD showed in any picture, in V's own view either, so what a shot does to the HUD is not known; REDnode's pins and bottom bar stay on during a shot. M8: the shot holds through Pause and Resume, no flicker; **the actor is not frozen at Pause** (she took out her phone within 5 s, and her legs changed pose): the known fault of Pause, REDnode #68. M9, M12: V's view in the first picture after Stop, the actor gone within 1.5 s, nothing left after the load. M10: the same cuts at the same scene times; a round takes about 24.4 s for a 24 s scene. M11: as M1 to M4, with no Allow asked (EDGEweb's session covers it). The app's yellow notes were the two expected (the glide is the game's own blend; V's place is in the shot's frame). **0.0.89** takes the lens as the angle over the height in the editor (the game app is unchanged, 0.13.0), and says on a glide from V's view that it passes through V's body: steps M13 and M14, not run |
 | 2 | 2026-12-30 | The EDGEweb session, by script in the owner's game (14:13 to 14:16; the extension 0.0.89 from its VSIX, the game app 0.13.0) | **M13 and M14 as expected, so every step of Test M has passed, with M6 mended.** M13: two fresh shots from the same place, 4.5 m to the actor's side at 0.9 m, aimed at her at 0.9 m, the lens typed in the inspector. The actor's share of the picture's height, editor against game: Lens 60: 33.6% and 33.4%; Lens 25: 89.5% and 90.2%. So the lens means the same in both, for two lenses. M14: **In the game** on the gliding shot has the line about the glide starting from V's own eyes; the same line stands in Play in Game's question. Seen beside it, left for now: Play in Game's question listed "V's place is in this shot's frame" twice, once for each shot, without saying which shot. Loop was left off in the game app (a play from the editor had set it on) |
 
+### Test N: Moving shots in the game
+
+EDGEdirector 0.0.90 with the game app 0.14.0 ([the plan](moving-shots.html)). **Not ready until the game app 0.14.0 is in the game.** N1 to N4 are the plan's trial (MS1): they say whether the game app may go on moving the camera itself, or whether REDnode must be asked for a call. It needs a scene in front of V with one actor who plays a clip of 15 s or more, and a camera track with: Shot 1 from 1 s to 6 s, beside the actor at eye height, with one key at 4 s that is 4 m further along, looking at the same spot (a travel past the actor); Shot 2 from 6 s to 11 s that aims at the actor, with a key at 4 s that is 3 m closer with **Lens** 20 (a push in). Save. Stand V on open, level ground.
+
+| Step | Do | Say |
+|---|---|---|
+| N1 | Open the scene in the game app and press **Play**. Watch Shot 1 | The camera travels past the actor for 3 s (it starts at 1 s and arrives at 5 s) and holds. **Say how the move looks: smooth, or in steps you can see, or with hitches** |
+| N2 | Read the app's log (REDnode's logs) after the shot | A line "The shot at 1 s moved in N steps, ... ms apart on average, ... ms at worst". Give the three numbers, and the game's frames a second at the time |
+| N3 | Watch Shot 2 | The camera pushes in on the actor and the lens narrows on the way; the actor stays in the middle. Say how it looks, and give its log line |
+| N4 | Play again with something heavy going on in the game (a busy street behind the actor, or the photo mode's worst weather) | Say whether the move is worse, and give the log lines |
+| N5 | Compare Shot 1 at 1 s, 3 s and 5 s in the game with **Through the Camera** at the same moments | The frames match at the start and the end; say how far apart they are in the middle |
+| N6 | During Shot 1's move press **Pause**, wait, then **Resume** | The camera holds still at Pause and goes on from there, arriving at the key at its time |
+| N7 | Press on the strip inside Shot 1, at about 3 s | The view cuts to where the camera is at that moment, and goes on moving from there |
+| N8 | Give Shot 2 a **Glide in** of 1 s, save, and play | The view glides from Shot 1's last place into Shot 2 while Shot 2 is already moving. Say whether it looks right |
+| N9 | Press **Stop** during a move | The view is V's own at once; nothing keeps moving |
+| N10 | In VS Code press **Play in Game** on the same scene | The same as N1 and N3 |
+
+| Round | When | Who | Result |
+|---|---|---|---|
+| | | | Not run yet |
+
 ### Sitting 2 by script, 2026-12-28: each step
 
 The owner handed Tests K, E, F, G, I and L to the EDGEweb session from the Current Tests page on 2026-12-28. EDGEweb ran them by script in the owner's game (the game app 0.12.1, REDnode 0.105.1, game 2.51), on copies of the owner's scenes and a Library and a made clip of its own. The rows below are its answers as it wrote them into the page ("game": run by script with the game open; "owner": left for the owner), with its later corrections marked. Nothing here was seen by this session, and nobody listened.
@@ -677,6 +699,36 @@ EDGEdirector 0.0.87 with the game app 0.13.0, built 2026-12-30 (C1 to C5 of [the
 |---|---|---|---|
 | 1 | 2026-12-30 | The EDGEweb session, by script in EDGEkit (0.0.87 at `6993336`, the stand-in at 0.13.0, about 12:27 to 12:40) | **20 of 20 as expected.** Step 3: a clip at 1 s, 3 s long, 65.8°; a view at [0.944, 5.327, -3.028] gave Right 0.944, Height 5.327, Forward 3.028, Turn 162.7, Pitch -54.4. Step 9: V's view until 1 s, Shot 1, then "Shot 2 30°, gliding in" from 4.05 to 4.91 s with the lens going from 64.1 down to 33.1 (30 by 5.05 s), and V's view after 7 s. Steps 10 and 11: the drag changed Shot 1 and Ctrl+Z took it back; with the playhead in Shot 2 the view went back and neither changed. Step 15: `camera` twice; `shot` camera 1 at (2.8, 1.2, 1.9), yaw 45, pitch -8, fov 65.8, `camera-on` 0; `shot` camera 2 at (-2.8, 1.4, 1.7), yaw 311.6, pitch -2.4, fov 30, `camera-on` 1; `view-back`, `camera-off` twice. Step 16: `view-back`, off twice, remove twice, then the cast. Step 17: no new `shot` or `camera-on` at Pause and Resume. Step 18: cameras and shots, no `spawn`. Step 19: no `camera` line. **Step 20, the Look, was judged by EDGEweb from its picture and not sent to the owner: yes** (the shapes swap yellow and grey with the playhead, the frame shows which way each looks, the small triangle shows up). Four small things, none failed a step: a double-click on the lane made a shot off the frame grid (Start 4.243 with the playhead at 4.233), and one exactly on a shot's end edge takes the edge and makes nothing; a refusal's red line stayed after the next value was taken; transitions stay on a lane when all of an actor's clips are deleted (the scene was 0.3 s longer for one); after playing to the end in a zoomed-in timeline, Stop put the playhead at 0 out of sight. **0.0.88** has three of them (steps 21 to 23, not run); the transitions left on a lane are as they always were, and stay |
 | 2 | 2026-12-30 | The EDGEweb session, by script in EDGEkit (0.0.88 at `225155d`, about 12:43) | **Steps 21 to 23 as expected, so every step has passed.** 21: zoomed in three times, a double-click on the empty lane gave Start 5.3, Frames 159 to 249, with the playhead at the same 5.300 and `state().shot` the new shot. 22: Lens 5 refused with its red line, 30 taken and the line gone at once; the same for the glide (9 refused, 1 taken). 23: zoomed in, played to 8.767 s with the timeline scrolled to 6 s; Stop put the playhead at 0 and the timeline went back with it |
+
+## Moving shots
+
+EDGEdirector 0.0.90 with the game app 0.14.0, built 2026-12-30 (keys from the view: MS2 and MS3 of [the plan](moving-shots.html)). `test/shot.test.ts` has the rules and the player's mover. The page's side was seen in a headless browser on 2026-12-30 (the camera's way drawn, Through the Camera half way between keys, Key from View, Go to Key, a drag at a key and between keys, Remove Key, Ease). This round is for a script in the editor with the stand-in at 0.14.0.
+
+**Before you start:** as for [D6c Camera](#d6c-camera): a scene in front of V with an actor, a camera track, and one shot 4 s long from 0 s. `window.edgedirectorPreview.state()` has `keys` (shapes of later keys drawn) beside `shots`.
+
+| Step | Do | Expect |
+|---|---|---|
+| 1 | Select the shot, switch **Through the Camera** on, put the playhead at 2 s, move the view well to one side, and press **Key from View** | The clip has a small diamond at 2 s. The inspector has a **Keys** heading with **Key 2 at (s)** 2 and **Key 2 lens (°)**, **Go to Key 2**, **Remove Key 2** and **Ease** (Smooth) |
+| 2 | Put the playhead at 0 s, then step to 1 s, then to 3 s | At 0 s the view is the shot's own place; at 1 s it is between the two, and the preview's line reads "Camera: Shot 1 ...°, moving"; at 3 s it is at the key and stays |
+| 3 | Play from 0 (Space) | The view travels from the shot's place to the key over 2 s, slow at first and at the end, and holds |
+| 4 | Choose **Ease**: Linear, and step to 0.5 s | The view is a quarter of the way to the key (with Smooth it is less: about 16%) |
+| 5 | With the playhead at 1 s (between keys), drag in the preview | The view goes back when the drag ends; nothing changed |
+| 6 | Press **Go to Key 2**, then drag in the preview | The playhead is at 2 s. The key takes the new view (the scene is marked unsaved); Undo takes it back |
+| 7 | At 1 s press **Key from View** | A second diamond at 1 s; the keys are numbered in time (Key 2 at 1, Key 3 at 2) |
+| 8 | Type 9 in **Key 3 at (s)**, then 3.5 | 9 is refused ("A key is inside its shot (4 s)"); 3.5 moves the diamond |
+| 9 | Drag the clip's end to 3 s | The diamond at 3.5 s is past the clip; the inspector says Key 3 is past the clip's end and never reached, and **In the game** has the same |
+| 10 | Switch **Through the Camera** off | A camera shape at the shot's place, a smaller one at each key, and a line along the camera's way; `state().keys` is 2 |
+| 11 | Press **Remove Key 2** | One diamond left; the line now goes straight to the one key |
+| 12 | Type a **Lens** of 20 for the key, and play with Through the Camera on | The lens narrows on the way (`state().fov` goes from the shot's to 20) |
+| 13 | Set the shot's **Aims** to an actor, and step through the shot with Through the Camera on | The camera travels and keeps the actor in the middle of the picture at every moment |
+| 14 | Save. Put the clip's end back at 4 s with the key at 2 s. **Play in Game** against the stand-in | `camera` twice, `shot` and `camera-on` for the shot, then no line for each step; about 2 s later one `moved` line: "The shot at 0 s moved in N steps, about 15 ms apart on average, ... at worst". `state.json` in the play folder has `moves` with the same numbers |
+| 15 | In the stand-in's window press **Play**, and **Pause** at about 1 s; wait; **Resume** | No `moved` line while paused; after Resume the line comes when the key's time is reached |
+| 16 | Press **Play** from 1.5 s on the strip | The `shot` line's place is between the shot's and the key's, not the shot's own |
+| 17 | **Look:** with Through the Camera off, is the camera's way through a moving shot clear: where it starts, where it goes, and which way it looks at each key? | The owner's yes or no, from the script's picture |
+
+| Round | When | Who | Result |
+|---|---|---|---|
+| | | | Not run yet |
 
 ## Paths from a set
 

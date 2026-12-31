@@ -171,23 +171,90 @@ export class Player {
    * the game's own blend from the view before, or none for a cut. Two cameras take turns, so a
    * glide can go from the one that is on to the other. A shot that is on already is left as it is.
    */
-  async shoot(ctx, run, cue, cut) {
+  async shoot(ctx, run, cue, cut, into = 0) {
     const { cameras } = this.deps;
     if (run !== this.run || !ctx.cams?.length || !ctx.frame) return;
     const key = `${cue.t}|${cue.end}`;
-    if (ctx.shotOn === key) return;
+    // On already (after a pause, or a seek inside it): a moving shot goes on moving from the moment's place.
+    if (ctx.shotOn === key) return void this.follow(ctx, run, cue);
+    this.unfollow(ctx);
     const next = ctx.camOn === 0 ? 1 : 0;
-    const p = placeOf(ctx.frame, { x: cue.at.x, y: cue.at.y, yaw: cue.yaw }, ctx.frame.o.z + cue.at.z);
+    // A moving shot that goes on part way in starts where its camera is at that moment.
+    const v = viewAtKeys(cue, into);
+    const p = placeOf(ctx.frame, { x: v.at.x, y: v.at.y, yaw: v.yaw }, ctx.frame.o.z + v.at.z);
     const tidy = (n) => Math.round(n * 1000) / 1000;
     try {
-      await cameras.aim(ctx.cams[next], { x: tidy(p.position.x), y: tidy(p.position.y), z: tidy(p.position.z) }, tidy(p.yaw), cue.pitch, cue.fov);
+      await cameras.aim(ctx.cams[next], { x: tidy(p.position.x), y: tidy(p.position.y), z: tidy(p.position.z) }, tidy(p.yaw), tidy(v.pitch), tidy(v.fov));
       if (run !== this.run) return;
       await cameras.on(ctx.cams[next], cut ? 0 : (cue.glide ?? 0));
       ctx.camOn = next;
       ctx.shotOn = key;
+      this.follow(ctx, run, cue);
     } catch (e) {
       if (run === this.run) this.set({ notes: [...(this.st.notes ?? []), `The shot at ${cue.t} s was not shown: ${e.message}`] });
     }
+  }
+
+  /**
+   * Moving shots, way A: the camera that is on is moved along the shot's keys from a timer here, one
+   * step after another as fast as the game answers (one move, and a lens when it has changed). The
+   * place is always the one for the scene's time now, so a slow step skips ahead and never falls
+   * behind. When the last key is reached the steps are counted up: how many, and how far apart.
+   */
+  follow(ctx, run, cue) {
+    this.unfollow(ctx);
+    const { cameras, now } = this.deps;
+    if (!cue.keys?.length || !cameras || ctx.camOn < 0) return;
+    const cam = ctx.cams[ctx.camOn];
+    const lastT = cue.keys[cue.keys.length - 1].t;
+    const m = { steps: 0, worst: 0, first: 0, last: 0, busy: false, lens: undefined, timer: null };
+    const tidy = (n) => Math.round(n * 1000) / 1000;
+    const done = () => {
+      if (ctx.mover === m) this.unfollow(ctx);
+      if (m.steps < 2 || run !== this.run) return;
+      const move = { t: cue.t, steps: m.steps, avgMs: Math.round(((m.last - m.first) / (m.steps - 1)) * 10) / 10, worstMs: Math.round(m.worst) };
+      this.set({ moves: [...(this.st.moves ?? []), move] });
+      this.deps.log?.(`The shot at ${cue.t} s moved in ${move.steps} steps, ${move.avgMs} ms apart on average, ${move.worstMs} ms at worst`);
+    };
+    const step = async () => {
+      if (m.busy || ctx.mover !== m) return;
+      if (run !== this.run || this.st.state !== "playing") return void this.unfollow(ctx);
+      const into = (now() - this.st.startedAt) / 1000 - cue.t;
+      const v = viewAtKeys(cue, into);
+      const p = placeOf(ctx.frame, { x: v.at.x, y: v.at.y, yaw: v.yaw }, ctx.frame.o.z + v.at.z);
+      m.busy = true;
+      try {
+        const position = { x: tidy(p.position.x), y: tidy(p.position.y), z: tidy(p.position.z) };
+        if (cameras.put) {
+          if (m.lens === undefined || Math.abs(m.lens - v.fov) > 0.01) await cameras.lens(cam, tidy(v.fov));
+          await cameras.put(cam, position, tidy(p.yaw), tidy(v.pitch));
+        } else await cameras.aim(cam, position, tidy(p.yaw), tidy(v.pitch), tidy(v.fov));
+        m.lens = v.fov;
+        const at = now();
+        if (m.steps) m.worst = Math.max(m.worst, at - m.last);
+        else m.first = at;
+        m.last = at;
+        m.steps += 1;
+      } catch (e) {
+        if (ctx.mover === m) {
+          this.unfollow(ctx);
+          if (run === this.run) this.set({ notes: [...(this.st.notes ?? []), `The shot at ${cue.t} s stopped moving: ${e.message}`] });
+        }
+        return;
+      } finally {
+        m.busy = false;
+      }
+      if (into >= lastT) done();
+    };
+    m.timer = setInterval(() => void step(), this.deps.moveMs ?? 8);
+    ctx.mover = m;
+  }
+
+  /** Moving shots: the camera stops where it is. */
+  unfollow(ctx) {
+    if (!ctx?.mover) return;
+    clearInterval(ctx.mover.timer);
+    ctx.mover = null;
   }
 
   /**
@@ -196,6 +263,7 @@ export class Player {
    */
   async backToV(ctx) {
     const { cameras } = this.deps;
+    this.unfollow(ctx);
     if (!cameras || ctx.camOn === undefined || ctx.camOn < 0) return;
     ctx.camOn = -1;
     ctx.shotOn = undefined;
@@ -283,6 +351,8 @@ export class Player {
     const { world, now } = this.deps;
     const sheet = ctx.sheet;
     for (const t of ctx.timers.splice(0)) clearTimeout(t);
+    // Moving shots: a camera on the move stops until the shots below are set again from this moment.
+    this.unfollow(ctx);
     const t0 = now() + lead;
     // Each actor's lane, in time: a clip starts (a jump), or a clip ends with none after it (a hold).
     // Held, time stops for that person alone, a moment before the clip's end, so the clip does not
@@ -375,7 +445,7 @@ export class Player {
     if (shots.length) {
       const passed = (s) => s.t < from || (jumped && s.t === from);
       const onNow = shots.find((s) => passed(s) && from < s.end);
-      void this.cam(ctx, () => (onNow ? this.shoot(ctx, run, onNow, true) : this.backToV(ctx)));
+      void this.cam(ctx, () => (onNow ? this.shoot(ctx, run, onNow, true, from - onNow.t) : this.backToV(ctx)));
       for (const s of shots) {
         if (!passed(s)) ctx.timers.push(setTimeout(() => void this.cam(ctx, () => this.shoot(ctx, run, s, false)), Math.max(0, t0 + (s.t - from) * 1000 - now())));
         const joins = shots.some((n) => n !== s && Math.abs(n.t - s.end) < 0.001);
@@ -479,6 +549,8 @@ export class Player {
     if (!ctx?.sheet || this.st.state !== "playing") return false;
     const at = Math.min(Math.max(0, (this.deps.now() - this.st.startedAt) / 1000), ctx.sheet.length);
     for (const t of ctx.timers.splice(0)) clearTimeout(t);
+    // Moving shots: the camera holds where it is.
+    this.unfollow(ctx);
     // D6b: the sounds stop; Resume starts each again from where the scene stands.
     void this.hush(ctx, 100);
     // Everybody at the same moment, not one after another.
@@ -509,6 +581,7 @@ export class Player {
     const t = Math.min(Math.max(0, Number(from) || 0), ctx.sheet.length);
     if (loop !== undefined) ctx.loop = !!loop;
     for (const t of ctx.timers.splice(0)) clearTimeout(t);
+    this.unfollow(ctx);
     // Time runs again for everybody first: a person held still may not take a jump.
     for (const a of ctx.cast) await this.still(ctx, a, false);
     for (const m of ctx.sheet.cast) {
@@ -721,6 +794,26 @@ export class Player {
     }
     return this.st;
   }
+}
+
+/**
+ * Moving shots: where a shot's camera is `into` seconds into it, in the scene's own space: at a
+ * key, eased between two (a smoothstep unless the shot says `linear`), or held at the first or the
+ * last. The shot itself is the key at 0. The same rule as the editor's (src/shot.ts, moveAt).
+ */
+export function viewAtKeys(cue, into) {
+  const keys = [{ t: 0, at: cue.at, yaw: cue.yaw, pitch: cue.pitch, fov: cue.fov }, ...(cue.keys ?? [])];
+  if (keys.length === 1 || !(into > 0)) return keys[0];
+  const last = keys[keys.length - 1];
+  if (into >= last.t) return last;
+  const i = keys.findIndex((k) => k.t > into);
+  const a = keys[i - 1];
+  const b = keys[i];
+  let k = (into - a.t) / (b.t - a.t);
+  if (cue.ease !== "linear") k = k * k * (3 - 2 * k);
+  const l = (x, y) => x + (y - x) * k;
+  const turn = ((b.yaw - a.yaw + 540) % 360) - 180;
+  return { at: { x: l(a.at.x, b.at.x), y: l(a.at.y, b.at.y), z: l(a.at.z, b.at.z) }, yaw: norm(a.yaw + turn * k), pitch: l(a.pitch, b.pitch), fov: l(a.fov, b.fov) };
 }
 
 /** The weather a scene holds at a moment: the last cue at or before it, when that one sets a state. */

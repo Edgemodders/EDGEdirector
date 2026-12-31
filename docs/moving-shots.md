@@ -4,7 +4,7 @@ title: Moving shots
 
 # Moving <span class="y">shots</span>
 
-**Status: a plan for the owner's review, written on 2026-12-30 at the owner's ask. Not agreed, nothing built.** Six questions, MS1 to MS6, are at [the end](#questions-for-the-owner). It is the last part of [the camera's plan](d6c-camera.html) (C7), whose still shots, cuts and glides passed in the editor and in the game on 2026-12-30.
+**Status: agreed by the owner on 2026-12-30, all six questions as recommended. Keys are built the same day, EDGEdirector 0.0.90 with the game app 0.14.0 (MS2, and MS3 by way A): unit tested and seen in a headless browser; not run in VS Code, and the trial in the game (MS1) has not run** ([what is built](#what-is-built)). Along a path and Shot from the Clip are not built. The six questions, MS1 to MS6, are at [the end](#questions-for-the-owner). It is the last part of [the camera's plan](d6c-camera.html) (C7), whose still shots, cuts and glides passed in the editor and in the game on 2026-12-30.
 
 ## What it ends with
 
@@ -94,6 +94,21 @@ Not in it: a camera that follows an actor who moves (actors play in place: root 
 | **MS4 Along a path** | The shot that travels a set's path | MS2 |
 | **MS5 Shot from the Clip** | REDcode's keys into a scene | MS2; a made clip with a Shot step to try it on |
 | **MS6 The owner's test** | In the game: a push in, a path travelled, a shot from a clip, against the editor. The next letter of the owner's tests | MS3 to MS5 |
+
+## What is built
+
+Keys from the view, on 2026-12-30, EDGEdirector 0.0.90 with the game app 0.14.0. The trial (MS1) is the first run of these in the game: the game app had to play keys for it either way, so the two were built together, and way A stays or goes by what the trial shows. Tests: [Moving shots](testing.html#moving-shots) (for a script) and the owner's [Test N](testing.html#test-n-moving-shots-in-the-game).
+
+| Where | What |
+|---|---|
+| `src/shot.ts` (pure) | `shot.keys` and `shot.ease`, `keyViews`, `moveAt` (where the camera is at a moment of its shot), `eased`, `keyShot` (Key from View), `changeKey`, `removeKey`, `keyAt`; `setShot` keeps a shot's keys; `cameraAt` follows the move; `shotCues` gives each moving shot its `keys` and `ease`, and says when a key is past the clip's end |
+| `webview/preview.ts` | A smaller camera shape at each later key and a line along the camera's way (`state().keys`); Through the Camera plays the move, and its line says "moving" |
+| `webview/editor.ts` | **Key from View**, each key's time and lens with **Go to Key** and **Remove Key**, **Ease**, a diamond at each key on the clip; a view moved with Through the Camera on changes a moving shot only at a key |
+| `director/play.mjs` | `viewAtKeys` (the editor's rule again), `follow` and `unfollow`: the camera that is on is moved from a timer, one step after another as fast as the game answers, always to the place for the scene's time now; the steps are counted (`state().moves`: how many, how far apart on average and at worst) and logged when the last key is reached. Pause, a seek and Stop stop the mover; a shot that goes on part way in starts at that moment's place |
+| `director/camera.ts` | `put` (a move with no lens call) and `lens` |
+| `director/standin.ts` | A step takes 15 ms there and is not printed; `moved` sums a shot up |
+
+Not built, against the plan above: the diamonds are drawn but cannot be clicked or dragged (a key's time is a box in the inspector, with Go to Key); the inspector has a later key's time and lens, and its place and look are changed by moving the view at the key. Along a path (MS4) and Shot from the Clip (MS5) come after the trial.
 
 ## Requests
 

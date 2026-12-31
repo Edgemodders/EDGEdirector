@@ -8,6 +8,8 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **New**
 
+- Moving shots: a shot with keys moves while it is held. The camera that is on travels from key to key, turning and changing its lens on the way, and holds the last key; Pause holds it where it is. The app moves it itself, a step at a time; how smooth that is in the game has not been seen yet.
+
 - Camera shots: a scene's camera track takes the game's view. At each shot's start the view cuts to it, or glides to it over the seconds the shot asks for; where no shot is, and at Stop, the view is V's own again. V can still walk and look around during a shot, and a shot that has V in its frame shows V without a head. A scene with only shots plays too. Not run in the game yet.
 
 - Made animations play in the game: a clip you made in REDcode or EDGEanim plays on its actor like one of the game's own. The scene's own archive of made clips is swapped into the running game before the cast is spawned (REDnode 0.92.3 or later), so it works with VS Code closed. A made clip whose game file is not with the scene is left out, and the window says to save the scene in VS Code. A note about the made animations or the lines is no longer lost when the scene plays on a set.

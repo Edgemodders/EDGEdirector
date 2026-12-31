@@ -84,6 +84,9 @@ const player = new Player({
   cameras: {
     make: (name: string, position: unknown) => call("camera", [name, position], { name }, 5),
     aim: (cam: { name: string }, position: unknown, yaw: number, pitch: number, fov: number) => call("shot", [cam.name, position, { yaw, pitch, fov }], undefined, 5),
+    // Moving shots: the steps are not printed one by one (they come about every 15 ms here); the line `moved` sums a shot up.
+    put: () => new Promise<void>((r) => setTimeout(r, 15)),
+    lens: () => new Promise<void>((r) => setTimeout(r, 1)),
     on: (cam: { name: string }, blend: number) => call("camera-on", [cam.name, blend], undefined, 2),
     toV: (blend: number) => call("view-back", [blend], undefined, 2),
     off: (cam: { name: string }) => call("camera-off", [cam.name], undefined, 1),
@@ -104,6 +107,7 @@ const player = new Player({
           },
         },
       }),
+  log: (text: string) => said("moved", text),
   report: (state: PlayNow) => {
     put(playDir(), "state.json", { ...state, version });
     said("state", state.state, state.text);

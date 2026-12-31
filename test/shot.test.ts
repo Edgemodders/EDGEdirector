@@ -3,10 +3,10 @@
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import { turn } from "../director/camera";
-import { Player, refusal } from "../director/play.mjs";
+import { Player, refusal, viewAtKeys } from "../director/play.mjs";
 import { cuesOf, playable, type CueSheet } from "../src/cues";
 import { addClip, addTrack, EditError, findClip, newDoc, pasteTrack, setActor, setMark, setPlace, trimClip, type SceneDoc } from "../src/doc";
-import { addShotClip, cameraAt, lookAt, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
+import { addShotClip, cameraAt, changeKey, keyAt, keyShot, lookAt, moveAt, removeKey, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
 import { clipTip } from "../src/tip";
 
 const view = (more: Partial<View> = {}): View => ({ at: { x: 2, y: -4, z: 1.5 }, yaw: 30, pitch: -5, fov: 60, ...more });
@@ -126,6 +126,55 @@ test("the cue sheet has the shots, and the notes say what the game shows", () =>
   assert.match(clipTip(doc, doc.tracks[0], doc.tracks[0].clips[1]).facts.map((f) => f.join(" ")).join("; "), /Lens 35°.*Arrives Glides in over 1 s/);
 });
 
+test("a moving shot: keys after its start, eased between, and held at the ends", () => {
+  let doc = filmed();
+  // A key 2 s into the first shot (3 s long): 4 m further forward, turned to 90, a longer lens.
+  doc = keyShot(doc, "c1", 2, { at: { x: 2, y: 0, z: 1.5 }, yaw: 90, pitch: -5, fov: 30 });
+  const shot = () => shotOf(findClip(doc, "c1")!.clip)!;
+  assert.deepEqual(shot().keys, [{ t: 2, at: { x: 2, y: 0, z: 1.5 }, aim: { yaw: 90, pitch: -5 }, fov: 30 }]);
+  // Smooth by default: half way in time is half way there, a quarter of the time is less than a quarter.
+  assert.deepEqual(moveAt(doc, shot(), 1), { at: { x: 2, y: -2, z: 1.5 }, yaw: 60, pitch: -5, fov: 45 });
+  assert.equal(moveAt(doc, shot(), 0.5).at.y, -4 + 4 * 0.15625);
+  assert.equal(moveAt(doc, shot(), 2.5).at.y, 0);
+  assert.equal(moveAt(doc, shot(), -1).at.y, -4);
+  assert.equal(cameraAt(doc, 2)?.at.y, -2);
+  // Linear: a quarter of the time is a quarter of the way.
+  assert.equal(moveAt(setShot(doc, "c1", { ease: "linear" }), shotOf(findClip(setShot(doc, "c1", { ease: "linear" }), "c1")!.clip)!, 0.5).at.y, -3);
+  // A key again within a frame of one takes its place; at the clip's start it changes the shot itself and keeps the keys.
+  doc = keyShot(doc, "c1", 2.01, { at: { x: 3, y: 0, z: 1.5 }, yaw: 90, pitch: 0, fov: 30 });
+  assert.deepEqual(shot().keys!.map((k) => [k.t, k.at.x]), [[2.01, 3]]);
+  doc = keyShot(doc, "c1", 0, { at: { x: 1, y: -4, z: 1.5 }, yaw: 30, pitch: -5, fov: 60 });
+  assert.deepEqual([shot().at.x, shot().keys!.length], [1, 1]);
+  // The shot's own fields change without losing the keys.
+  assert.equal(shotOf(findClip(setShot(doc, "c1", { glide: 1 }), "c1")!.clip)!.keys!.length, 1);
+  // Which key a moment is at: the shot itself, a later key, or none between.
+  assert.deepEqual([keyAt(shot(), 0), keyAt(shot(), 2.02), keyAt(shot(), 1)], [-1, 0, undefined]);
+  // A key is moved in time, changed, and taken out.
+  doc = changeKey(doc, "c1", 0, { t: 2.5, fov: 20 });
+  assert.deepEqual([shot().keys![0].t, shot().keys![0].fov], [2.5, 20]);
+  assert.throws(() => changeKey(doc, "c1", 0, { t: 4 }), /inside its shot/);
+  assert.throws(() => changeKey(doc, "c1", 3, { fov: 20 }), /no longer in the shot/);
+  assert.throws(() => keyShot(doc, "c1", 9, view()), /inside the shot/);
+  // The cue sheet has the later keys as views, and a key the clip no longer reaches is left out and said.
+  assert.deepEqual(cuesOf(doc).sheet.shots![0].keys, [{ t: 2.5, at: { x: 3, y: 0, z: 1.5 }, yaw: 90, pitch: 0, fov: 20 }]);
+  assert.equal(cuesOf(doc).sheet.shots![0].ease, "smooth");
+  assert.equal(cuesOf(doc).sheet.shots![1].keys, undefined);
+  const short = cuesOf(trimClip(doc, "c1", "end", 3));
+  assert.equal(short.sheet.shots![0].keys, undefined);
+  assert.match(short.notes.map((n) => n.text).join(" "), /A key is past the clip's end/);
+  doc = removeKey(doc, "c1", 0);
+  assert.equal(shot().keys, undefined);
+  // A shot that aims at an actor goes on aiming at every key: only its place and lens are keyed.
+  let aimed = setActor(addTrack(filmed(), "actor"), "t2", { record: "Character.Ana", name: "Ana", rig: "w.rig" });
+  aimed = setShot(setMark(aimed, "t2", { x: 0, y: 0 }), "c1", { at: { x: 0, y: -4, z: 1.6 }, aim: { track: "t2" } });
+  aimed = keyShot(aimed, "c1", 2, { at: { x: 4, y: 0, z: 1.6 }, yaw: 0, pitch: 0, fov: 60 });
+  assert.deepEqual(cuesOf(aimed).sheet.shots![0].keys!.map((k) => [k.yaw, k.pitch]), [[90, 0]]);
+  // The game app's rule is the editor's: the same place half way.
+  const cue = cuesOf(keyShot(filmed(), "c1", 2, { at: { x: 2, y: 0, z: 1.5 }, yaw: 90, pitch: -5, fov: 30 })).sheet.shots![0];
+  assert.deepEqual(viewAtKeys(cue, 1), { at: { x: 2, y: -2, z: 1.5 }, yaw: 60, pitch: -5, fov: 45 });
+  assert.equal(viewAtKeys(cue, 5).fov, 30);
+});
+
 // ---- the player's camera steps ----
 
 const V = { x: 100, y: 200, z: 5, fx: 0, fy: 1 };
@@ -205,6 +254,49 @@ test("a camera that cannot be made, and a player with none, leave the shots out 
   assert.match((s.notes ?? []).join(" "), /shots are left out: a camera could not be made: no such template/);
   const none = await new Player({ world, player: async () => V, warmMs: 1, leadMs: 1 }).play({ id: "q", sheet });
   assert.match((none.notes ?? []).join(" "), /has no camera/);
+});
+
+test("the player moves a keyed shot's camera, step after step, and holds it at Pause", async () => {
+  const r = rig();
+  const puts: { y: number; yaw: number }[] = [];
+  const lenses: number[] = [];
+  const cameras = {
+    ...r.cameras,
+    put: async (_cam: unknown, position: { y: number }, yaw: number) => void puts.push({ y: position.y, yaw }),
+    lens: async (_cam: unknown, fov: number) => void lenses.push(fov),
+  };
+  const logged: string[] = [];
+  const player = new Player({ world: r.world, cameras, player: async () => V, warmMs: 1, leadMs: 5, moveMs: 2, log: (text: string) => logged.push(text) });
+  // A shot from 0.02 s that travels 4 m forward over 0.4 s, with its lens going from 40 to 20; then a gap.
+  const moving = { ...shot(0.02, 0.6), keys: [{ t: 0.4, at: { x: 1, y: 6, z: 1.5 }, yaw: 90, pitch: -10, fov: 20 }], ease: "linear" as const };
+  await player.play({ id: "p", sheet: shots([moving], 0.7) });
+  await soon(200);
+  // Part way: it has moved on from its start (y 205) and is not at its end (209) yet.
+  assert.ok(puts.length > 2, `${puts.length} steps`);
+  assert.ok(puts[puts.length - 1].y > 205 && puts[puts.length - 1].y < 209);
+  assert.ok(await player.pause());
+  const held = puts.length;
+  await soon(40);
+  assert.equal(puts.length, held);
+  assert.ok(player.resume());
+  await soon(700);
+  // It went on from where the scene stood, reached its last key and stayed there; then the view went back.
+  assert.equal(puts[puts.length - 1].y, 209);
+  assert.equal(lenses[lenses.length - 1], 20);
+  assert.ok(lenses.length > 2 && lenses.every((f, i) => i === 0 || f <= lenses[i - 1]));
+  const moves = player.state().moves ?? [];
+  assert.equal(moves.length, 1);
+  assert.ok(moves[0].steps > 2 && moves[0].avgMs > 0 && moves[0].worstMs >= moves[0].avgMs - 1);
+  assert.match(logged[0], /The shot at 0.02 s moved in \d+ steps/);
+  assert.equal(player.state().state, "ended");
+  assert.deepEqual(r.names().slice(-3), ["toV", "off 1", "off 2"]);
+  // A camera with no `put` is moved with `aim`, lens and all.
+  const plain = rig();
+  const old = new Player({ world: plain.world, cameras: plain.cameras, player: async () => V, warmMs: 1, leadMs: 2, moveMs: 2 });
+  await old.play({ id: "q", sheet: shots([moving], 0.7) });
+  await soon(250);
+  assert.ok(plain.names().filter((n) => n === "aim 1").length > 2);
+  await old.stop();
 });
 
 test("a camera's turn: about the vertical, then up or down about its own side", () => {

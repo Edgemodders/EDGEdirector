@@ -11,7 +11,7 @@ import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js
 import { markOf, type Mark, type SceneDoc, type Track } from "../src/doc";
 import { bodies, bodyKey, bodyWant, clipKey, clipWant, clipsNear, poseAt, type BodyWant, type ClipWant } from "../src/pose";
 import { lineOf, speakerOf } from "../src/line";
-import { cameraAt, cameraTrack, shotAt, shotLabel, shotOf, viewOfShot, type View } from "../src/shot";
+import { cameraAt, cameraTrack, keyViews, moveAt, shotAt, shotLabel, shotOf, type View } from "../src/shot";
 import { skyAt, weatherAt, weatherLabel, type SkyLayer, type Tint } from "../src/weather";
 
 /** The host's answer to a `want`. */
@@ -50,7 +50,7 @@ export interface Preview {
   /** D6c: called when the modder has moved the view with Through the Camera on, with the view as it is now. */
   moved(then: (view: View) => void): void;
   /** What the preview has, for tests of the page: bodies standing, files waited for, and the note. */
-  state(): { through?: boolean; shot?: string; shots?: number; fov?: number; bodies: number; props: number; paths?: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
+  state(): { through?: boolean; shot?: string; shots?: number; keys?: number; fov?: number; bodies: number; props: number; paths?: number; pins?: number; weather?: string; sky?: { tint: string; share: number }[]; sun?: number; said?: { who: string; text: string }[]; light?: number; view?: Mark; camera?: { at: number[]; to: number[] }; waiting: number; failed: number; note: string; poses: Record<string, Shown> };
 }
 
 interface Loaded {
@@ -361,7 +361,19 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   const setShots = () => {
     const track = doc && !throughOn ? cameraTrack(doc) : undefined;
     const lit = doc ? (shotAt(doc, time)?.id ?? "") : "";
-    const views = track ? track.clips.filter((c) => shotOf(c)).map((c) => ({ id: c.id, view: viewOfShot(doc!, shotOf(c)!) })) : [];
+    // Each shot's first key, then for a moving shot its later keys (smaller) and the camera's way between them.
+    const views: { id: string; view: View; small?: boolean }[] = [];
+    const ways: { id: string; line: THREE.Vector3[] }[] = [];
+    for (const c of track ? track.clips : []) {
+      const s = shotOf(c);
+      if (!s) continue;
+      const keys = keyViews(doc!, s);
+      keys.forEach((k, n) => views.push({ id: n ? `${c.id}#${n}` : c.id, view: k.view, small: n > 0 }));
+      if (keys.length > 1) {
+        const end = keys[keys.length - 1].t;
+        ways.push({ id: `${c.id}~`, line: Array.from({ length: 49 }, (_, n) => hereOf(moveAt(doc!, s, (end * n) / 48).at)) });
+      }
+    }
     const key = JSON.stringify([views, lit]);
     if (key === shotsKey) return;
     shotsKey = key;
@@ -369,9 +381,14 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       shotMarks.remove(o);
       (o as THREE.LineSegments).geometry?.dispose();
     }
-    for (const { id, view } of views) {
+    for (const way of ways) {
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(way.line), way.id === `${lit}~` ? shotLit : shotMaterial);
+      line.name = way.id;
+      shotMarks.add(line);
+    }
+    for (const { id, view, small } of views) {
       // A pyramid from the camera's place to a frame 0.6 m ahead, as tall as the lens, with a tick on its top edge.
-      const d = 0.6;
+      const d = small ? 0.35 : 0.6;
       const h = Math.tan((view.fov * Math.PI) / 360) * d;
       const w = (h * 16) / 9;
       const corners = [[-w, h, -d], [w, h, -d], [w, -h, -d], [-w, -h, -d]];
@@ -380,7 +397,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       pts.push(-w * 0.3, h, -d, 0, h * 1.35, -d, 0, h * 1.35, -d, w * 0.3, h, -d);
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-      const mark = new THREE.LineSegments(g, id === lit ? shotLit : shotMaterial);
+      const mark = new THREE.LineSegments(g, id.split("#")[0] === lit ? shotLit : shotMaterial);
       mark.name = id;
       mark.position.copy(hereOf(view.at));
       mark.rotation.set((view.pitch * Math.PI) / 180, (view.yaw * Math.PI) / 180, 0, "YXZ");
@@ -390,7 +407,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
   };
   /** A shot's shape is not drawn while the view looks from inside it (a shot just made from the view): its frame would lie across the picture. */
   const showShots = () => {
-    for (const mark of shotMarks.children) mark.visible = camera.position.distanceTo(mark.position) > 0.3;
+    for (const mark of shotMarks.children) mark.visible = mark.name.endsWith("~") || camera.position.distanceTo(mark.position) > 0.3;
   };
   controls.addEventListener("change", showShots);
   /** The view as a shot would hold it. */
@@ -698,7 +715,7 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       if (cam && !moving) seeFrom(cam);
       const track = cameraTrack(doc);
       const clip = cam?.clip ? track?.clips.find((c) => c.id === cam.clip) : undefined;
-      lines.unshift(clip ? `Camera: ${shotLabel(track!, clip)}${cam!.gliding !== undefined ? ", gliding in" : ""}` : cam ? "Camera: V's own view, from the viewpoint" : "Camera: V's own view (where V stands is not known for this scene)");
+      lines.unshift(clip ? `Camera: ${shotLabel(track!, clip)}${shotOf(clip)?.keys ? ", moving" : ""}${cam!.gliding !== undefined ? ", gliding in" : ""}` : cam ? "Camera: V's own view, from the viewpoint" : "Camera: V's own view (where V stands is not known for this scene)");
     }
     noteEl.textContent = lines.join("  ·  ");
     noteEl.title = [...lines, ...new Set(tracks.flatMap((t) => { const w = bodyWant(t.actor); return w ? (files.get(bodyKey(w))?.notes ?? []).map((n) => `${t.actor?.name ?? t.name}: ${n}`) : []; }))].join("\n");
@@ -787,7 +804,8 @@ export function mountPreview(stage: HTMLElement, noteEl: HTMLElement, send: (m: 
       camera: { at: camera.position.toArray().map((n) => Math.round(n * 1000) / 1000), to: controls.target.toArray().map((n) => Math.round(n * 1000) / 1000) },
       through: throughOn,
       shot: shownShot,
-      shots: shotMarks.children.length,
+      shots: shotMarks.children.filter((m) => !/[#~]/.test(m.name)).length,
+      keys: shotMarks.children.filter((m) => m.name.includes("#")).length,
       fov: Math.round(camera.fov * 10) / 10,
       bodies: [...standing.values()].filter((s) => s.root).length,
       props: boxes.children.length,

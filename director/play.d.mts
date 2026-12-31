@@ -21,8 +21,14 @@ export interface PlayerState {
   length?: number;
   late?: { t: number; track: string; jump: string; ms: number; ok: boolean }[];
   notes?: string[];
+  moves?: { t: number; steps: number; avgMs: number; worstMs: number }[];
   error?: string;
 }
+/** Moving shots: where a shot's camera is `into` seconds into it. */
+export function viewAtKeys(
+  cue: { at: { x: number; y: number; z: number }; yaw: number; pitch: number; fov: number; keys?: { t: number; at: { x: number; y: number; z: number }; yaw: number; pitch: number; fov: number }[]; ease?: string },
+  into: number,
+): { at: { x: number; y: number; z: number }; yaw: number; pitch: number; fov: number };
 export class Player {
   constructor(deps: Record<string, unknown>);
   state(): PlayerState;

@@ -22,6 +22,25 @@ export interface Shot {
   fov: number;
   /** Seconds the view takes to arrive at this shot from what was on before. 0 is a cut. */
   glide: number;
+  /**
+   * Moving shots: the later keys, in time. The shot's own place, aim and lens are its first key, at
+   * the clip's start; each of these is where the camera is `t` seconds into the clip. Absent on a
+   * still shot.
+   */
+  keys?: ShotKey[];
+  /** How the camera goes from one key to the next: `smooth` (slow out and slow in) when none is given. */
+  ease?: Ease;
+}
+
+export type Ease = "smooth" | "linear";
+
+/** One later key of a moving shot. A shot that aims at an actor keeps doing so: such a key's own angles are not used. */
+export interface ShotKey {
+  /** Seconds from the clip's start, above 0. */
+  t: number;
+  at: Place;
+  aim: { yaw: number; pitch: number };
+  fov: number;
 }
 
 /** A view worked out: where it is and the way it looks, in the scene's own space. */
@@ -67,11 +86,21 @@ export function shotOf(clip: Clip): Shot | undefined {
   if (!at || !isNumber(at.x) || !isNumber(at.y)) return undefined;
   const a = (s.aim ?? {}) as { yaw?: unknown; pitch?: unknown; track?: unknown; height?: unknown };
   const aim: Aim = typeof a.track === "string" && a.track ? { track: a.track, height: isNumber(a.height) ? a.height : DefaultHeight } : { yaw: isNumber(a.yaw) ? norm(a.yaw) : 0, pitch: isNumber(a.pitch) ? clamp(a.pitch, -89, 89) : 0 };
+  const fov = isNumber(s.fov) ? clamp(s.fov, FovRange[0], FovRange[1]) : DefaultFov;
+  const keys: ShotKey[] = [];
+  for (const k of Array.isArray(s.keys) ? (s.keys as Partial<ShotKey>[]) : []) {
+    const p = k?.at as Partial<Place> | undefined;
+    if (!k || !isNumber(k.t) || k.t <= 0 || !p || !isNumber(p.x) || !isNumber(p.y)) continue;
+    const ka = (k.aim ?? {}) as { yaw?: unknown; pitch?: unknown };
+    keys.push({ t: k.t, at: { x: p.x, y: p.y, z: isNumber(p.z) ? p.z : Eye }, aim: { yaw: isNumber(ka.yaw) ? norm(ka.yaw) : 0, pitch: isNumber(ka.pitch) ? clamp(ka.pitch, -89, 89) : 0 }, fov: isNumber(k.fov) ? clamp(k.fov, FovRange[0], FovRange[1]) : fov });
+  }
+  keys.sort((a, b) => a.t - b.t);
   return {
     at: { x: at.x, y: at.y, z: isNumber(at.z) ? at.z : Eye },
     aim,
-    fov: isNumber(s.fov) ? clamp(s.fov, FovRange[0], FovRange[1]) : DefaultFov,
+    fov,
     glide: isNumber(s.glide) ? clamp(s.glide, 0, Math.min(MaxGlide, clip.length)) : 0,
+    ...(keys.length ? { keys, ease: s.ease === "linear" ? "linear" : "smooth" } : {}),
   };
 }
 
@@ -106,6 +135,28 @@ export function viewOfShot(doc: SceneDoc, shot: Shot): View {
   return { at: shot.at, ...look, fov: shot.fov };
 }
 
+/** A moving shot's keys as views, in time: the shot itself at 0, then each later key. A still shot has the one. */
+export function keyViews(doc: SceneDoc, shot: Shot): { t: number; view: View }[] {
+  const out = [{ t: 0, view: viewOfShot(doc, shot) }];
+  for (const k of shot.keys ?? []) out.push({ t: k.t, view: viewOfShot(doc, { ...shot, at: k.at, aim: aimsAtActor(shot.aim) ? shot.aim : k.aim, fov: k.fov }) });
+  return out;
+}
+
+/** How far along from one key to the next, eased: `smooth` is a smoothstep, as REDcode's Shot camera. */
+export const eased = (k: number, ease: Ease | undefined) => (ease === "linear" ? k : k * k * (3 - 2 * k));
+
+/** Where a shot's camera is `into` seconds into its clip: at a key, between two, or held at the first or the last. */
+export function moveAt(doc: SceneDoc, shot: Shot, into: number): View {
+  const keys = keyViews(doc, shot);
+  if (keys.length === 1 || into <= 0) return keys[0].view;
+  const last = keys[keys.length - 1];
+  if (into >= last.t) return last.view;
+  const i = keys.findIndex((k) => k.t > into);
+  const a = keys[i - 1];
+  const b = keys[i];
+  return mix(a.view, b.view, eased((into - a.t) / (b.t - a.t), shot.ease));
+}
+
 /** V's own view at the scene's start, when the scene starts in front of V: at the viewpoint, at eye height. */
 export function vView(doc: SceneDoc): View | undefined {
   if (doc.anchor.mode !== "player") return undefined;
@@ -138,11 +189,12 @@ export function cameraAt(doc: SceneDoc, time: number): (View & { clip?: string; 
   if (i < 0) return vView(doc);
   const clip = all[i];
   const shot = shotOf(clip)!;
-  const here = viewOfShot(doc, shot);
   const into = time - clip.start;
+  const here = moveAt(doc, shot, into);
   if (shot.glide <= 0 || into >= shot.glide) return { ...here, clip: clip.id };
   const prev = all[i - 1];
-  const before = prev && Math.abs(clipEnd(prev) - clip.start) < Near ? viewOfShot(doc, shotOf(prev)!) : vView(doc);
+  // What was on before: the shot before it where it ended, or V's view.
+  const before = prev && Math.abs(clipEnd(prev) - clip.start) < Near ? moveAt(doc, shotOf(prev)!, prev.length) : vView(doc);
   if (!before) return { ...here, clip: clip.id };
   const k = clamp(into / shot.glide, 0, 1);
   return { ...mix(before, here, k), clip: clip.id, gliding: tidy(k) };
@@ -164,15 +216,16 @@ function sees(view: View, p: Place): boolean {
 export function seesV(doc: SceneDoc, shot: Shot): boolean {
   if (doc.anchor.mode !== "player") return false;
   const v = viewOf(doc);
-  const view = viewOfShot(doc, shot);
-  return [0.3, 0.9, 1.5].some((z) => sees(view, { x: v.x, y: v.y, z }));
+  // A moving shot: at any of its keys.
+  return keyViews(doc, shot).some(({ view }) => [0.3, 0.9, 1.5].some((z) => sees(view, { x: v.x, y: v.y, z })));
 }
 
 const tidyPlace = (p: Place): Place => ({ x: tidy(p.x), y: tidy(p.y), z: tidy(p.z) });
 
 function tidyShot(s: Shot): Shot {
   const aim: Aim = aimsAtActor(s.aim) ? { track: s.aim.track, height: tidy(s.aim.height, 100) } : { yaw: tidy(norm(s.aim.yaw), 10) % 360, pitch: tidy(s.aim.pitch, 10) };
-  return { at: tidyPlace(s.at), aim, fov: tidy(s.fov, 10), glide: tidy(s.glide, 100) };
+  const keys = [...(s.keys ?? [])].sort((a, b) => a.t - b.t).map((k) => ({ t: tidy(k.t), at: tidyPlace(k.at), aim: { yaw: tidy(norm(k.aim.yaw), 10) % 360, pitch: tidy(k.aim.pitch, 10) }, fov: tidy(k.fov, 10) }));
+  return { at: tidyPlace(s.at), aim, fov: tidy(s.fov, 10), glide: tidy(s.glide, 100), ...(keys.length ? { keys, ...(s.ease === "linear" ? { ease: "linear" as const } : {}) } : {}) };
 }
 
 /** A new shot on the camera track, at a time or the first free place after it. */
@@ -195,6 +248,9 @@ export interface ShotChange {
   aim?: Partial<{ yaw: number; pitch: number; track: string; height: number }>;
   fov?: number;
   glide?: number;
+  /** Moving shots: how the camera goes between keys, and the later keys as a whole. */
+  ease?: Ease;
+  keys?: ShotKey[];
 }
 
 /** Changes a shot. What is not named stays. An `aim` with a `track` aims at that actor; one with `yaw` or `pitch` goes back to angles, from the way the shot looks now. */
@@ -234,10 +290,69 @@ export function setShot(doc: SceneDoc, clipId: string, change: ShotChange): Scen
     if (!isNumber(glide) || glide < 0) throw new EditError("A glide is 0 seconds or more");
     if (glide > clip.length + Near) throw new EditError(`A glide is not longer than its shot (${tidy(clip.length, 100)} s)`);
     if (glide > MaxGlide) throw new EditError(`A glide is ${MaxGlide} seconds at most`);
-    return { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, shot: tidyShot({ at, aim, fov, glide }) } : c)) };
+    const keys = change.keys ?? was.keys;
+    for (const k of keys ?? []) {
+      if (!isNumber(k.t) || k.t <= 0) throw new EditError("A key's time is above 0 seconds: the shot itself is the key at its start");
+      if (![k.at.x, k.at.y, k.at.z, k.aim.yaw, k.aim.pitch].every(isNumber)) throw new EditError("A key's place and look are numbers");
+      if (k.aim.pitch < -89 || k.aim.pitch > 89) throw new EditError("A pitch is from -89 to 89 degrees");
+      if (!isNumber(k.fov) || k.fov < FovRange[0] || k.fov > FovRange[1]) throw new EditError(`A lens is from ${FovRange[0]} to ${FovRange[1]} degrees`);
+    }
+    const ease = change.ease ?? was.ease;
+    return { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, shot: tidyShot({ at, aim, fov, glide, keys, ease }) } : c)) };
   });
   if (!found) throw new EditError("That clip is no longer in the scene");
   return { ...doc, tracks };
+}
+
+const theShot = (doc: SceneDoc, clipId: string): { clip: Clip; shot: Shot } => {
+  for (const t of doc.tracks) {
+    const clip = t.clips.find((c) => c.id === clipId);
+    const shot = clip && shotOf(clip);
+    if (clip && shot) return { clip, shot };
+    if (clip) throw new EditError("That clip has no shot yet");
+  }
+  throw new EditError("That clip is no longer in the scene");
+};
+
+/**
+ * Moving shots: keys a view `into` seconds into a shot's clip. A key within `near` seconds of that
+ * moment takes the view in its place; at the clip's start the view becomes the shot itself. A shot
+ * that aims at an actor takes the place and the lens, and goes on aiming.
+ */
+export function keyShot(doc: SceneDoc, clipId: string, into: number, view: View, near = 1 / 30): SceneDoc {
+  const { clip, shot } = theShot(doc, clipId);
+  if (!isNumber(into) || into < -near || into > clip.length + near) throw new EditError("Put the playhead inside the shot to key it");
+  const fov = clamp(view.fov, FovRange[0], FovRange[1]);
+  const aim = { yaw: view.yaw, pitch: clamp(view.pitch, -89, 89) };
+  if (into <= near) return setShot(doc, clipId, { at: view.at, fov, ...(aimsAtActor(shot.aim) ? {} : { aim }) });
+  const keys = (shot.keys ?? []).filter((k) => Math.abs(k.t - into) > near);
+  return setShot(doc, clipId, { keys: [...keys, { t: Math.min(into, clip.length), at: view.at, aim, fov }] });
+}
+
+/** Moving shots: changes one of a shot's later keys, by its place in time (0 is the first later key). What is not named stays. */
+export function changeKey(doc: SceneDoc, clipId: string, index: number, change: { t?: number; at?: Partial<Place>; aim?: Partial<{ yaw: number; pitch: number }>; fov?: number }): SceneDoc {
+  const { clip, shot } = theShot(doc, clipId);
+  const was = shot.keys?.[index];
+  if (!was) throw new EditError("That key is no longer in the shot");
+  const t = change.t ?? was.t;
+  if (isNumber(t) && t > clip.length + Near) throw new EditError(`A key is inside its shot (${tidy(clip.length, 100)} s)`);
+  if (isNumber(t) && shot.keys!.some((k, i) => i !== index && Math.abs(k.t - t) < 1e-3)) throw new EditError("The shot has a key at that time already");
+  const next: ShotKey = { t, at: { ...was.at, ...change.at }, aim: { ...was.aim, ...change.aim }, fov: change.fov ?? was.fov };
+  return setShot(doc, clipId, { keys: shot.keys!.map((k, i) => (i === index ? next : k)) });
+}
+
+/** Moving shots: takes one of a shot's later keys out. */
+export function removeKey(doc: SceneDoc, clipId: string, index: number): SceneDoc {
+  const { shot } = theShot(doc, clipId);
+  if (!shot.keys?.[index]) throw new EditError("That key is no longer in the shot");
+  return setShot(doc, clipId, { keys: shot.keys.filter((_, i) => i !== index) });
+}
+
+/** The key a moment of a shot is at, within `near` seconds: -1 for the shot itself, at its start, else the later key's place; undefined between keys. */
+export function keyAt(shot: Shot, into: number, near = 1 / 30): number | undefined {
+  if (Math.abs(into) <= near) return -1;
+  const i = (shot.keys ?? []).findIndex((k) => Math.abs(k.t - into) <= near);
+  return i < 0 ? undefined : i;
 }
 
 /** What a shot's clip reads on the lane: its name, or "Shot 3" by its place on the track, with the lens. */
@@ -256,6 +371,9 @@ export interface ShotCue {
   pitch: number;
   fov: number;
   glide: number;
+  /** Moving shots: the later keys, `t` seconds from the shot's start, each a view worked out; and how the camera goes between them. Absent on a still shot. */
+  keys?: { t: number; at: Place; yaw: number; pitch: number; fov: number }[];
+  ease?: Ease;
   /** The clip the cue is from. */
   clip: string;
 }
@@ -273,7 +391,12 @@ export function shotCues(doc: SceneDoc): { cues: ShotCue[]; notes: { clip: strin
     if (s.glide > 0 && !all.some((p) => p !== c && Math.abs(clipEnd(p) - c.start) < Near))
       notes.push({ clip: c.id, text: "This glide starts from V's own eyes, so the view passes through V's body on the way out: for about half a second V's clothes fill the bottom of the picture (seen in the game)." });
     const v = viewOfShot(doc, s);
-    cues.push({ t: c.start, end: clipEnd(c), at: tidyPlace(v.at), yaw: tidy(v.yaw, 10), pitch: tidy(v.pitch, 10), fov: tidy(v.fov, 10), glide: s.glide, clip: c.id });
+    // Moving shots: the later keys the clip reaches. One past the clip's end is never reached, and said.
+    const later = keyViews(doc, s).slice(1);
+    const reached = later.filter((k) => k.t <= c.length + Near);
+    const keys = reached.map((k) => ({ t: k.t, at: tidyPlace(k.view.at), yaw: tidy(k.view.yaw, 10), pitch: tidy(k.view.pitch, 10), fov: tidy(k.view.fov, 10) }));
+    cues.push({ t: c.start, end: clipEnd(c), at: tidyPlace(v.at), yaw: tidy(v.yaw, 10), pitch: tidy(v.pitch, 10), fov: tidy(v.fov, 10), glide: s.glide, ...(keys.length ? { keys, ease: s.ease ?? "smooth" } : {}), clip: c.id });
+    if (later.length > reached.length) notes.push({ clip: c.id, text: `${later.length - reached.length === 1 ? "A key is" : `${later.length - reached.length} keys are`} past the clip's end and never reached. Make the clip longer, or move or remove the key.` });
     if (aimsAtActor(s.aim) && !aimedAt(doc, s)) notes.push({ clip: c.id, text: "The actor this shot aims at is no longer in the scene: it looks along Forward. Choose who it aims at again." });
     if (s.glide > 0) notes.push({ clip: c.id, text: `The glide (${s.glide} s) is the game's own blend from the view before: the preview shows a straight move, and the game's may look different.` });
     if (seesV(doc, s)) notes.push({ clip: c.id, text: "V's place at the scene's start is in this shot's frame: the game shows V's first person body, with no head. Frame V out, or keep it for V's hands or back." });

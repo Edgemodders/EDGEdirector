@@ -43,6 +43,8 @@ const player = new Player({
   scenes: (rednode as { scenes?: unknown }).scenes,
   // D6c: the scene's two cameras, for its shots.
   cameras: camerasOf({ api, game, world }),
+  // Moving shots: how each one's steps went, for the log.
+  log: (text: string) => console.log(`EDGEdirector: ${text}`),
   // Time stops for one person, or runs again: the game's own slow motion for a single character.
   // (Unverified in the game on a person in a workspot.)
   freeze: async (id: unknown, on: boolean) => {

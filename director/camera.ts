@@ -48,6 +48,13 @@ export function camerasOf(rn: { api: Remote; game: Remote; world: Remote }) {
       const ok = await world.move(cam.id, position, turn(yaw, pitch));
       if (!ok) throw new Error("the camera could not be moved");
     },
+    /** Moving shots: one step of a camera on the move, with no lens call. */
+    async put(cam: Camera, position: Vec, yaw: number, pitch: number): Promise<void> {
+      await world.move(cam.id, position, turn(yaw, pitch));
+    },
+    async lens(cam: Camera, fov: number): Promise<void> {
+      await cam.component.SetFOV(fov);
+    },
     /** Gives a camera the view: at once, or over `blend` seconds from the view before. */
     async on(cam: Camera, blend: number): Promise<void> {
       await cam.component.Activate(blend, false);

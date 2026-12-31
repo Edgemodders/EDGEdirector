@@ -15,6 +15,8 @@ export interface PlayNow {
   length?: number;
   loop?: boolean;
   late?: { t: number; track: string; jump: string; ms: number; ok: boolean; error?: string }[];
+  /** Moving shots: each one that reached its last key in this play: its start, how many steps its camera took, and how far apart they were. */
+  moves?: { t: number; steps: number; avgMs: number; worstMs: number }[];
   notes?: string[];
 }
 

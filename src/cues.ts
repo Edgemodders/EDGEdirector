@@ -73,7 +73,18 @@ export interface CueSheet {
    * up above 0), the lens, and the seconds it glides in over. Where no shot is, the view is V's.
    * Absent when the scene has none; a game app from before 0.13.0 leaves the list out.
    */
-  shots?: { t: number; end: number; at: { x: number; y: number; z: number }; yaw: number; pitch: number; fov: number; glide: number }[];
+  shots?: {
+    t: number;
+    end: number;
+    at: { x: number; y: number; z: number };
+    yaw: number;
+    pitch: number;
+    fov: number;
+    glide: number;
+    /** Moving shots: the later keys, `t` seconds from the shot's start, and `ease` (`smooth` or `linear`) between them. A game app from before 0.14.0 plays such a shot still, at its first key. */
+    keys?: { t: number; at: { x: number; y: number; z: number }; yaw: number; pitch: number; fov: number }[];
+    ease?: "smooth" | "linear";
+  }[];
 }
 
 /** Whether a cue sheet has anything for the game: somebody to play, a weather to hold, a sound, or a shot. */
