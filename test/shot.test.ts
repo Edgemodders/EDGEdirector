@@ -182,6 +182,12 @@ test("a shot travels a path of the set: its place and keys are worked out from t
   // Half way: 5 m along, the facings blended; the way the path goes is to the right, a turn of 270.
   assert.deepEqual(travel(rail, 0.5), { at: { x: 5, y: 0, z: 1.5 }, ahead: { yaw: 270, pitch: 0 }, look: { yaw: 45, pitch: -5 } });
   assert.equal(travel(bare, 0.5).look, undefined);
+  // A point in the middle with no facing has no say: the look turns evenly past it, with no snap there.
+  const mid: TravelPath = { ...rail, points: [rail.points[0], { at: [5, 0, 1.5] }, rail.points[1]] };
+  assert.deepEqual([travel(mid, 0.25).look, travel(mid, 0.5).look, travel(mid, 0.75).look], [{ yaw: 22.5, pitch: -2.5 }, { yaw: 45, pitch: -5 }, { yaw: 67.5, pitch: -7.5 }]);
+  // A facing on one side only: that facing.
+  const one: TravelPath = { ...rail, points: [{ at: [0, 0, 1.5] }, rail.points[1]] };
+  assert.deepEqual(travel(one, 0.2).look, { yaw: 90, pitch: -10 });
   assert.deepEqual(travel(rail, 2).at, { x: 10, y: 0, z: 1.5 });
   // The second shot (2 s long) travels it, at an even speed: 10 keys, one every fifth of a second.
   let doc = setAlong(filmed(), "c2", { path: "rail", ease: "linear" }, [rail, bare]);
@@ -343,6 +349,14 @@ test("the player moves a keyed shot's camera, step after step, and holds it at P
   assert.match(logged[0], /The shot at 0.02 s moved in \d+ steps/);
   assert.equal(player.state().state, "ended");
   assert.deepEqual(r.names().slice(-3), ["toV", "off 1", "off 2"]);
+  // A shot whose last key is at its clip's end (a travel along a path is): the view's return ends the move at that moment, and the move is still summed up.
+  const whole = { ...shot(0.02, 0.32), keys: [{ t: 0.3, at: { x: 1, y: 6, z: 1.5 }, yaw: 90, pitch: -10, fov: 40 }], ease: "linear" as const };
+  const said: string[] = [];
+  const ending = new Player({ world: r.world, cameras, player: async () => V, warmMs: 1, leadMs: 2, moveMs: 2, log: (text: string) => said.push(text) });
+  await ending.play({ id: "e", sheet: shots([whole], 0.5) });
+  await soon(650);
+  assert.equal((ending.state().moves ?? []).length, 1);
+  assert.equal(said.length, 1);
   // A camera with no `put` is moved with `aim`, lens and all.
   const plain = rig();
   const old = new Player({ world: plain.world, cameras: plain.cameras, player: async () => V, warmMs: 1, leadMs: 2, moveMs: 2 });

@@ -270,7 +270,7 @@ window.addEventListener("message", (e) => {
   // Moving shots: a shot that travels a path of the set is worked out again when the set's path has
   // changed since (as the set's sync is, this is an edit: the scene shows as unsaved).
   if (!seqMode) {
-    const baked = bakeAlong(doc, stage?.paths);
+    const baked = bakeAlong(doc, setPaths());
     if (baked !== doc) commit(baked);
   }
 });
@@ -294,11 +294,18 @@ function say(text: string, bad = false) {
   statusTimer = window.setTimeout(() => (s.textContent = ""), 4000);
 }
 
+/**
+ * The set's paths as they are known now: its list, empty when the set has none (so a shot whose
+ * path is gone is told so), or undefined while the set is not read (a missing file, no set): then
+ * nothing is worked out again.
+ */
+const setPaths = () => (stage?.state === "linked" ? (stage.paths ?? []) : undefined);
+
 /** The document after an edit: kept, drawn and sent to the host. */
 function commit(next: SceneDoc) {
   if (next === doc) return;
   // Moving shots: a shot that travels a path keeps to it after any edit (its clip made longer, its lens changed).
-  doc = bakeAlong(next, stage?.paths);
+  doc = bakeAlong(next, setPaths());
   // A refusal's red line does not outstay the next change that is taken.
   if ($("status").classList.contains("bad")) $("status").textContent = "";
   send({ type: "edit", doc });
@@ -895,7 +902,7 @@ function drawInspector() {
               field("Ease", choice("f-shotalongease", along.ease, [["smooth", "Smooth: slow out and slow in"], ["linear", "Linear: an even speed"]], (v) => change((x) => setAlong(x, clip.id, { ease: v as "smooth" | "linear" }, paths)))),
             );
             if (!aimsAtActor(s.aim)) box.append(field("Looks", choice("f-shotlook", along.look, [["points", "As the path's points face"], ["ahead", "Along the path"]], (v) => change((x) => setAlong(x, clip.id, { look: v as "points" | "ahead" }, paths)))));
-            box.append(note("The camera travels the path over the clip's length, from From to To of the path's length (To below From travels it backwards). Its place and its keys are worked out from the path, so they are not typed here. A point with no facing looks along the path."));
+            box.append(note("The camera travels the path over the clip's length, from From to To of the path's length (To below From travels it backwards). Its place and its keys are worked out from the path, so they are not typed here. Between two points with a facing the look turns evenly from one to the other, past any point that has none; a path with no facing at all looks along the path."));
           }
         }
         box.append(
@@ -949,7 +956,7 @@ function drawInspector() {
         box.append(note(s.keys ? "The camera travels from the shot's own place (key 1, the fields above) to each key in turn, and holds the last. To change a key's place or look, go to it and move the view with Through the Camera on, or press Key from View there." : "A shot with keys moves while it is held: put the playhead later in the shot, move the view to where the camera should be by then, and press Key from View. The shot's own place stays as it is."));
         }
         box.append(
-          note("The clip's length is how long the shot is held. A glide of 0 is a cut; above 0 the view takes that long to arrive from the shot before it, or from V's view. With Through the Camera on and this clip selected, moving the view with the playhead at the clip's start changes the shot's own place; later in the clip the view waits for Key from View or Shot from View."),
+          note(`The clip's length is how long the shot is held. A glide of 0 is a cut; above 0 the view takes that long to arrive from the shot before it, or from V's view.${along ? " Moving the view does not change a shot that travels a path." : " With Through the Camera on and this clip selected, moving the view with the playhead at the clip's start changes the shot's own place; later in the clip the view waits for Key from View or Shot from View."}`),
         );
       }
     }
@@ -1227,7 +1234,7 @@ function drawInspector() {
               row.dataset.path = p.id;
               box.append(row);
             }
-            box.append(note("Made in EDGEbuilder, as part of the set. Shown here and in the preview as a cyan line; nothing follows a path yet (a camera that does comes with the camera track)."));
+            box.append(note("Made in EDGEbuilder, as part of the set. Shown here and in the preview as a cyan line; a shot on the camera track can travel one (Travels, in the shot's inspector)."));
           }
           if (stage.fresh) box.append(action(`Add ${count(stage.fresh, "Person", "People")} from the Set`, "Add an actor track for each person of the set that has none", ask("add")));
         }

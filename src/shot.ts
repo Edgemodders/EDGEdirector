@@ -404,8 +404,8 @@ export const AlongRate = 5;
 
 /**
  * A place on a path, `share` of its length along it (0 to 1), with the way the path goes there and,
- * where the path's points have facings, the facing blended between the two points it lies between
- * (one alone where only one has a facing).
+ * where the path's points have facings, the facing blended between the nearest points with one on
+ * either side (one alone where only one side has any).
  */
 export function travel(path: TravelPath, share: number): { at: Place; ahead: { yaw: number; pitch: number }; look?: { yaw: number; pitch: number } } {
   const line = path.line;
@@ -428,8 +428,11 @@ export function travel(path: TravelPath, share: number): { at: Place; ahead: { y
     const n = line.findIndex((q) => far(q, p.at) < 1e-6);
     return { d: n < 0 ? 0 : run[n], look: p.look };
   });
-  const before = [...marks].reverse().find((m) => m.d <= d + 1e-9);
-  const after = marks.find((m) => m.d > d + 1e-9);
+  // Between the nearest points that have a facing, on either side: a point with none has no say, so
+  // the look turns evenly past it (EDGEbuilder's own Fly along takes the one neighbour's facing
+  // there, which snaps the look at such a point). With a facing on one side only, that facing.
+  const before = [...marks].reverse().find((m) => m.look && m.d <= d + 1e-9);
+  const after = marks.find((m) => m.look && m.d > d + 1e-9);
   let look: { yaw: number; pitch: number } | undefined;
   if (before?.look && after?.look) {
     const u = after.d - before.d > 1e-9 ? (d - before.d) / (after.d - before.d) : 0;

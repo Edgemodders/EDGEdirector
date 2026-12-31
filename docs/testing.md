@@ -98,7 +98,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
 | [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.1, REDcode with a clip of your own | 15 minutes | Not run yet |
 | [M](#test-m-camera-shots-in-the-game) | Camera shots in the game: cuts on time, a glide, the frame against the editor's, V during a shot | The game with REDnode 0.70.0 or later, the game app 0.13.0 | 20 minutes | Passed by EDGEweb's runs in the owner's game on 2026-12-30: 11 of 12 as expected at first; M6 (the lens read two ways) mended in 0.0.89, and M13 and M14 as expected with it |
-| [N](#test-n-moving-shots-in-the-game) | Moving shots in the game: is a camera moved by the game app smooth, a push in, Pause, a seek | The game with REDnode 0.70.0 or later, the game app 0.14.1 | 20 minutes | Not run yet; not ready until the game app 0.14.1 is in the game |
+| [N](#test-n-moving-shots-in-the-game) | Moving shots in the game: is a camera moved by the game app smooth, a push in, Pause, a seek | The game with REDnode 0.70.0 or later, the game app 0.14.2 | 20 minutes | Not run yet; not ready until the game app 0.14.2 is in the game |
 
 Tests A to D are the spot tests S1 to S12 and S15, one short test for each major feature; each names the full test it is drawn from, which has the detail. S13 and S14 (play in game, EDGEdirector) are Test E now.
 
@@ -446,7 +446,7 @@ EDGEdirector 0.0.87 with the game app 0.13.0 ([the plan](d6c-camera.html), C6). 
 
 ### Test N: Moving shots in the game
 
-EDGEdirector 0.0.91 with the game app 0.14.1 ([the plan](moving-shots.html)). **Not ready until the game app 0.14.1 is in the game.** N1 to N4 are the plan's trial (MS1): they say whether the game app may go on moving the camera itself, or whether REDnode must be asked for a call. It needs a scene in front of V with one actor who plays a clip of 15 s or more, and a camera track with: Shot 1 from 1 s to 6 s, beside the actor at eye height, with one key at 4 s that is 4 m further along, looking at the same spot (a travel past the actor); Shot 2 from 6 s to 11 s that aims at the actor, with a key at 4 s that is 3 m closer with **Lens** 20 (a push in). Save. Stand V on open, level ground.
+EDGEdirector 0.0.94 with the game app 0.14.2 ([the plan](moving-shots.html)). **Not ready until the game app 0.14.2 is in the game.** N1 to N4 are the plan's trial (MS1): they say whether the game app may go on moving the camera itself, or whether REDnode must be asked for a call. It needs a scene in front of V with one actor who plays a clip of 15 s or more, and a camera track with: Shot 1 from 1 s to 6 s, beside the actor at eye height, with one key at 4 s that is 4 m further along, looking at the same spot (a travel past the actor); Shot 2 from 6 s to 11 s that aims at the actor, with a key at 4 s that is 3 m closer with **Lens** 20 (a push in). Save. Stand V on open, level ground.
 
 | Step | Do | Say |
 |---|---|---|
@@ -756,11 +756,12 @@ EDGEdirector 0.0.93, built 2026-12-31 (MS4 of [the plan](moving-shots.html)): a 
 | 12 | In the set's file move a point of the path, save it, and come back to the scene's tab | The shot follows: its way lies on the new line, and the scene is marked unsaved |
 | 13 | Take the path out of the set's file and save it | The shot keeps its travel; **In the game** says the path is no longer in the scene's set; **Travels** reads "A path that is gone" |
 | 14 | Choose **Travels**: No path | A still shot again, at the travel's start, with its place fields, Shot from View and Keys back |
-| 15 | With a travelling shot, save, and **Play in Game** against the stand-in (0.14.1) | `shot` at the travel's start, then one `moved` line when its last key's time is reached |
+| 15 | With a travelling shot, save, and **Play in Game** against the stand-in (0.14.2 from 0.0.94; 0.14.1 said nothing for a travel that ends at its clip's end) | `shot` at the travel's start, then one `moved` line when its last key's time is reached |
+| 16 | (0.0.94) With a path of three points whose middle point has no facing and whose ends face ways 90° apart, step through a travel that **Looks** As the path's points face | The look turns evenly from the first point's facing to the last's, with no sudden turn at the middle point |
 
 | Round | When | Who | Result |
 |---|---|---|---|
-| | | | Not run yet |
+| 1 | 2026-12-31 | The EDGEweb session, by script in the editor (0.0.93 from its VSIX, the stand-in at 0.14.1; a hand-written set "Walk 93" whose path object is turned 90°; 00:18 to 00:31, pictures looked at) | **11 of 15 as expected; 4, 12, 13 and 15 with a fault.** 1, 2, 3, 5 to 11 and 14 as expected: the facings are right in the turned path object's space (225 at the start, 135 at the end); step 8's drag snapped to 7.967 s with 40 keys, the last at the end. 0.0.92's small fix passed with it ("moving" stops at the last key). Step 4: right as written, with a fault beside it: the middle point has no facing, and the look jumped from 225 to 135 between two keys, though the inspector said such a point looks along the path. Step 12: coming back to the tab did not read the set again (watched 14 s, four times); the shot followed at the next edit or save. Step 13: with no path left in the set the note did not come and `gone` was not written (the set's stage leaves `paths` out when empty); with another path left it came. Step 15: `shot` at the travel's start but no `moved` line: the travel's last key is at the clip's end, and the view's return ended the move first. Words out of date: the Paths note ("nothing follows a path yet") and a travelling shot's help. **0.0.94 with the game app 0.14.2** mends all of it: the look turns evenly between the nearest points that have a facing (step 16); the tab that comes to the front reads its set again; an empty list of paths counts as a set with no paths; a move ended within a tenth of a second of its last key is still summed up; the two texts. Steps 4, 12, 13, 15 and 16 are to run |
 
 ## Paths from a set
 

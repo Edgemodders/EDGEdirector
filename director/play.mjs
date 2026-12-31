@@ -209,8 +209,14 @@ export class Player {
     const lastT = cue.keys[cue.keys.length - 1].t;
     const m = { steps: 0, worst: 0, first: 0, last: 0, busy: false, lens: undefined, timer: null };
     const tidy = (n) => Math.round(n * 1000) / 1000;
+    // The sum of the move, said once: when the last key is reached, or when the move is ended
+    // within a tenth of a second of it (a shot whose last key is at its clip's end is ended by
+    // the view's return at that same moment).
+    m.close = () => (now() - this.st.startedAt) / 1000 - cue.t >= lastT - 0.1 && done();
     const done = () => {
-      if (ctx.mover === m) this.unfollow(ctx);
+      if (m.said) return;
+      m.said = true;
+      if (ctx.mover === m) ctx.mover = null;
       if (m.steps < 2 || run !== this.run) return;
       const move = { t: cue.t, steps: m.steps, avgMs: Math.round(((m.last - m.first) / (m.steps - 1)) * 10) / 10, worstMs: Math.round(m.worst) };
       this.set({ moves: [...(this.st.moves ?? []), move] });
@@ -262,7 +268,10 @@ export class Player {
 
   /** Moving shots: the camera stops where it is. */
   unfollow(ctx) {
-    if (ctx?.mover) ctx.mover = null;
+    const m = ctx?.mover;
+    if (!m) return;
+    ctx.mover = null;
+    m.close?.();
   }
 
   /**
