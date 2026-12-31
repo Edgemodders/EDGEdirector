@@ -98,7 +98,7 @@ What the owner tests by hand, in lettered sections: **Test A**, **Test B** and s
 | [K](#test-k-spoken-lines) | Spoken lines in the game: an actor says a line with lips, voice and subtitle while their body plays its clips | The game with REDnode 0.92.3 or later and ArchiveXL, the game app 0.11.0 with its lines archive, EDGEquest's speaking scene writer in VS Code | 20 minutes | Not run yet |
 | [L](#test-l-made-animations-in-the-game) | Made animations in the game: a clip you made in REDcode or EDGEanim plays on an actor, between the game's own clips | The game with REDnode 0.92.3 or later, the game app 0.12.1, REDcode with a clip of your own | 15 minutes | Not run yet |
 | [M](#test-m-camera-shots-in-the-game) | Camera shots in the game: cuts on time, a glide, the frame against the editor's, V during a shot | The game with REDnode 0.70.0 or later, the game app 0.13.0 | 20 minutes | Passed by EDGEweb's runs in the owner's game on 2026-12-30: 11 of 12 as expected at first; M6 (the lens read two ways) mended in 0.0.89, and M13 and M14 as expected with it |
-| [N](#test-n-moving-shots-in-the-game) | Moving shots in the game: is a camera moved by the game app smooth, a push in, Pause, a seek | The game with REDnode 0.70.0 or later, the game app 0.14.2 | 20 minutes | Not run yet. Ready since 2026-12-31 (the game app 0.14.2 is in the game); waits on the owner allowing EDGEweb's test session |
+| [N](#test-n-moving-shots-in-the-game) | Moving shots in the game: is a camera moved by the game app smooth, a push in, Pause, a seek | The game with REDnode 0.70.0 or later, the game app 0.14.2 | 20 minutes | Passed by EDGEweb's run in the owner's game on 2026-12-31: 13 of 13 as expected. The trial's answer: about 50 camera steps a second against 62 frames, with gaps of 3 to 6 frames once or twice in a move |
 
 Tests A to D are the spot tests S1 to S12 and S15, one short test for each major feature; each names the full test it is drawn from, which has the detail. S13 and S14 (play in game, EDGEdirector) are Test E now.
 
@@ -456,7 +456,7 @@ EDGEdirector 0.0.97 with the game app 0.14.2 ([the plan](moving-shots.html)). Th
 | N4 | Play again with something heavy going on in the game (a busy street behind the actor, or the photo mode's worst weather) | Say whether the move is worse, and give the log lines |
 | N5 | Compare Shot 1 at 1 s, 3 s and 5 s in the game with **Through the Camera** at the same moments | The frames match at the start and the end; say how far apart they are in the middle |
 | N6 | During Shot 1's move press **Pause**, wait, then **Resume** | The camera holds still at Pause and goes on from there, arriving at the key at its time |
-| N7 | Press on the strip inside Shot 1, at about 3 s | The view cuts to where the camera is at that moment, and goes on moving from there |
+| N7 | Press on the seconds above the strip (the ruler), over Shot 1 at about 3 s. A press on the shot's own bar does nothing | The view cuts to where the camera is at that moment, and goes on moving from there |
 | N8 | Give Shot 2 a **Glide in** of 1 s, save, and play | The view glides from Shot 1's last place into Shot 2 while Shot 2 is already moving. Say whether it looks right |
 | N9 | Press **Stop** during a move | The view is V's own at once; nothing keeps moving |
 | N10 | In VS Code press **Play in Game** on the same scene | The same as N1 and N3 |
@@ -466,7 +466,7 @@ EDGEdirector 0.0.97 with the game app 0.14.2 ([the plan](moving-shots.html)). Th
 
 | Round | When | Who | Result |
 |---|---|---|---|
-| | | | Not run yet |
+| 1 | 2026-12-31 | The EDGEweb session, by script in the owner's game (09:31 to 09:44; the game app 0.14.2, the extension 0.0.97, REDnode 0.107.1; its own scenes) | **All 13 steps as expected.** The trial, N1 to N4, as steps / average ms / worst ms. A calm street at 62 frames a second: Shot 1 198 / 20.1 / 76 and 213 / 18.7 / 109; Shot 2 206 / 19.4 / 84 and 193 / 20.9 / 81. Toxic rain at 57 frames a second: Shot 1 225 / 17.1 / 97 and 236 / 16.9 / 61; Shot 2 221 / 17.9 / 55. The path's travel (N11): 188 / 21.0 / 99. Shot from the Clip (N12): 193 / 20.6 / 68. **So the camera takes about 50 steps a second where the game draws 62 frames, with one or two gaps of 50 to 110 ms (3 to 6 frames) in every move.** Judged from the log and still pictures, not from a film: whether the eye sees it is open. Step 13 of "Shot from the Clip" (the out-of-step line) was seen as written too, and Aims is gone from a shot that follows its clip. To mend or reword: N7 as written did nothing (only the seconds above the strip seek; reworded); one start in about ten stalled about 2 s, on the first play after a weather change (Shot 1's line then had 143 steps over 2.5 s of its 4 s; the view joined late, at the right place for its time), and `startedAt` in `state.json` is written once and then corrected by about a second at the first cue; a scene played from VS Code whose set the app cannot find by itself shows the app's red line "the scene cannot play on it" while it plays on it, with Start Again grey; "could not write state.json: EPERM ... rename" once, while a reader had the file open; a set's path is listed as 'The set's "path_1" is not in the game: unknown kind "path"'. These five are for the game app's next build |
 
 ### Sitting 2 by script, 2026-12-28: each step
 

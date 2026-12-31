@@ -118,7 +118,9 @@ Keys from the view, on 2026-12-30, EDGEdirector 0.0.90 with the game app 0.14.0.
 
 **0.0.96 (2026-12-31), from its first round by script:** REDcode's record was read right, and the camera stood right at every key; between keys the look was wrong by up to 30 degrees, because REDcode eases the point the camera looks at and the shot eased each key's angles. Now the shot **follows the clip's camera**: the place and the look-at point are eased as REDcode eases them and worked out into a key every tenth of a second (and one at each of the clip's own keys), with an even speed between them, a start part way into the clip included. Such a shot's keys are not made by hand: its inspector says it follows its clip's camera and has **Key It by Hand** (`ownKeys`), which keeps the keys at the clip's own keys' times, eased smoothly, and gives the shot over to the scene. `from` on the shot has `keys` (those times) and `follows`. This is a step back from "the shot can be changed as any other" in the table above, for the sake of matching REDcode's camera: it can, after one press.
 
-So every part of this plan but the owner's test is built. Open: the trial in the game (MS1, Test N), which decides whether the game app goes on moving the camera itself.
+So every part of this plan is built, and Test N passed in the game on 2026-12-31 (13 of 13, by EDGEweb's script).
+
+**The trial's answer (MS1):** the game app's own loop moves the camera about 50 times a second where the game draws about 60 frames (a calm street at 62 frames a second: 193 to 213 steps in a 4 s move, 18.7 to 20.9 ms apart, the worst gap 76 to 109 ms; toxic rain at 57: 221 to 236 steps, 16.9 to 17.9 ms, the worst 55 to 97 ms). So the camera stands still on about one frame in five, and once or twice in a move for 3 to 6 frames. It works, and it is not frame-true. As the plan has it, the call is asked of REDnode: [REDnode #82](https://github.com/Edgemodders/REDnode/issues/82), keys played on an entity on the game's own thread, with pause, seek and a lens for each step. Until it is there the loop stays, and the docs say a moving shot can show small hitches in the game. Nobody has judged a move by eye from a film yet.
 
 Not built, against the plan above: the diamonds are drawn but cannot be clicked or dragged (a key's time is a box in the inspector, with Go to Key); the inspector has a later key's time and lens, and its place and look are changed by moving the view at the key. Along a path (MS4) and Shot from the Clip (MS5) come after the trial.
 
@@ -126,7 +128,7 @@ Not built, against the plan above: the diamonds are drawn but cannot be clicked 
 
 | To | What | When |
 |---|---|---|
-| REDnode | A call that plays timed keys (place, orientation) on a spawned entity on the game's own thread, with a way to stop it, hold it and jump to a moment, and a lens for each key on a camera component | Only if MS1 shows way A is not smooth |
+| REDnode | A call that plays timed keys (place, orientation) on a spawned entity on the game's own thread, with a way to stop it, hold it and jump to a moment, and a lens for each key on a camera component | Asked on 2026-12-31 as [REDnode #82](https://github.com/Edgemodders/REDnode/issues/82), from MS1's numbers |
 | REDcode | Nothing new: the Shot step's shape stays as it is (said on EDGEdirector #3) | |
 | EDGEbuilder | Nothing new: a path's points and facings are in the scene's file already. Its B3e-3 (a request to EDGEdirector for shots that follow a path) is answered by MS4 | |
 
