@@ -496,6 +496,15 @@ export function activate(context: vscode.ExtensionContext): EDGEdirectorApi {
       const used = new Set(madeIds(doc));
       return { ...Object.fromEntries(Object.entries(copied ?? {}).filter(([id]) => used.has(id))), ...madeAtHand(doc, (id) => findMade(id, project, library)) };
     },
+    cameras(doc) {
+      const { project, library } = game.made();
+      const out: Record<string, NonNullable<ReturnType<typeof findMade>>["camera"] & object> = {};
+      for (const id of madeIds(doc)) {
+        const camera = findMade(id, project, library)?.camera;
+        if (camera) out[id] = camera;
+      }
+      return out;
+    },
     async play(document, tell) {
       try {
         if (isSeqFile(document.uri.path)) return warn("a sequence plays in the game on an actor, in a scene.");

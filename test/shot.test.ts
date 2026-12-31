@@ -5,8 +5,9 @@ import * as assert from "node:assert/strict";
 import { turn } from "../director/camera";
 import { Player, refusal, viewAtKeys } from "../director/play.mjs";
 import { cuesOf, playable, type CueSheet } from "../src/cues";
-import { addClip, addTrack, EditError, findClip, newDoc, pasteTrack, setActor, setMark, setPlace, trimClip, type SceneDoc } from "../src/doc";
-import { addShotClip, bakeAlong, cameraAt, changeKey, setAlong, travel, type TravelPath, keyAt, keyShot, lookAt, moveAt, removeKey, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
+import { addAnimClip, addClip, addTrack, EditError, findClip, newDoc, pasteTrack, setActor, setMark, setPlace, setPlay, trimClip, type SceneDoc } from "../src/doc";
+import { cameraOf } from "../src/core/made";
+import { addShotClip, bakeAlong, cameraAt, changeKey, driftOf, setAlong, shotFromClip, travel, type TravelPath, keyAt, keyShot, lookAt, moveAt, removeKey, seesV, setShot, shotAt, shotCues, shotLabel, shotOf, widthFov, vView, type View } from "../src/shot";
 import { clipTip } from "../src/tip";
 
 const view = (more: Partial<View> = {}): View => ({ at: { x: 2, y: -4, z: 1.5 }, yaw: 30, pitch: -5, fov: 60, ...more });
@@ -232,6 +233,50 @@ test("a shot travels a path of the set: its place and keys are worked out from t
   aimed = setAlong(setShot(setMark(aimed, "t2", { x: 5, y: 5 }), "c2", { aim: { track: "t2" } }), "c2", { path: "rail" }, [rail]);
   assert.deepEqual(shotOf(findClip(aimed, "c2")!.clip)!.aim, { track: "t2", height: 1.6 });
   assert.equal(cuesOf(aimed).sheet.shots![1].keys![9].yaw, 45);
+});
+
+test("Shot from the Clip: a made clip's REDcode camera becomes a shot over the clip's time", () => {
+  // The record's camera: REDcode's applied one as it is (the game's axes), else its shot step turned from the view's axes.
+  const applied = cameraOf({ actionCamera: { glideIn: 0.2, glideOut: 0.25, keys: [{ at: 2, position: [1, -3, 1.5], target: [0, 0, 1.5], fov: 30 }, { at: 0, position: [0, -3, 1.5], target: [0, 0, 1.5], fov: 50 }] } })!;
+  assert.deepEqual(applied.keys.map((k) => [k.at, k.position, k.fov]), [[0, [0, -3, 1.5], 50], [2, [1, -3, 1.5], 30]]);
+  assert.equal(applied.glideIn, 0.2);
+  assert.deepEqual(cameraOf({ edits: [{ step: "anim" }, { step: "shot", keys: [{ at: 0, position: [1, 1.5, 3], target: [0, 1.5, 0] }] }] })!.keys[0], { at: 0, position: [1, -3, 1.5], target: [0, 0, 1.5] });
+  assert.equal(cameraOf({ edits: [{ step: "move" }] }), undefined);
+  // A scene with one actor who faces Forward at 2 m right, and a made clip of 4 s from 1 s on their lane.
+  let doc = setActor(addTrack(newDoc("Alley"), "actor"), "t1", { record: "Character.Ana", name: "Ana", rig: "w.rig" });
+  doc = setMark(doc, "t1", { x: 2, y: 0, yaw: 0 });
+  doc = addAnimClip(doc, "t1", { id: "made-1", name: "wave", rig: "w.rig", seconds: 4 }, 1).doc;
+  const got = shotFromClip(doc, "c1", applied);
+  const cam = got.doc.tracks.find((t) => t.kind === "camera")!;
+  // A camera track was made; the shot spans the clip, is named for it, and glides in as REDcode's does.
+  assert.deepEqual(cam.clips.map((c) => [c.id, c.start, c.length, c.name]), [[got.id, 1, 4, "From wave"]]);
+  const shot = shotOf(cam.clips[0])!;
+  // 3 m behind the actor (who stands 2 m right), looking at them; then a metre to their right 2 s in, with a longer lens.
+  assert.deepEqual([shot.at, shot.aim, shot.fov, shot.glide], [{ x: 2, y: -3, z: 1.5 }, { yaw: 0, pitch: 0 }, 50, 0.2]);
+  assert.deepEqual(shot.keys!.map((k) => [k.t, k.at, k.fov]), [[2, { x: 3, y: -3, z: 1.5 }, 30]]);
+  assert.equal(shot.keys![0].aim.yaw, 18.4);
+  assert.equal(driftOf(got.doc, cam.clips[0]), undefined);
+  // The actor turned to face left: the clip's own right is then the scene's Forward.
+  const turned = shotFromClip(setMark(doc, "t1", { yaw: 90 }), "c1", applied).doc.tracks.find((t) => t.kind === "camera")!.clips[0];
+  assert.deepEqual([shotOf(turned)!.at, shotOf(turned)!.aim], [{ x: 5, y: 0, z: 1.5 }, { yaw: 90, pitch: 0 }]);
+  // Pressed again it is made anew in its place, not beside it; another shot in the way is refused.
+  const again = shotFromClip(got.doc, "c1", { ...applied, keys: [applied.keys[0]] });
+  assert.deepEqual(again.doc.tracks.find((t) => t.kind === "camera")!.clips.map((c) => [c.id, shotOf(c)!.keys]), [[got.id, undefined]]);
+  const busy = addShotClip(addTrack(doc, "camera"), "t2", { start: 2, view: view() }).doc;
+  assert.throws(() => shotFromClip(busy, "c1", applied), /in the way/);
+  // The clip moved, or its actor: the shot says it no longer lines up, also after a change of its own.
+  const lens = setShot(got.doc, got.id, { fov: 40 });
+  assert.equal(driftOf(lens, lens.tracks.find((t) => t.kind === "camera")!.clips[0]), undefined);
+  const stepped = setMark(lens, "t1", { x: 4 });
+  assert.match(driftOf(stepped, stepped.tracks.find((t) => t.kind === "camera")!.clips[0]) ?? "", /its actor stands or faces elsewhere/);
+  assert.match(cuesOf(stepped).notes.map((n) => n.text).join(" "), /no longer lines up/);
+  const gone = { ...lens, tracks: lens.tracks.map((t) => (t.id === "t1" ? { ...t, clips: [] } : t)) };
+  assert.match(driftOf(gone, gone.tracks.find((t) => t.kind === "camera")!.clips[0]) ?? "", /no longer in the scene/);
+  // A clip that plays from 1 s in at double speed: the key at 2 s of the clip comes half a second into the shot.
+  const part = shotFromClip(setPlay(doc, "c1", { in: 1, speed: 2 }), "c1", applied).doc.tracks.find((t) => t.kind === "camera")!.clips[0];
+  assert.deepEqual(shotOf(part)!.keys!.map((k) => k.t), [0.5]);
+  assert.deepEqual(shotOf(part)!.at, { x: 2.5, y: -3, z: 1.5 });
+  assert.throws(() => shotFromClip(doc, "c1", { glideIn: 0, keys: [] }), /no camera keyed/);
 });
 
 // ---- the player's camera steps ----

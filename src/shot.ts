@@ -4,7 +4,7 @@
 // (x right, y forward), and z is the height above the scene's floor. A turn is as a mark's: 0 looks
 // Forward, 90 to the left. A pitch looks up when it is above 0. A scene has one camera track.
 // Pure: no files, no VS Code. docs/d6c-camera.md.
-import { clipEnd, EditError, findTrack, fits, freeStart, markOf, nextClipId, viewOf, type Clip, type SceneDoc, type Track } from "./doc";
+import { addTrack, clipEnd, EditError, findClip, findTrack, fits, freeStart, markOf, nextClipId, playOf, viewOf, type Clip, type SceneDoc, type Track } from "./doc";
 
 export interface Place {
   x: number;
@@ -101,8 +101,9 @@ export const widthFov = (fov: number) => (2 * Math.atan(Math.tan((fov * Math.PI)
 
 const Near = 0.001;
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const tidy = (n: number, k = 1000) => Math.round(n * k) / k;
-const norm = (deg: number) => ((deg % 360) + 360) % 360;
+const tidy = (n: number, k = 1000) => Math.round(n * k) / k || 0;
+// A turn already from 0 up to 360 is left as it is: the sum below would cost it its last digits (18.4 comes back as 18.399999999999977).
+const norm = (deg: number) => (deg > 0 && deg < 360 ? deg : ((deg % 360) + 360) % 360);
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 export const aimsAtActor = (aim: Aim): aim is { track: string; height: number } => typeof (aim as { track?: unknown }).track === "string";
@@ -338,7 +339,9 @@ export function setShot(doc: SceneDoc, clipId: string, change: ShotChange): Scen
     }
     const ease = change.ease ?? was.ease;
     const along = change.along === null ? undefined : (change.along ?? was.along);
-    return { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, shot: tidyShot({ at, aim, fov, glide, keys, ease, along }) } : c)) };
+    // What a shot made from a clip remembers of it stays with the shot through every change.
+    const from = (clip.shot as { from?: unknown } | undefined)?.from;
+    return { ...t, clips: t.clips.map((c) => (c.id === clipId ? { ...c, shot: { ...tidyShot({ at, aim, fov, glide, keys, ease, along }), ...(from && typeof from === "object" ? { from } : {}) } } : c)) };
   });
   if (!found) throw new EditError("That clip is no longer in the scene");
   return { ...doc, tracks };
@@ -502,6 +505,86 @@ export function bakeAlong(doc: SceneDoc, paths: TravelPath[] | undefined): Scene
   return out;
 }
 
+// ---- Shot from the Clip ----
+
+/** A made clip's own camera (`ClipCamera` in src/core/made.ts is one): keys in the clip's seconds, in the game's axes from the clip's root at its start. */
+export interface ClipCam {
+  glideIn: number;
+  keys: { at: number; position: [number, number, number]; target: [number, number, number]; fov?: number }[];
+}
+
+/**
+ * Moving shots: makes a shot on the camera track from the camera keyed on a made clip in REDcode,
+ * over the clip's time on its actor's lane. The keys' places are around the clip's root: the
+ * actor's mark puts them in the scene, once. Their times are the clip's own: the part the clip
+ * plays (`in`, `speed`) sets when each comes, and one before the part or after the clip's first
+ * time through is left out. The shot is the scene's own from then on (a copy); `from` on it
+ * remembers what it was made from, so the editor can say when the clip has moved since. The
+ * scene gets a camera track when it has none. A shot made from the same clip before is replaced.
+ */
+export function shotFromClip(doc: SceneDoc, clipId: string, camera: ClipCam): { doc: SceneDoc; id: string } {
+  const found = findClip(doc, clipId);
+  const play = found && playOf(found.clip);
+  if (!found || !play || found.track.kind !== "actor") throw new EditError("Shot from the Clip is for an animation on an actor's track");
+  if (!camera.keys.length) throw new EditError("That clip has no camera keyed in REDcode");
+  const { clip, track } = found;
+  const mark = markOf(doc, track.id);
+  const r = (mark.yaw * Math.PI) / 180;
+  // The clip's x is to its right and its y is forward; a turn of 0 faces Forward, 90 to the left.
+  const place = (p: [number, number, number]): Place => ({ x: mark.x + p[0] * Math.cos(r) - p[1] * Math.sin(r), y: mark.y + p[0] * Math.sin(r) + p[1] * Math.cos(r), z: p[2] });
+  const views = camera.keys.map((k, n) => {
+    const at = place(k.position);
+    return { at: k.at, view: { at, ...lookAt(at, place(k.target)), fov: clamp(k.fov ?? camera.keys.slice(0, n).reverse().find((b) => b.fov !== undefined)?.fov ?? DefaultFov, FovRange[0], FovRange[1]) } };
+  });
+  // Where the camera is at a moment of the clip's own time: REDcode's rule, a smoothstep between keys, held at the ends.
+  const viewAt = (s: number): View => {
+    if (s <= views[0].at) return views[0].view;
+    const last = views[views.length - 1];
+    if (s >= last.at) return last.view;
+    const i = views.findIndex((k) => k.at > s);
+    return mix(views[i - 1].view, views[i].view, eased((s - views[i - 1].at) / (views[i].at - views[i - 1].at), "smooth"));
+  };
+  // The first time through the part played: a looping clip's later times through have no camera of their own.
+  const once = Math.min(clip.length, (play.out - play.in) / play.speed);
+  const first = viewAt(play.in);
+  const keys: ShotKey[] = views
+    .map((k) => ({ t: (k.at - play.in) / play.speed, k }))
+    .filter(({ t }) => t > Near && t <= once + Near)
+    .map(({ t, k }) => ({ t, at: k.view.at, aim: { yaw: k.view.yaw, pitch: clamp(k.view.pitch, -89, 89) }, fov: k.view.fov }));
+  // The camera track: the scene's own, or a new one.
+  let next = doc;
+  let lane = next.tracks.find((t) => t.kind === "camera");
+  if (!lane) {
+    next = addTrack(next, "camera");
+    lane = next.tracks.find((t) => t.kind === "camera")!;
+  }
+  if (lane.lock) throw new EditError("The camera track is locked");
+  // A shot made from this clip before gives way to the new one.
+  const old = lane.clips.filter((c) => (c.shot as { from?: { clip?: string } } | undefined)?.from?.clip === clip.id).map((c) => c.id);
+  if (!fits(lane, "camera", clip.start, clip.length, old)) throw new EditError("Another shot is in the way on the camera track, over the clip's time. Move or remove it first");
+  const id = old[0] ?? nextClipId(next);
+  const from = { clip: clip.id, start: clip.start, in: tidy(play.in), speed: tidy(play.speed), x: mark.x, y: mark.y, yaw: mark.yaw };
+  const shot = { ...tidyShot({ at: first.at, aim: { yaw: first.yaw, pitch: clamp(first.pitch, -89, 89) }, fov: first.fov, glide: Math.min(camera.glideIn, clip.length), keys, ease: "smooth" }), from };
+  const made: Clip = { id, kind: "camera", start: clip.start, length: clip.length, name: `From ${clip.name ?? play.anim.name}`, shot };
+  const laneId = lane.id;
+  return { doc: { ...next, tracks: next.tracks.map((t) => (t.id === laneId ? { ...t, clips: [...t.clips.filter((c) => !old.includes(c.id)), made].sort((a, b) => a.start - b.start) } : t)) }, id };
+}
+
+/** Why a shot made from a clip no longer lines up with it, in words; undefined when it does, or was not made from one. */
+export function driftOf(doc: SceneDoc, clip: Clip): string | undefined {
+  const from = (clip.shot as { from?: { clip?: string; start?: number; in?: number; speed?: number; x?: number; y?: number; yaw?: number } } | undefined)?.from;
+  if (clip.kind !== "camera" || !from?.clip) return undefined;
+  const found = findClip(doc, from.clip);
+  const play = found && playOf(found.clip);
+  if (!found || !play) return "The clip this shot was made from is no longer in the scene.";
+  const mark = markOf(doc, found.track.id);
+  const why: string[] = [];
+  if (Math.abs(found.clip.start - clip.start) > Near || Math.abs((from.start ?? clip.start) - found.clip.start) > Near) why.push("it starts at another time");
+  if (Math.abs((from.in ?? 0) - play.in) > Near || Math.abs((from.speed ?? 1) - play.speed) > Near) why.push("it plays another part or at another speed");
+  if (Math.abs((from.x ?? mark.x) - mark.x) > Near || Math.abs((from.y ?? mark.y) - mark.y) > Near || Math.abs((from.yaw ?? mark.yaw) - mark.yaw) > Near) why.push("its actor stands or faces elsewhere");
+  return why.length ? `This shot was made from "${found.clip.name ?? play.anim.name}", and no longer lines up with it: ${why.join(", ")}. Press Shot from the Clip on that clip to make it anew.` : undefined;
+}
+
 /** What a shot's clip reads on the lane: its name, or "Shot 3" by its place on the track, with the lens. */
 export function shotLabel(track: Track, clip: Clip, lens?: number): string {
   const s = shotOf(clip);
@@ -544,6 +627,8 @@ export function shotCues(doc: SceneDoc): { cues: ShotCue[]; notes: { clip: strin
     const reached = later.filter((k) => k.t <= c.length + Near);
     const keys = reached.map((k) => ({ t: k.t, at: tidyPlace(k.view.at), yaw: tidy(k.view.yaw, 10), pitch: tidy(k.view.pitch, 10), fov: tidy(k.view.fov, 10) }));
     cues.push({ t: c.start, end: clipEnd(c), at: tidyPlace(v.at), yaw: tidy(v.yaw, 10), pitch: tidy(v.pitch, 10), fov: tidy(v.fov, 10), glide: s.glide, ...(keys.length ? { keys, ease: s.ease ?? "smooth" } : {}), clip: c.id });
+    const drift = driftOf(doc, c);
+    if (drift) notes.push({ clip: c.id, text: drift });
     if (s.along?.gone) notes.push({ clip: c.id, text: "The path this shot travels is no longer in the scene's set: it keeps the travel it had. Choose a path again, or No path." });
     if (later.length > reached.length && !s.along) notes.push({ clip: c.id, text: `${later.length - reached.length === 1 ? "A key is" : `${later.length - reached.length} keys are`} past the clip's end and never reached. Make the clip longer, or move or remove the key.` });
     if (aimsAtActor(s.aim) && !aimedAt(doc, s)) notes.push({ clip: c.id, text: "The actor this shot aims at is no longer in the scene: it looks along Forward. Choose who it aims at again." });

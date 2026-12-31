@@ -38,6 +38,48 @@ export interface MadeAnim {
   set: string;
   /** The clip's still hold, a second animation in the same set (REDcode's Freeze and Loop); absent when it has none. */
   loopClip?: string;
+  /** The camera keyed on the clip's own timeline in REDcode (its Shot camera), when it has one: for Shot from the Clip. */
+  camera?: ClipCamera;
+}
+
+/**
+ * A made clip's own camera, as REDcode keeps it: keys in the clip's seconds, each where the camera
+ * stands and what it looks at, in the game's axes (x right, y forward, z up, metres) from the
+ * clip's root at its start, with a lens; and the seconds it glides in over.
+ */
+export interface ClipCamera {
+  glideIn: number;
+  keys: { at: number; position: [number, number, number]; target: [number, number, number]; fov?: number }[];
+}
+
+/**
+ * The camera in a made clip's record: REDcode's `actionCamera` (written at Apply, in the game's
+ * axes), else the `shot` step among its `edits`, whose places are in the animation view's axes
+ * (glTF's: y up, the clip's front along -z), so the game's (x, y, z) is the view's (x, -z, y), as
+ * REDcode's own `actionCameraOf` has it.
+ */
+export function cameraOf(record: Record<string, unknown>): ClipCamera | undefined {
+  const triple = (v: unknown): [number, number, number] | undefined => (Array.isArray(v) && v.length >= 3 && v.slice(0, 3).every((n) => typeof n === "number" && Number.isFinite(n)) ? [v[0], v[1], v[2]] : undefined);
+  const read = (keys: unknown, turn: (v: [number, number, number]) => [number, number, number]): ClipCamera["keys"] => {
+    const out: ClipCamera["keys"] = [];
+    for (const k of Array.isArray(keys) ? (keys as Record<string, unknown>[]) : []) {
+      const position = triple(k?.position);
+      const target = triple(k?.target);
+      if (!position || !target || typeof k.at !== "number" || !Number.isFinite(k.at)) continue;
+      out.push({ at: k.at, position: turn(position), target: turn(target), ...(typeof k.fov === "number" && Number.isFinite(k.fov) ? { fov: k.fov } : {}) });
+    }
+    return out.sort((a, b) => a.at - b.at);
+  };
+  const applied = record.actionCamera as { keys?: unknown; glideIn?: unknown } | undefined;
+  if (applied && typeof applied === "object") {
+    const keys = read(applied.keys, (v) => v);
+    if (keys.length) return { glideIn: typeof applied.glideIn === "number" && applied.glideIn >= 0 ? applied.glideIn : 0, keys };
+  }
+  const step = (Array.isArray(record.edits) ? (record.edits as Record<string, unknown>[]) : []).find((s) => s && s.step === "shot");
+  if (!step) return undefined;
+  const r = (n: number) => Math.round(n * 10000) / 10000 || 0;
+  const keys = read(step.keys, (v) => [r(v[0]), r(-v[2]), r(v[1])]);
+  return keys.length ? { glideIn: typeof step.glideIn === "number" && step.glideIn >= 0 ? step.glideIn : 0, keys } : undefined;
 }
 
 /**
@@ -104,6 +146,7 @@ function made(source: MadeAnim["source"], data: Json, title: string, file: strin
     where,
     ...gameFileOf(file),
     ...(str(anim.loopClip) ? { loopClip: str(anim.loopClip) } : {}),
+    ...(cameraOf(data) ? { camera: cameraOf(data) } : {}),
   };
 }
 

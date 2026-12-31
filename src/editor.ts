@@ -10,6 +10,7 @@ import { soundFiles, SoundFolder } from "./sound";
 import { keepSound, soundPath } from "./soundFiles";
 import type { PreviewFile } from "./core/preview";
 import type { MadeClips } from "./cues";
+import type { ClipCam } from "./shot";
 import { isHeld, type Clip, type Held, type SceneDoc } from "./doc";
 import { isSeqFile, readScene, writeScene } from "./seq";
 import type { BodyWant, ClipWant } from "./pose";
@@ -154,6 +155,8 @@ export interface PlayHost {
   stop(): Promise<void>;
   /** The scene's made animations that have a game file at hand (the open project's, the Library's): the page's notes go by them. */
   made(doc: SceneDoc, file?: string): MadeClips;
+  /** Moving shots: the camera keyed in REDcode on each of the scene's made animations that has one, by the animation's id: for Shot from the Clip. */
+  cameras(doc: SceneDoc): Record<string, ClipCam>;
 }
 
 /** The scene a text document holds: a scene's own text, or a sequence shown as one lane. Throws when it is neither. */
@@ -306,7 +309,7 @@ export class SceneEditorProvider implements vscode.CustomTextEditorProvider {
             const full = file.startsWith(`${SoundFolder}/`) ? soundPath(document.uri.fsPath, file) : undefined;
             if (full) sounds[file] = webview.asWebviewUri(vscode.Uri.file(full)).toString();
           }
-        post({ type: "doc", doc, sounds, weathers: this.weathers.list(), dirty: text !== onDisk, sequence: isSeqFile(document.uri.path), links: this.sequences.states(doc), made: this.plays.made(doc, document.uri.scheme === "file" ? document.uri.fsPath : undefined), stage: isSeqFile(document.uri.path) ? undefined : this.sets.stage(doc) });
+        post({ type: "doc", doc, sounds, weathers: this.weathers.list(), dirty: text !== onDisk, sequence: isSeqFile(document.uri.path), links: this.sequences.states(doc), made: this.plays.made(doc, document.uri.scheme === "file" ? document.uri.fsPath : undefined), cameras: this.plays.cameras(doc), stage: isSeqFile(document.uri.path) ? undefined : this.sets.stage(doc) });
       } catch (e) {
         post({ type: "invalid", text: (e as Error).message });
       }

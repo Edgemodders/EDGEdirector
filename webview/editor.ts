@@ -51,7 +51,7 @@ import { cuesOf, notesFor, type MadeClips } from "../src/cues";
 import { fromOf, type Stage } from "../src/set";
 import { frameOf as placeFrame, markAtPin, markFrom, markPin, pinsOf, placeAtPin, placePin, unlinkPins } from "../src/pins";
 import { joinOf, transitionNote } from "../src/pose";
-import { addShotClip, aimedAt, aimsAtActor, bakeAlong, cameraAt, changeKey, setAlong, DefaultHeight, FovRange, keyAt, keyShot, removeKey, setShot, shotLabel, shotOf } from "../src/shot";
+import { addShotClip, aimedAt, aimsAtActor, bakeAlong, cameraAt, changeKey, setAlong, shotFromClip, type ClipCam, DefaultHeight, FovRange, keyAt, keyShot, removeKey, setShot, shotLabel, shotOf } from "../src/shot";
 import { DefaultBlend, setWeather, weatherLabel, weatherOf } from "../src/weather";
 import { Categories, CategoryNames, MaxVolume, setSound, soundLabel, soundOf } from "../src/sound";
 import { addLineTrack, lineLabel, lineOf, lineTrackOf, SceneTail, speakerOf, voiceOf } from "../src/line";
@@ -83,6 +83,8 @@ let seqMode = false;
 let links: Record<string, string> = {};
 /** The scene's made animations that have a game file at hand: the In the game notes go by them. */
 let made: MadeClips = {};
+/** Moving shots: the camera keyed in REDcode on a made animation, by its id, for Shot from the Clip. */
+let madeCameras: Record<string, ClipCam> = {};
 /** How the scene stands to its set (D5a); undefined when it has none. */
 let stage: Stage | undefined;
 /** D6a: the game's weather presets, when the host has read them. */
@@ -253,6 +255,7 @@ window.addEventListener("message", (e) => {
   seqMode = !!m.sequence;
   links = (m.links as Record<string, string> | undefined) ?? {};
   made = (m.made as MadeClips | undefined) ?? {};
+  madeCameras = (m.cameras as Record<string, ClipCam> | undefined) ?? {};
   stage = m.stage as Stage | undefined;
   weathers = (m.weathers as string[] | undefined) ?? weathers;
   document.body.classList.toggle("sequence", seqMode);
@@ -845,6 +848,19 @@ function drawInspector() {
       );
       const why = unfit(track, clip);
       if (why) box.append(note(`Unfit: ${why}. It stays on the track, and will not play on this actor.`));
+      // Moving shots: a made clip with a camera keyed on its own timeline in REDcode gives the scene a shot.
+      const cam = play.anim.id ? madeCameras[play.anim.id] : undefined;
+      if (cam && !seqMode)
+        box.append(
+          action("Shot from the Clip", "Make a shot on the camera track from the camera keyed on this clip in REDcode, over the clip's time. The shot is the scene's own from then on; press again to make it anew", () => {
+            const got = attempt((x) => shotFromClip(x, clip.id, cam));
+            if (!got) return;
+            sel = new Set([got.id]);
+            selTrack = got.doc.tracks.find((t) => t.kind === "camera")?.id ?? selTrack;
+            commit(got.doc);
+          }),
+          note(`This clip has a camera of its own, keyed in REDcode (${cam.keys.length} ${cam.keys.length === 1 ? "key" : "keys"}).`),
+        );
     } else if (clip.kind === "anim") box.append(note("A named block with no animation yet. Add one from the Animations view with Add to Track."));
     // D6a: a weather clip holds a weather in the game for as long as it lasts.
     if (clip.kind === "weather") {
