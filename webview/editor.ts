@@ -939,6 +939,9 @@ function drawInspector() {
                 field("Forward (m)", free("f-shoty", s.at.y, 0.1, (v) => change((x) => setShot(x, clip.id, { at: { y: v } })))),
                 field("Height (m)", free("f-shotz", s.at.z, 0.1, (v) => change((x) => setShot(x, clip.id, { at: { z: v } })))),
               ]),
+        );
+        // A shot that follows its clip's camera looks where that camera looks: no other aim is offered until it is keyed by hand.
+        if (!follows || aimsAtActor(s.aim)) box.append(
           field(
             "Aims",
             choice("f-shotaim", at, [["", "By its own angles"], ...actors.map((t): [string, string] => [t.id, `At ${t.actor?.name ?? t.name}`]), ...(gone ? [[at, "At an actor who is gone", true] as [string, string, boolean]] : [])], (v) =>

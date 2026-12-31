@@ -286,6 +286,9 @@ test("Shot from the Clip: a made clip's REDcode camera becomes a shot over the c
   const part = shotFromClip(setPlay(doc, "c1", { in: 1, speed: 2 }), "c1", applied).doc.tracks.find((t) => t.kind === "camera")!.clips[0];
   assert.deepEqual(shotOf(part)!.keys!.map((k) => k.t), [0.1, 0.2, 0.3, 0.4, 0.5]);
   assert.deepEqual(shotFrom(part)!.keys, [0.5]);
+  // The game plays a clip from its beginning at normal speed: a shot made from a clip that plays a part, or faster, says so.
+  assert.match(cuesOf(shotFromClip(setPlay(doc, "c1", { in: 1, speed: 2 }), "c1", applied).doc).notes.map((n) => n.text).join(" "), /out of step with its clip.*starts 1 s into the clip's camera/);
+  assert.doesNotMatch(cuesOf(got.doc).notes.map((n) => n.text).join(" "), /out of step/);
   assert.deepEqual(shotOf(part)!.at, { x: 2.5, y: -3, z: 1.5 });
   assert.throws(() => shotFromClip(doc, "c1", { glideIn: 0, keys: [] }), /no camera keyed/);
 });

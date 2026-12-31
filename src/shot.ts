@@ -686,6 +686,13 @@ export function shotCues(doc: SceneDoc): { cues: ShotCue[]; notes: { clip: strin
     cues.push({ t: c.start, end: clipEnd(c), at: tidyPlace(v.at), yaw: tidy(v.yaw, 10), pitch: tidy(v.pitch, 10), fov: tidy(v.fov, 10), glide: s.glide, ...(keys.length ? { keys, ease: s.ease ?? "smooth" } : {}), clip: c.id });
     const drift = driftOf(doc, c);
     if (drift) notes.push({ clip: c.id, text: drift });
+    // A shot made from a clip keeps time with the clip as the preview plays it. The game plays a
+    // clip from its beginning at normal speed, whatever part the lane plays: the two then part.
+    const made = shotFrom(c);
+    const its = made && findClip(doc, made.clip);
+    const part = its && playOf(its.clip);
+    if (part && (part.in > Near || Math.abs(part.speed - 1) > Near))
+      notes.push({ clip: c.id, text: `In the game this shot is out of step with its clip: the game plays "${its!.clip.name ?? part.anim.name}" from its beginning at normal speed, and the shot's camera keeps time with the part and the speed the lane plays${part.in > Near ? ` (it starts ${tidy(part.in, 100)} s into the clip's camera)` : ""}. Play the clip whole and at normal speed for a shot made from it.` });
     if (s.along?.gone) notes.push({ clip: c.id, text: "The path this shot travels is no longer in the scene's set: it keeps the travel it had. Choose a path again, or No path." });
     if (later.length > reached.length && !s.along) notes.push({ clip: c.id, text: `${later.length - reached.length === 1 ? "A key is" : `${later.length - reached.length} keys are`} past the clip's end and never reached. Make the clip longer, or move or remove the key.` });
     if (aimsAtActor(s.aim) && !aimedAt(doc, s)) notes.push({ clip: c.id, text: "The actor this shot aims at is no longer in the scene: it looks along Forward. Choose who it aims at again." });
