@@ -147,7 +147,7 @@ export class Player {
     // V as an actor: V is given back, whatever else fails after this. It is asked for first and
     // waited for last: in the game V's workspot takes about 2.5 s to end (Test O, REDnode #84), and
     // the cast, the cameras and the weather do not wait for it.
-    const freed = this.vq(ctx, () => this.freeV(ctx));
+    const freed = this.vq(ctx, () => this.freeV(ctx, true));
     // D6b: Stop fades every sound out.
     await this.hush(ctx, 300);
     // Lines: a line that has started is let end before its speaker is removed. Removing a speaker
@@ -203,10 +203,13 @@ export class Player {
   }
 
   /** V as an actor: V is given back to the player. Nothing happens when the scene does not hold V. */
-  async freeV(ctx) {
+  async freeV(ctx, now = false) {
     if (!ctx.vHeld) return;
     ctx.vHeld = false;
-    await this.deps.world.stopWorkspot("player").catch(() => false);
+    // At Stop and at a failure V is given back at once (`now`: the game's own stop, REDnode 0.107.5,
+    // #84; an older REDnode passes the option over and takes about 2.5 s). At the end of V's last
+    // clip the softer exit is left to REDnode.
+    await this.deps.world.stopWorkspot("player", now ? { now: true } : undefined).catch(() => false);
     if (this.st.holdsV) this.set({ holdsV: false });
   }
 

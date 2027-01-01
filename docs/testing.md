@@ -488,7 +488,7 @@ EDGEdirector 0.0.100 with the game app 0.15.0 ([the plan](v-as-an-actor.html), V
 | O11 | Add a camera shot from 3 s to 5 s that frames V's place. Play | The shot shows V playing the clip, without a head (as Test M's M12) |
 | O12 | Load a save with the other V (the other body) and play the scene | The others play. The window's notes say V's track is left out: its clips are made for the other body. V walks freely throughout |
 | O13 | A scene with V's track alone (one clip). Play | Nobody is spawned; V plays the clip and is given back at its end |
-| O14 | (the game app 0.15.1) O7 again: Stop at about 3 s, with a stopwatch on it | The cast is removed at once (it waited for V in 0.15.0); V is free about 2.5 s later, until REDnode #84 is mended. The window's line reads "The scene holds V: Stop gives V back, after a second or two". Give the two times |
+| O14 | (the game app 0.15.2 with REDnode 0.107.5 or later, which has #84's mend) O6, O7 and O8 again, with a stopwatch on each | O7: at Stop the cast is removed at once and V is free well under a second (the game app asks REDnode to stop V now). O8: the same when the app is switched off. O6: at the end of V's last clip V walks within about a second. Give the times, and say whether the stop at O7 looks abrupt (a jump of the view). With an older REDnode V is free about 2.5 s after Stop, as in round 1 |
 
 | Round | When | Who | Result |
 |---|---|---|---|

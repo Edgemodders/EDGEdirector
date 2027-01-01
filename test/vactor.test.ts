@@ -44,7 +44,7 @@ function fakeWorld(answers: { use?: { started: boolean; why?: string } } = {}) {
     spawn: (o: unknown) => note("spawn", [o], { id: { hash: `e${++n}` } }),
     useWorkspot: (id: { hash: string } | string, o: unknown) => note("use", [who(id), o], id === "player" ? (answers.use ?? { started: true }) : { id, started: true }),
     jumpWorkspot: (id: { hash: string } | string, to: string) => note("jump", [who(id), to], true),
-    stopWorkspot: (id: { hash: string } | string) => note("free", [who(id)], true),
+    stopWorkspot: (id: { hash: string } | string, o?: unknown) => note("free", [who(id), o], true),
     remove: (id: { hash: string }) => note("remove", [id.hash], true),
   };
   return { world, calls, ofV: () => calls.filter((c) => c[1] === "player").map((c) => [c[0], c[0] === "use" ? (c[2] as { entry: string }).entry : c[2]]) };
@@ -106,6 +106,8 @@ test("Stop gives V back at once, and a play from the middle takes V into the cli
   calls.length = 0;
   assert.equal((await player.stop()).state, "stopped");
   assert.deepEqual(calls.map((c) => c[0]), ["free", "remove"]);
+  // At Stop V is given back at once (REDnode #84); at the end of V's last clip the softer exit is REDnode's.
+  assert.deepEqual(calls[0], ["free", "player", { now: true }]);
   assert.equal(player.state().holdsV, false);
   // After V's last clip: V is not taken at all.
   calls.length = 0;

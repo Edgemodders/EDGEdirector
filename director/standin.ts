@@ -57,7 +57,7 @@ const world = {
   // V as an actor: V's id is the word "player"; --fail use-player stands in for a V the game does not give.
   useWorkspot: (id: Id | "player", o: unknown) => (id === "player" ? call("use-player", [o], { id, started: true }) : call("use", [id.hash, o], { id, started: true })),
   jumpWorkspot: (id: Id | "player", to: string) => call("jump", [id === "player" ? id : id.hash, to], true, 5),
-  stopWorkspot: (id: Id | "player") => call("free", [id === "player" ? id : id.hash], true, 5),
+  stopWorkspot: (id: Id | "player", o?: unknown) => call("free", [id === "player" ? id : id.hash, ...(o ? [o] : [])], true, 5),
   remove: (id: Id) => call("remove", [id.hash], true, 5),
   move: (id: Id, position: unknown, _orientation: unknown, yaw: number) => call("move", [id.hash, position, yaw], true, 5),
   setWeather: (state: string, o: unknown) => call("weather", [state, o], { applied: true, changed: true, state }, 5),
