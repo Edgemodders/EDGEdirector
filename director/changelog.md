@@ -17,6 +17,7 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **Changed**
 
+- **Pause** is not shown for now: the game cannot yet hold a person in the middle of a clip and let them go on from there, so Pause left the actors moving. It comes back when that works.
 - A press on a lane's clips in the strip goes to that moment, as a press on the seconds above it does.
 - A scene that is playing (sent from VS Code with its set) no longer shows the line that it cannot play, and **Start Again** works for it.
 - A set's paths are no longer listed as things the game does not have: a path is a line for the camera, not an object.

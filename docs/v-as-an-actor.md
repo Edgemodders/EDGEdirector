@@ -4,7 +4,7 @@ title: V as an actor
 
 # <span class="y">V</span> as an actor
 
-**Status: a plan for the owner's review, written on 2026-12-09. Not agreed, nothing built.** Seven questions, V1 to V7, are at [the end](#questions-for-the-owner). It was written on the owner's "Yes" to writing it, which came relayed by EDGEweb from the Overnight Results page; agreement to the plan itself is the owner's word in EDGEdirector's own session.
+**Status: agreed by the owner on 2027-01-01, all seven questions as recommended ("yes to all with your recommendations", typed in EDGEdirector's session to the list of what waited on them). Nothing built yet.** Written on 2026-12-09; since then made animations play in the game (so a clip REDcode made for V can reach the game as any made clip does, which the table under "What is not in this plan" still calls a later plan) and the camera track is built (so V may be seen from a shot, headless). Seven questions, V1 to V7, are at [the end](#questions-for-the-owner). It was written on the owner's "Yes" to writing it, which came relayed by EDGEweb from the Overnight Results page; agreement to the plan itself is the owner's word in EDGEdirector's own session.
 
 V has been one of the actors since [D2](d2-cast-and-clips.html#v): V can be picked for a track, in either body, and takes the game's NPC animations in the editor. In the game V's track is left out, and **In the game** says so. This plan is how V's track plays on the real V.
 

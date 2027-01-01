@@ -264,6 +264,12 @@ $("play").addEventListener("click", () => {
 $("stop").addEventListener("click", () => {
   if (!off($("stop"))) post({ type: "stop" });
 });
+// Pause and Resume are not shown (the owner, 2027-01-01, for the first release): a person in a
+// workspot clip cannot be held and let go on in place yet (REDnode #68), so Pause left the actors
+// moving and Resume did not pick them up. The button, the calls and the player's pause stay as
+// built; set this to true when REDnode has a hold that works.
+const PauseShown = false;
+if (!PauseShown) $("pause").style.display = "none";
 $("pause").addEventListener("click", () => {
   if (off($("pause")) || !state) return;
   post({ type: state.play.state === "paused" ? "resume" : "pause" });

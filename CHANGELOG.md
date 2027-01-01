@@ -21,7 +21,9 @@ New: Sets: a scene can play on an EDGEbuilder scene, with its props and people
 New: Play in Game, and EDGEdirector's app in the game, which opens, plays and adjusts your scenes there
 New: Pins name places in the world for a scene and its actors; a weather track changes the weather
 New: Audio tracks: sound files with a waveform, and the game's own sounds, heard in the preview and the game
+New: Spoken lines: an actor says one of the game's lines with lips, voice and subtitle while acting
 Needs: REDnode 0.70.0 or later with REDbridge and Codeware, and the game app's zip, for playing in the game
+Needs: Spoken lines need EDGEquest's release after 0.1.1, ArchiveXL and REDnode 0.105.3 or later
 -->
 
 **New**
