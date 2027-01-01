@@ -471,7 +471,7 @@ EDGEdirector 0.0.97 with the game app 0.14.2 ([the plan](moving-shots.html)). Th
 
 ### Test O: V as an actor
 
-EDGEdirector 0.0.100 with the game app 0.15.0 ([the plan](v-as-an-actor.html), VA5). **Not ready: the game app 0.15.0 is not in the owner's game.** It needs REDnode 0.81.0 or later, and a scene in front of V with two people who have clips over 12 s, and V's track (the body of the V in the save) with two of the game's animations for V's skeleton: one from 2 s to 5 s and one from 7 s to 10 s. Save. Stand V on open, level ground, with no weapon drawn.
+EDGEdirector 0.0.100 with the game app 0.15.0 ([the plan](v-as-an-actor.html), VA5). **Ready since 2027-01-01, 10:27: the game app 0.15.0 is in the owner's game** (EDGEweb's deploy through EDGEdeck, at the owner's yes to it; 0.14.3 switched off), with the extension 0.0.101. It needs REDnode 0.81.0 or later, and a scene in front of V with two people who have clips over 12 s, and V's track (the body of the V in the save) with two of the game's animations for V's skeleton: one from 2 s to 5 s and one from 7 s to 10 s. Save. Stand V on open, level ground, with no weapon drawn.
 
 | Step | Do | Say |
 |---|---|---|
