@@ -144,13 +144,15 @@ export class Player {
     if (!ctx) return;
     for (const t of ctx.timers.splice(0)) clearTimeout(t);
     const { world } = this.deps;
+    // V as an actor: V is given back, whatever else fails after this. It is asked for first and
+    // waited for last: in the game V's workspot takes about 2.5 s to end (Test O, REDnode #84), and
+    // the cast, the cameras and the weather do not wait for it.
+    const freed = this.vq(ctx, () => this.freeV(ctx));
     // D6b: Stop fades every sound out.
     await this.hush(ctx, 300);
     // Lines: a line that has started is let end before its speaker is removed. Removing a speaker
     // part way through a line is untried in the game, and a line with no speaker crashes it.
     await this.quiet(ctx);
-    // V as an actor: V is given back, whatever else fails after this.
-    await this.vq(ctx, () => this.freeV(ctx));
     // D6c: the view goes back to V, then the scene's cameras are removed.
     await this.cam(ctx, () => this.backToV(ctx));
     for (const c of (ctx.cams ?? []).splice(0)) await Promise.resolve().then(() => this.deps.cameras.remove(c)).catch(() => false);
@@ -164,6 +166,7 @@ export class Player {
       ctx.loaded = false;
       await world.unload(SET).catch(() => 0);
     }
+    await freed;
   }
 
   /** V as an actor: one step with V after another, so taking V, a jump and giving V back never cross. Never throws. */

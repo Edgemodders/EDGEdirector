@@ -221,7 +221,7 @@ function drawStatus(s: Snapshot) {
           ? `Playing; ${late} jump${late === 1 ? "" : "s"} did not land`
           : s.play.text + (Active.includes(s.play.state) && s.from === "editor" ? " (from VS Code)" : Active.includes(s.play.state) && s.from === "mod" ? ` (from ${s.fromName ?? "another mod"})` : "");
   // V as an actor: while the scene holds V the player cannot walk, so the window says why.
-  const holds = s.play.holdsV && Active.includes(s.play.state) && !s.error && !other ? ". The scene holds V: Stop gives V back" : "";
+  const holds = s.play.holdsV && Active.includes(s.play.state) && !s.error && !other ? ". The scene holds V: Stop gives V back, after a second or two" : "";
   $("statusText").textContent = (text || "Ready") + holds;
   $("status").classList.toggle("bad", !!s.error || s.play.state === "failed" || (s.play.state === "playing" && late > 0));
   $("version").textContent = `EDGEdirector ${s.version}`;
