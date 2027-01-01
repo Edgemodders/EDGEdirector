@@ -262,7 +262,8 @@ export function lineOf(s: PlayState): { text: string; bad: boolean } {
   // something (the scene speaks lines) is not bad news; one that leaves a thing out is.
   const notes = s.notes ?? [];
   const lost = notes.filter((n) => /left out|was not|were not|did not|could not/i.test(n));
-  const more = notes.length ? `; ${notes.length} ${notes.length === 1 ? "note" : "notes"} from the game${lost.length ? `, ${lost.length} of something left out` : ""}: see EDGEdirector's output, or the game app's window` : "";
+  // One thing left out is said itself; more are counted, and listed in the output and the app's window.
+  const more = notes.length === 1 && lost.length === 1 ? `. ${notes[0]}` : notes.length ? `; ${notes.length} ${notes.length === 1 ? "note" : "notes"} from the game${lost.length ? `, ${lost.length} of something left out` : ""}: see EDGEdirector's output, or the game app's window` : "";
   if (s.state === "playing") {
     const missed = (s.late ?? []).filter((c) => !c.ok).length;
     // The game app says when it waits for a line to end before it stops.

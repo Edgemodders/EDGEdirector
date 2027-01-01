@@ -112,7 +112,7 @@ button.flag.on { border-color: var(--accent); color: var(--accent); }
 /* A long value (a file's name with no space in it) breaks onto the next line, at the right, and never runs past the inspector's edge. */
 .fact { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-family: var(--mono); min-width: 0; overflow-wrap: anywhere; text-align: right; }
 .fact span { flex: none; color: var(--dim); font-family: var(--vscode-font-family, sans-serif); text-align: left; }
-.note { margin: 0; font-size: 12px; }
+.note { margin: 0; font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
 input[type="text"], input[type="number"] { width: 100%; background: var(--vscode-input-background, #11131a); color: var(--vscode-input-foreground, #d0d4e0); border: 1px solid var(--vscode-input-border, var(--line)); padding: 3px 5px; font: inherit; }
 input[type="number"] { font-family: var(--mono); font-size: 12px; }
 select { width: 100%; background: var(--vscode-dropdown-background, #11131a); color: var(--vscode-dropdown-foreground, #d0d4e0); border: 1px solid var(--vscode-dropdown-border, var(--line)); padding: 3px 4px; font: inherit; }

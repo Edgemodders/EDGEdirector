@@ -153,6 +153,9 @@ test("the play folder's quiet files, and a developer's copy of the player into t
     assert.equal(readState(dir)?.startedAt, 6000);
     assert.deepEqual(lineOf(readState(dir)!), { text: "Playing in the game; 1 jump did not land", bad: true });
     assert.deepEqual(lineOf({ state: "failed", text: "Bo could not be spawned" }), { text: "Not played: Bo could not be spawned", bad: true });
+    // One thing left out is said itself; two are counted.
+    assert.deepEqual(lineOf({ state: "playing", text: "Playing", notes: ["V's track is left out: the other body."] }), { text: "Playing in the game. V's track is left out: the other body.", bad: true });
+    assert.match(lineOf({ state: "playing", text: "Playing", notes: ["V's track is left out.", "The shots are left out."] }).text, /2 notes from the game, 2 of something left out/);
     assert.deepEqual(lineOf({ state: "spawning", text: "Spawning 2 people" }), { text: "Spawning 2 people", bad: false });
     // The play's own notes are counted in the line; one that leaves something out is bad news.
     assert.deepEqual(lineOf({ state: "playing", text: "Playing", notes: ["This scene speaks lines. Do not save the game while a line is being said."] }), {
