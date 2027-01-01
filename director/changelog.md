@@ -19,6 +19,7 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **Changed**
 
+- Loading a save ends the scene that was in the game, as Stop does: its people went with the old world, and the window and VS Code no longer say a scene is still there. Not run in the game yet.
 - **Pause** is not shown for now: the game cannot yet hold a person in the middle of a clip and let them go on from there, so Pause left the actors moving. It comes back when that works.
 - A press on a lane's clips in the strip goes to that moment, as a press on the seconds above it does.
 - A scene that is playing (sent from VS Code with its set) no longer shows the line that it cannot play, and **Start Again** works for it.

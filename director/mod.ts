@@ -99,6 +99,20 @@ world.onRespawn((before, after) => player.respawned(before, after));
 channel.on<PageMessage>((m) => void floor.handle(m));
 heartbeat(version);
 
+// A save was loaded: the world the scene was in is gone, and its people with it. The play is
+// ended here too, so the window and VS Code do not go on saying that a scene is in the game (seen
+// in Test O: a scene that had ended stayed "ended" after a load, and VS Code's first press only
+// stopped it). The calls that remove people who are gone already answer false, and are passed over.
+(game as unknown as { on?: (name: string, handler: () => void) => unknown }).on?.("PlayerPuppet.OnGameAttached", () => {
+  const state = player.state().state;
+  if (state === "idle" || state === "stopped" || state === "failed") return;
+  console.log("EDGEdirector: a save was loaded; the scene that was in the game is ended");
+  void player
+    .stop()
+    .catch(() => undefined)
+    .then(() => floor.publish());
+});
+
 // The Desk and the open scene's file are looked at again every few seconds, and the cast's
 // distances while a scene is in the game: the window then follows what VS Code saves.
 let last = "";
