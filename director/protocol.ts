@@ -18,6 +18,8 @@ export interface PlayNow {
   /** Moving shots: each one that reached its last key in this play: its start, how many steps its camera took, and how far apart they were. */
   moves?: { t: number; steps: number; avgMs: number; worstMs: number }[];
   notes?: string[];
+  /** V as an actor: true while the scene holds V in V's clips (no walking, no weapon). */
+  holdsV?: boolean;
 }
 
 /** An actor in the game now. */

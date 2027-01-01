@@ -4,7 +4,7 @@ title: V as an actor
 
 # <span class="y">V</span> as an actor
 
-**Status: agreed by the owner on 2027-01-01, all seven questions as recommended ("yes to all with your recommendations", typed in EDGEdirector's session to the list of what waited on them). Nothing built yet.** Written on 2026-12-09; since then made animations play in the game (so a clip REDcode made for V can reach the game as any made clip does, which the table under "What is not in this plan" still calls a later plan) and the camera track is built (so V may be seen from a shot, headless). Seven questions, V1 to V7, are at [the end](#questions-for-the-owner). It was written on the owner's "Yes" to writing it, which came relayed by EDGEweb from the Overnight Results page; agreement to the plan itself is the owner's word in EDGEdirector's own session.
+**Status: agreed by the owner on 2027-01-01, all seven questions as recommended ("yes to all with your recommendations", typed in EDGEdirector's session to the list of what waited on them). VA1 to VA4 were built the same day, EDGEdirector 0.0.100 with the game app 0.15.0: unit tested, not run in the editor, against the stand-in by hand, or in the game ([What is built](#what-is-built)).** Written on 2026-12-09; since then made animations play in the game (so a clip REDcode made for V can reach the game as any made clip does, which the table under "What is not in this plan" still calls a later plan) and the camera track is built (so V may be seen from a shot, headless). Seven questions, V1 to V7, are at [the end](#questions-for-the-owner). It was written on the owner's "Yes" to writing it, which came relayed by EDGEweb from the Overnight Results page; agreement to the plan itself is the owner's word in EDGEdirector's own session.
 
 V has been one of the actors since [D2](d2-cast-and-clips.html#v): V can be picked for a track, in either body, and takes the game's NPC animations in the editor. In the game V's track is left out, and **In the game** says so. This plan is how V's track plays on the real V.
 
@@ -77,6 +77,27 @@ V is taken at the start of V's first clip and given back at the end of V's last 
 | V walking to a mark | No walk for V is known | Later |
 | The copy of V | The owner chose the real V (2026-11-27). The copy plays NPC clips and looks like V, but the real V is still there, and its walk slides | Only if the owner asks (V6) |
 | A scene that fits both bodies | A scene's V has one body, since the two skeletons have their own animations | Later |
+
+## What is built
+
+EDGEdirector 0.0.100 with the game app 0.15.0 (2027-01-01). Tests: [V as an actor](testing.html#v-as-an-actor) (14 steps for a script, one a Look) and the owner's [Test O](testing.html#test-o-v-as-an-actor) (13 steps, in the game).
+
+| Part | What | Where |
+|---|---|---|
+| VA1 | V's rig is V's own skeleton, by V's body: set when V is chosen, and when a scene from before is read. An NPC's animation on V's track is unfit, with its own sentence. The Animations view's Fits follows the actor's rig as before, so it lists V's animations | `PlayerRigs`, `asPlayer`, `unfit` in `src/doc.ts` |
+| VA2 | The base body stands in for V's skeleton in the preview; a clip is exported as before and plays by bone name. **The spike was not run: nobody has seen a V clip on the base body.** It is the Look in the scripted round; if limbs tear, V's own body mesh on V's skeleton is the second way | `baseBodyFor` in `src/core/preview.ts` |
+| VA3 | `sheet.player = { track, name, body, rig, clips, tier: 3, at? }`; V's jumps in `timeline` and V's holds in `ends`, under V's track. `at` only in a scene with a place of its own. One note of kind `player` on V's track. A made clip for V plays as any made clip does. V's lines stay left out | `src/cues.ts` |
+| VA4 | The body is asked (`game.player.body()`); another body, or none, leaves V's track out with a note, and a scene of V alone then does not play. V's workspot is written with the cast's. V is taken at V's first clip (`useWorkspot("player", { workspot, entry, tier })`), jumps after that, and is given back at the end of V's last clip, at Stop, at a failure, and when a seek lands outside V's clips. A play or a seek into the middle of V's clips takes V into the clip of that moment. A looping scene that V plays from start to end does not give V back between rounds. In a scene with a place V is moved to V's mark (`game.player.teleport`) after the cast is spawned. The window's line says while the scene holds V. The app asks for REDnode 0.81.0. The stand-in prints `use-player`, `jump "player"`, `free "player"`, `teleport`, and takes `--body` | `takeV`, `freeV`, `vq` in `director/play.mjs`; `director/mod.ts`; `director/standin.ts` |
+
+Not built, or different from the plan:
+
+| Thing | State |
+|---|---|
+| Pause with V | V is not frozen at Pause (nothing is: REDnode #68), and Resume leaves V in the clip V plays. Pause is not shown in the app since 0.14.4 |
+| Said in the Play question the first time that V is moved (V5) | Not built: it is in V's **In the game** line, and so in Play in Game's list of notes |
+| A warm-up for V | None: whether V shows a T pose at the first play is Test O's O2 |
+| V's height at a mark on a set | V is put at the scene's origin height; whether V lands on the ground is O10 |
+| The second body in one scene | As planned: a scene's V has one body |
 
 ## Requests this plan leads to
 

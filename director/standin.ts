@@ -54,8 +54,10 @@ const world = {
   // Each clip is printed with its set and its animation, so a made clip's own set can be read here.
   writeWorkspot: (name: string, o: { rig: string; clips: { name: string; set?: string; anim?: string }[]; swap: boolean }) => call("write", [name, { rig: o.rig, clips: o.clips.map((c) => `${c.name} = ${c.set ?? "?"} : ${c.anim ?? "?"}`), swap: o.swap }], { path: `standin\\${name}.workspot` }, writeMs),
   spawn: (o: unknown) => call("spawn", [o], { id: { hash: `standin${++n}` } }),
-  useWorkspot: (id: Id, o: unknown) => call("use", [id.hash, o], { id, started: true }),
-  jumpWorkspot: (id: Id, to: string) => call("jump", [id.hash, to], true, 5),
+  // V as an actor: V's id is the word "player"; --fail use-player stands in for a V the game does not give.
+  useWorkspot: (id: Id | "player", o: unknown) => (id === "player" ? call("use-player", [o], { id, started: true }) : call("use", [id.hash, o], { id, started: true })),
+  jumpWorkspot: (id: Id | "player", to: string) => call("jump", [id === "player" ? id : id.hash, to], true, 5),
+  stopWorkspot: (id: Id | "player") => call("free", [id === "player" ? id : id.hash], true, 5),
   remove: (id: Id) => call("remove", [id.hash], true, 5),
   move: (id: Id, position: unknown, _orientation: unknown, yaw: number) => call("move", [id.hash, position, yaw], true, 5),
   setWeather: (state: string, o: unknown) => call("weather", [state, o], { applied: true, changed: true, state }, 5),
@@ -72,6 +74,14 @@ let stage: Stage | undefined;
 const player = new Player({
   world,
   player: async () => v,
+  // V as an actor: the stand-in's V has the feminine body, or the one named with --body; V's
+  // workspot calls are printed as the cast's are, with "player" for the id.
+  body: async () => (process.argv.includes("--body") ? process.argv[process.argv.indexOf("--body") + 1] : "wa"),
+  teleport: async (to: { x: number; y: number; z: number; yaw: number }) => {
+    said("teleport", to);
+    const r = (to.yaw * Math.PI) / 180;
+    v = { x: to.x, y: to.y, z: to.z, fx: -Math.sin(r), fy: Math.cos(r) };
+  },
   // D6b: the sounds are printed, not heard. A file is still copied, into the play folder, as the real one copies it into its data folder.
   audio: {
     play: (file: string, o: unknown) => call("sound", [path.basename(file), o], { stop: (so?: { fadeOut?: number }) => call("sound-stop", [path.basename(file), so], undefined, 1) }, 5),

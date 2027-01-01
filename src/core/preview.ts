@@ -47,6 +47,9 @@ export function baseBodyFor(rig: string): BaseBody | undefined {
     ["woman", "wa", "The game's base feminine body"],
   ] as const) {
     const base = join(BaseEntities, `${who}_base`);
+    // V's own skeleton has the base rig's 72 bones among its 153, under the same names: V's clips play on the base body by bone name.
+    if (r === join("base", "characters", "entities", "player", `player_${who}_skeleton.rig`))
+      return { mesh: join(BaseBodies, `${who}_average`, `t0_000_${short}_base__full.mesh`), rigs: [join(base, `${who}_base.rig`), join(base, "deformations_rigs", `${who}_base_deformations.rig`)], label };
     if (r === join(base, `${who}_base.rig`))
       return { mesh: join(BaseBodies, `${who}_average`, `t0_000_${short}_base__full.mesh`), rigs: [r, join(base, "deformations_rigs", `${who}_base_deformations.rig`)], label };
   }

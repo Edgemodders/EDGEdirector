@@ -2,8 +2,8 @@
 // notes on what the game will not match. Made-up names; nothing here is read from the game.
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
-import { addAnimClip, addSeqClip, addTrack, addTransition, newDoc, setActor, setMark, setPlay, setTrack, setTransition, type SceneDoc } from "../src/doc";
-import { cuesOf, notesFor } from "../src/cues";
+import { addAnimClip, addSeqClip, addTrack, addTransition, newDoc, PlayerRigs, setActor, setMark, setPlace, setPlay, setTrack, setTransition, type SceneDoc } from "../src/doc";
+import { cuesOf, notesFor, playable } from "../src/cues";
 
 const W = "base\\made_up\\woman.rig";
 const M = "base\\made_up\\man.rig";
@@ -78,9 +78,10 @@ test("who is left out, and why", () => {
   // No actor: left out, said once.
   let doc = addAnimClip(addTrack(newDoc("S"), "actor"), "t1", anim("walk", 2), 0).doc;
   assert.deepEqual([cuesOf(doc).sheet.cast.length, kinds(doc)], [0, ["noActor"]]);
-  // V.
+  // V with an NPC's animation: it does not fit V's own skeleton, so V has nothing to play.
   doc = setActor(doc, "t1", { player: "wa", name: "V", rig: W });
-  assert.deepEqual([cuesOf(doc).sheet.cast.length, kinds(doc)], [0, ["player"]]);
+  assert.deepEqual([cuesOf(doc).sheet.cast.length, cuesOf(doc).sheet.player, kinds(doc)], [0, undefined, ["unfit"]]);
+  assert.match(cuesOf(doc).notes[0].text, /not for V: V needs one made for V's own skeleton \(player_woman_skeleton\)/);
   // A character whose rig is not known.
   doc = setActor(doc, "t1", { record: "Character.Ana", name: "Ana" });
   assert.deepEqual(kinds(doc), ["noRig"]);
@@ -127,7 +128,38 @@ test("a sequence block is its clips, and its notes are found by the block", () =
   assert.deepEqual(sheet.timeline.map((c) => c.t), [1, 3]);
   const block = doc.tracks[0].clips[0];
   assert.deepEqual(notesFor(notes, doc.tracks[0], block).map((n) => n.kind).sort(), ["cut", "in"]);
-  // A left-out track says so on each of its clips.
-  const v = setActor(scene(), "t1", { player: "wa", name: "V", rig: W });
+  // A note about the whole track shows on each of its clips.
+  const v = addAnimClip(setActor(addTrack(newDoc("S"), "actor"), "t1", { player: "wa", name: "V" }), "t1", anim("wave", 2, PlayerRigs.wa), 0).doc;
   assert.deepEqual(notesFor(cuesOf(v).notes, v.tracks[0], v.tracks[0].clips[0]).map((n) => n.kind), ["player"]);
+});
+
+test("V as an actor: V's clips are the sheet's player, with V's jumps and holds", () => {
+  // Ana on t1 (walk, sit), V on t2 with two clips on V's own skeleton and a gap between them.
+  let doc = setActor(addTrack(scene(), "actor"), "t2", { player: "wa", name: "V", rig: W });
+  assert.equal(doc.tracks[1].actor?.rig, PlayerRigs.wa);
+  const a = addAnimClip(doc, "t2", anim("wave", 1, PlayerRigs.wa), 1);
+  const b = addAnimClip(a.doc, "t2", anim("sit_v", 2, PlayerRigs.wa), 3);
+  doc = b.doc;
+  const { sheet, notes } = cuesOf(doc);
+  assert.deepEqual(sheet.cast.map((m) => m.name), ["Ana"]);
+  assert.deepEqual(sheet.player, { track: "t2", name: "V", body: "wa", rig: PlayerRigs.wa, clips: [{ name: a.id, set: SET, anim: "wave" }, { name: b.id, set: SET, anim: "sit_v" }], tier: 3 });
+  assert.deepEqual(sheet.timeline.filter((c) => c.track === "t2"), [{ t: 1, track: "t2", jump: a.id }, { t: 3, track: "t2", jump: b.id }]);
+  assert.deepEqual(sheet.ends?.filter((e) => e.track === "t2"), [{ t: 2, track: "t2" }, { t: 5, track: "t2" }]);
+  const mine = notes.filter((n) => n.track === "t2");
+  assert.deepEqual(mine.map((n) => n.kind), ["cut", "player"]);
+  assert.match(mine[1].text, /the real V plays this.*V stands at the viewpoint/);
+  // V alone is a scene the game can play.
+  const alone = addAnimClip(setActor(addTrack(newDoc("S"), "actor"), "t1", { player: "ma", name: "V" }), "t1", anim("wave", 1, PlayerRigs.ma), 0).doc;
+  assert.equal(playable(cuesOf(alone).sheet), true);
+  assert.equal(cuesOf(alone).sheet.player?.body, "ma");
+  // A scene with a place of its own: V has a mark, and is moved to it.
+  const placed = setMark(setPlace(doc, { at: [10, 20, 3], yaw: 0 }), "t2", { x: 1, y: 2, yaw: 90 });
+  const p = cuesOf(placed);
+  assert.deepEqual(p.sheet.player?.at, { x: 1, y: 2, yaw: 90 });
+  assert.match(p.notes.find((n) => n.kind === "player")!.text, /At Play V is moved to V's mark/);
+  // An NPC's clip on V's track is left out, and the rest of V's track plays.
+  const mixed = addAnimClip(doc, "t2", anim("npc_idle", 1), 6).doc;
+  const m = cuesOf(mixed);
+  assert.equal(m.sheet.player?.clips.length, 2);
+  assert.deepEqual(m.notes.filter((n) => n.track === "t2" && n.kind === "unfit").length, 1);
 });

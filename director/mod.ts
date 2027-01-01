@@ -33,6 +33,9 @@ const trial = new Map<string, number>();
 const player = new Player({
   world,
   player: whereV,
+  // V as an actor: which body the V in the game has ("wa" or "ma"), and the move to V's mark.
+  body: async () => (game.player as unknown as { body?: () => Promise<string> }).body?.(),
+  teleport: (to: { x: number; y: number; z: number; yaw: number }) => game.player.teleport(to),
   // D6b: a scene's sounds. A file is copied into the package's data folder, the one place outside
   // the package REDnode plays from; a game sound is posted on V.
   audio,

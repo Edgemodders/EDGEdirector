@@ -76,6 +76,19 @@ export interface Actor {
   [more: string]: unknown;
 }
 
+/**
+ * V's own skeletons, one for each body (V as an actor). V's track has this as its rig: the game's
+ * NPC animations do not play on V (on V's skeleton an NPC clip throws the first person view over),
+ * so only an animation made for V's skeleton fits V: the game's own on it, or one REDcode made for V.
+ */
+export const PlayerRigs = {
+  wa: "base\\characters\\entities\\player\\player_woman_skeleton.rig",
+  ma: "base\\characters\\entities\\player\\player_man_skeleton.rig",
+} as const;
+
+/** V with V's own skeleton as the rig, whatever was kept with the actor (a scene from before V as an actor kept the NPC base rig). */
+const asPlayer = <A extends Actor>(actor: A): A => (actor.player === "wa" || actor.player === "ma" ? { ...actor, rig: PlayerRigs[actor.player] } : actor);
+
 /** Where an actor stands and which way it faces: metres from the scene's origin, and degrees. */
 export interface Mark {
   x: number;
@@ -166,6 +179,8 @@ export function parseDoc(text: string): SceneDoc {
     if (typeof t.name !== "string") t.name = TrackKindNames[t.kind];
     if (!Array.isArray(t.clips)) throw new Error(`${what}'s clips are missing`);
     if (t.actor !== undefined && (t.kind !== "actor" || !t.actor || typeof t.actor !== "object" || Array.isArray(t.actor))) throw new Error(`${what}'s actor is not one this version reads`);
+    // V acts on V's own skeleton: a scene from before that kept the NPC base rig for V.
+    if (t.actor) t.actor = asPlayer(t.actor);
     t.clips.forEach((c, j) => {
       const which = `${what}'s clip ${j + 1}`;
       if (!c || typeof c !== "object" || typeof c.id !== "string" || !c.id) throw new Error(`${which} has no id`);
@@ -344,6 +359,8 @@ export function unfit(track: Track, clip: Clip): string | undefined {
   const actor = track.actor;
   if ((clip.kind !== "anim" && !block) || !rig || !actor?.rig || samePath(rig, actor.rig)) return undefined;
   const short = (r: string) => (r.replace(/\//g, "\\").split("\\").pop() ?? r).replace(/\.rig$/i, "");
+  // V: the game's NPC animations do not play on V's skeleton.
+  if (actor.player) return `This is ${block ? "a sequence" : "an animation"} for the rig ${short(rig)}, not for V: V needs one made for V's own skeleton (${short(actor.rig)})`;
   return `This ${block ? "sequence" : "animation"} is made for the rig ${short(rig)}; ${actor.name ?? "the actor"}'s rig is ${short(actor.rig)}`;
 }
 
@@ -420,6 +437,7 @@ export function setActor(doc: SceneDoc, trackId: string, actor: Actor | undefine
     if (actor.record && actor.player) throw new EditError("An actor is one of the game's characters or V, not both");
     const other = playerTrack(doc);
     if (actor.player && other && other.id !== trackId) throw new EditError(`V is already in this scene, on the track "${other.name}"`);
+    actor = asPlayer(actor);
   }
   return changeTrack(doc, trackId, (t) => {
     const next = { ...t };

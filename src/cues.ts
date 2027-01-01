@@ -47,6 +47,15 @@ export interface CueSheet {
   length: number;
   anchor: SceneDoc["anchor"];
   cast: CastMember[];
+  /**
+   * V as an actor: V's own clips, played on the real V (docs/v-as-an-actor.md). V's jumps are in
+   * `timeline` and V's holds in `ends`, under `track`, as a cast member's are. `body` is the V the
+   * clips are made for (`wa` or `ma`) and `rig` that V's own skeleton; `tier` is the scene tier V is
+   * held in from V's first clip to the end of V's last. `at` is V's mark, in a scene with a place of
+   * its own: V is moved there at Play. In a scene in front of V there is none: V is at the
+   * viewpoint already. Absent when V has no clip; a game app from before 0.15.0 leaves V out.
+   */
+  player?: { track: string; name: string; body: "wa" | "ma"; rig: string; clips: CueClip[]; tier: number; at?: Mark };
   timeline: Cue[];
   /**
    * Where an actor's clip ends with no clip starting there: a gap on the lane, or the end of the last
@@ -88,7 +97,7 @@ export interface CueSheet {
 }
 
 /** Whether a cue sheet has anything for the game: somebody to play, a weather to hold, a sound, or a shot. */
-export const playable = (sheet: CueSheet): boolean => sheet.cast.length > 0 || (sheet.weather?.length ?? 0) > 0 || (sheet.sounds?.length ?? 0) > 0 || (sheet.shots?.length ?? 0) > 0;
+export const playable = (sheet: CueSheet): boolean => sheet.cast.length > 0 || !!sheet.player || (sheet.weather?.length ?? 0) > 0 || (sheet.sounds?.length ?? 0) > 0 || (sheet.shots?.length ?? 0) > 0;
 
 export type GameNoteKind = "in" | "speed" | "made" | "unfit" | "transition" | "cut" | "player" | "noActor" | "noRig" | "standIn" | "weather" | "sound" | "line" | "shot";
 
@@ -112,6 +121,9 @@ export type MadeClips = Record<string, { set: string; anim: string; loopClip?: s
 const gameClip = (anim: { set?: string; id?: string; name: string }, made?: MadeClips): { set: string; anim: string } | undefined =>
   anim.set ? { set: anim.set, anim: anim.name } : anim.id && made?.[anim.id]?.set ? { set: made[anim.id].set, anim: made[anim.id].anim } : undefined;
 
+/** V as an actor: the scene tier V is held in. Tier 3 keeps V from walking and from drawing a weapon; the player can still look round (REDnode 0.78.1's retest). */
+export const VTier = 3;
+
 const entryName = (id: string) => id.replace(/[^A-Za-z0-9_]/g, "_");
 const label = (c: Clip) => c.name ?? (c.anim as { name?: string } | undefined)?.name ?? "the clip";
 const num = (n: number) => String(Number(n.toFixed(3)));
@@ -125,6 +137,7 @@ const num = (n: number) => String(Number(n.toFixed(3)));
  */
 export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; notes: GameNote[] } {
   const cast: CastMember[] = [];
+  let player: CueSheet["player"];
   const timeline: Cue[] = [];
   const ends: { t: number; track: string }[] = [];
   const notes: GameNote[] = [];
@@ -147,7 +160,7 @@ export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; note
     const member: CastMember = {
       track: lane.id,
       name: actor.name ?? lane.name,
-      record: actor.record!,
+      record: actor.record ?? "",
       ...(actor.appearance ? { appearance: actor.appearance } : {}),
       rig: actor.rig!,
       at: markOf(doc, lane.id),
@@ -185,7 +198,16 @@ export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; note
       });
     }
     if (member.clips.length) {
-      cast.push(member);
+      if (actor.player) {
+        // V as an actor: the real V plays V's clips. In a scene with a place of its own V has a mark, and is moved to it.
+        const placed = doc.anchor.mode !== "player";
+        player = { track: lane.id, name: member.name, body: actor.player, rig: member.rig, clips: member.clips, tier: VTier, ...(placed ? { at: member.at } : {}) };
+        notes.push({
+          kind: "player",
+          track: lane.id,
+          text: `In the game the real V plays this: V is held from V's first clip to the end of V's last (no walking, no weapon; the player can look round), and is seen through V's own eyes unless a shot is on.${placed ? " At Play V is moved to V's mark." : " V stands at the viewpoint."} It plays only when the V in the game has this body.`,
+        });
+      } else cast.push(member);
       // A clip's end holds when no played clip starts there: before a gap, and at the last clip.
       const played = anims.filter((c) => gameClip(playOf(c)!.anim, made));
       played.forEach((c, i) => {
@@ -200,6 +222,7 @@ export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; note
   const lane = weatherTrack(doc);
   if (lane) for (const n of weather.notes) notes.push({ kind: "weather", track: lane.id, clip: n.clip, text: n.text });
   const sheet: CueSheet = { cues: 1, scene: doc.name, length: sceneLength(doc), anchor: doc.anchor, cast, timeline };
+  if (player) sheet.player = player;
   if (ends.length) sheet.ends = ends;
   if (weather.cues.length) sheet.weather = weather.cues.map(({ clip: _clip, ...cue }) => cue);
   // D6b: the audio tracks.
@@ -240,8 +263,7 @@ function whyLeftOut(track: Track): Omit<GameNote, "track"> | undefined {
   const actor = track.actor;
   if (!actor) return { kind: "noActor", text: `"${track.name}" is left out of the game: it has clips and no actor. Choose an actor for the track.` };
   if (actor.standIn) return { kind: "standIn", text: "A sequence plays in the game on an actor, in a scene: put it on an actor's track." };
-  if (actor.player) return { kind: "player", text: "V does not play in the game yet: V's track is left out." };
-  if (!actor.record) return { kind: "noActor", text: `"${track.name}" is left out of the game: its actor names no character. Choose the actor again.` };
+  if (!actor.record && !actor.player) return { kind: "noActor", text: `"${track.name}" is left out of the game: its actor names no character. Choose the actor again.` };
   if (!actor.rig) return { kind: "noRig", text: `"${track.name}" is left out of the game: ${actor.name ?? "the actor"}'s rig is not known. Choose the actor again, with the game's files at hand.` };
   return undefined;
 }

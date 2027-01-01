@@ -8,6 +8,8 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **New**
 
+- V as an actor: a scene's V track plays on your own V. V is held from V's first clip to the end of V's last (no walking, no weapon; you can look round) and is free before and after; Stop gives V back at once. V's clips are made for one of V's two bodies: with the other V in the game, V's track is left out and the window says so. In a scene with a place of its own V is moved to V's mark when the play starts. Needs REDnode 0.81.0 or later. Not run in the game yet.
+
 - Moving shots: a shot with keys moves while it is held. The camera that is on travels from key to key, turning and changing its lens on the way, and holds the last key; Pause holds it where it is. The app moves it itself, a step at a time; how smooth that is in the game has not been seen yet.
 
 - Camera shots: a scene's camera track takes the game's view. At each shot's start the view cuts to it, or glides to it over the seconds the shot asks for; where no shot is, and at Stop, the view is V's own again. V can still walk and look around during a shot, and a shot that has V in its frame shows V without a head. A scene with only shots plays too. Not run in the game yet.

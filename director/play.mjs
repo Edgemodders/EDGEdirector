@@ -83,10 +83,11 @@ export function sceneFor(stage, sheet) {
 /** What is wrong with a request, in words; undefined when it can be played. */
 export function refusal(sheet) {
   if (!sheet || sheet.cues !== 1) return "This is not a cue sheet this player knows (cues: 1). Update EDGEdirector or its player.";
-  if (!Array.isArray(sheet.cast) || (!sheet.cast.length && !sheet.weather?.length && !sheet.sounds?.length && !sheet.shots?.length)) return "The scene has nobody to play: no actor track has a clip the game can play.";
+  if (!Array.isArray(sheet.cast) || (!sheet.cast.length && !sheet.player && !sheet.weather?.length && !sheet.sounds?.length && !sheet.shots?.length)) return "The scene has nobody to play: no actor track has a clip the game can play.";
   for (const m of sheet.cast) {
     if (!m.record || !m.rig || !m.clips?.length) return `"${m.name ?? m.track}" has no character, rig or clips.`;
   }
+  if (sheet.player && (!sheet.player.track || !sheet.player.rig || !sheet.player.clips?.length || !["wa", "ma"].includes(sheet.player.body))) return "V's track has no body, rig or clips.";
   return undefined;
 }
 
@@ -105,6 +106,9 @@ const Abandoned = Symbol("abandoned");
  *   deps.cameras  optional: the scene's cameras (D6c; director/camera.ts): make(name, position) gives a
  *                 camera, aim(cam, position, yaw, pitch, fov) puts it and sets its lens, on(cam, blend)
  *                 gives it the view, toV(blend) gives the view back to V, off(cam), remove(cam)
+ *   deps.body     optional: async () => "wa" or "ma", the body of the V in the game (V as an actor);
+ *                 without it V's track is left out. V plays through `world.useWorkspot("player", ...)`
+ *   deps.teleport optional: async ({ x, y, z, yaw }) moves V, to V's mark in a scene with a place
  *   deps.warmMs   how long the cast is given after its first play, for the T pose to pass (1500)
  *   deps.leadMs   from the last step to the scene's start (300)
  */
@@ -145,6 +149,8 @@ export class Player {
     // Lines: a line that has started is let end before its speaker is removed. Removing a speaker
     // part way through a line is untried in the game, and a line with no speaker crashes it.
     await this.quiet(ctx);
+    // V as an actor: V is given back, whatever else fails after this.
+    await this.vq(ctx, () => this.freeV(ctx));
     // D6c: the view goes back to V, then the scene's cameras are removed.
     await this.cam(ctx, () => this.backToV(ctx));
     for (const c of (ctx.cams ?? []).splice(0)) await Promise.resolve().then(() => this.deps.cameras.remove(c)).catch(() => false);
@@ -158,6 +164,47 @@ export class Player {
       ctx.loaded = false;
       await world.unload(SET).catch(() => 0);
     }
+  }
+
+  /** V as an actor: one step with V after another, so taking V, a jump and giving V back never cross. Never throws. */
+  vq(ctx, step) {
+    ctx.vQ = (ctx.vQ ?? Promise.resolve()).then(step).catch(() => undefined);
+    return ctx.vQ;
+  }
+
+  /**
+   * V as an actor: V plays the entry. The first time, V is taken: put into V's workspot at the
+   * scene tier the sheet asks (3: no walking, no weapon; the player can look round). After that it
+   * is a jump, as a cast member's. True when the game took it; throws with the game's reason when V
+   * could not be taken.
+   */
+  async takeV(ctx, run, entry) {
+    const { world } = this.deps;
+    if (run !== this.run || !ctx.vp) return false;
+    if (ctx.vHeld) return !!(await world.jumpWorkspot("player", entry));
+    // Marked before the call, so a Stop that comes meanwhile gives V back after it.
+    ctx.vHeld = true;
+    let r;
+    try {
+      r = await world.useWorkspot("player", { workspot: ctx.vp.path, entry, tier: ctx.vp.tier ?? 3 });
+    } catch (e) {
+      r = { started: false, why: e.message };
+    }
+    if (!r?.started) {
+      await world.stopWorkspot("player").catch(() => false);
+      ctx.vHeld = false;
+      throw new Error(r?.why ?? "no reason given");
+    }
+    if (run === this.run) this.set({ holdsV: true });
+    return true;
+  }
+
+  /** V as an actor: V is given back to the player. Nothing happens when the scene does not hold V. */
+  async freeV(ctx) {
+    if (!ctx.vHeld) return;
+    ctx.vHeld = false;
+    await this.deps.world.stopWorkspot("player").catch(() => false);
+    if (this.st.holdsV) this.set({ holdsV: false });
   }
 
   /** D6c: one camera step after another, so a cut and the view's return never cross. Never throws. */
@@ -401,7 +448,55 @@ export class Player {
         ctx.timers.push(setTimeout(() => run === this.run && void this.still(ctx, a, true), Math.max(0, t0 + (e.t - from) * 1000 - now())));
       }
     }
+    // V as an actor: V is held from V's first clip to the end of V's last, and free before and
+    // after. At this moment V is put where the scene stands: inside, V is taken into the clip of the
+    // moment (or jumps to it, when held already); outside, V is given back. After a pause V is left
+    // in the clip V plays.
+    const vp = ctx.vp;
+    const resumed = !!ctx.resumed;
+    ctx.resumed = false;
+    if (vp) {
+      const jumps = sheet.timeline.filter((c) => c.track === vp.track);
+      const ends = (sheet.ends ?? []).filter((e) => e.track === vp.track).map((e) => e.t);
+      const end = ends.length ? Math.max(...ends) : sheet.length;
+      const passed = (c) => c.t < from || (jumped && c.t === from);
+      const failed = (e) => {
+        if (run === this.run && !ctx.saidV) {
+          ctx.saidV = true;
+          this.set({ notes: [...(this.st.notes ?? []), `V did not start playing: ${e.message}`] });
+        }
+        return false;
+      };
+      if (jumps.some(passed) && from < end) {
+        if (!(resumed && ctx.vHeld)) void this.vq(ctx, () => this.takeV(ctx, run, entryAt(sheet, vp, from)).catch(failed));
+      } else void this.vq(ctx, () => this.freeV(ctx));
+      for (const cue of jumps) {
+        if (passed(cue)) continue;
+        const due = t0 + (cue.t - from) * 1000;
+        ctx.timers.push(
+          setTimeout(
+            () =>
+              void this.vq(ctx, async () => {
+                const late = Math.round(now() - due);
+                let error;
+                const ok = await this.takeV(ctx, run, cue.jump).catch((e) => {
+                  error = e.message;
+                  return failed(e);
+                });
+                if (run !== this.run) return;
+                this.set({ late: [...this.st.late, { t: cue.t, track: cue.track, jump: cue.jump, ms: late, ok, ...(error ? { error } : {}) }] });
+              }),
+            Math.max(0, due - now()),
+          ),
+        );
+      }
+      // A looping scene that V plays from its start to its end starts again at once: V is not given back between.
+      const loops = ctx.loop && end >= sheet.length - 0.001 && jumps[0]?.t <= 0.001;
+      if (end > from && !loops) ctx.timers.push(setTimeout(() => run === this.run && void this.vq(ctx, () => this.freeV(ctx)), Math.max(0, t0 + (end - from) * 1000 - now())));
+    }
     for (const cue of sheet.timeline) {
+      // V's jumps are set above.
+      if (cue.track === sheet.player?.track) continue;
       // A cue at the moment itself restarts its clip after the warm-up; after a seek the actor has just jumped to it.
       if (cue.t < from || (jumped && cue.t === from)) continue;
       const due = t0 + (cue.t - from) * 1000;
@@ -482,6 +577,7 @@ export class Player {
     // The end: the cast holds its last clips, looping, until Stop. A looping play starts again.
     const nobody = !sheet.cast.length;
     ctx.timers.push(
+      // (V is given back at the end of V's last clip, which is the scene's end at the latest.)
       setTimeout(() => {
         if (run !== this.run) return;
         if (ctx.loop) void this.seek(0);
@@ -583,6 +679,7 @@ export class Player {
     const ctx = this.ctx;
     if (!ctx?.sheet || this.st.state !== "paused") return false;
     // No lead: the scene's time goes on from exactly where it stood, so the playhead does not step back.
+    ctx.resumed = true;
     this.begin(ctx, this.run, this.st.pausedAt ?? 0, true, 0);
     return true;
   }
@@ -684,15 +781,36 @@ export class Player {
         }
       }
 
-      // 1. Write: one workspot for each actor. One whose clips have not changed is not written again.
-      const todo = sheet.cast.filter((m) => this.written.get(nameOf(sheet, m))?.from !== fromOf(m));
-      if (sheet.cast.length) this.set({ text: todo.length ? `Writing ${todo.length} workspot${todo.length === 1 ? "" : "s"}` : "The workspots are as they were" });
+      // V as an actor: V's clips are made for one of V's two bodies, each with its own skeleton. With
+      // the other V in the game, or no way to tell, V's track is left out and the rest plays.
+      let vp = sheet.player;
+      if (vp) {
+        let why;
+        if (!this.deps.body || !world.useWorkspot) why = "V's track is left out: this EDGEdirector cannot direct V.";
+        else {
+          const body = await step(Promise.resolve().then(() => this.deps.body()).catch(() => undefined));
+          const named = (b) => (b === "wa" ? "feminine" : "masculine");
+          if (body !== "wa" && body !== "ma") why = "V's track is left out: V was not found. Load a save first.";
+          else if (body !== vp.body) why = `V's track is left out: its clips are made for V's ${named(vp.body)} body, and the V in the game has the ${named(body)} one.`;
+        }
+        if (why) {
+          vp = undefined;
+          if (!sheet.cast.length && !sheet.weather?.length && !sheet.sounds?.length && !sheet.shots?.length) throw new Error(why);
+          this.set({ notes: [...(this.st.notes ?? []), why] });
+        }
+      }
+
+      // 1. Write: one workspot for each actor, V among them. One whose clips have not changed is not written again.
+      const members = [...sheet.cast, ...(vp ? [vp] : [])];
+      const todo = members.filter((m) => this.written.get(nameOf(sheet, m))?.from !== fromOf(m));
+      if (members.length) this.set({ text: todo.length ? `Writing ${todo.length} workspot${todo.length === 1 ? "" : "s"}` : "The workspots are as they were" });
       for (const m of todo) {
         const name = nameOf(sheet, m);
         // The game takes the new files in one swap, with the last one written.
         const w = await step(world.writeWorkspot(name, { rig: m.rig, clips: m.clips.map((c) => ({ set: c.set, anim: c.anim, name: c.name, loop: true })), swap: m === todo[todo.length - 1] }));
         this.written.set(name, { from: fromOf(m), path: w.path });
       }
+      if (vp) ctx.vp = { ...vp, path: this.written.get(nameOf(sheet, vp)).path };
 
       // Lines: the scene's own lines archive is swapped into the game, replacing the one of the same
       // name, unless the game has it already. No line's scene runs now: the play before was stopped,
@@ -727,7 +845,7 @@ export class Player {
       const onSet = sheet.anchor?.mode === "set";
       if (onSet && !Array.isArray(stage?.origin)) throw new Error("The scene plays on a set, and the set did not come with it.");
       // A scene with nobody in it and no shot (weather or sound alone) needs no place.
-      const placed = sheet.cast.length > 0 || (sheet.shots?.length ?? 0) > 0;
+      const placed = sheet.cast.length > 0 || (sheet.shots?.length ?? 0) > 0 || !!vp?.at;
       const v = onSet || sheet.anchor?.mode === "world" || !placed ? null : await step(this.deps.player());
       ctx.frame = placed ? frameOf(sheet, stage, v) : undefined;
       ctx.v = v;
@@ -774,6 +892,18 @@ export class Player {
             for (const c of ctx.cams.splice(0)) await Promise.resolve().then(() => cameras.remove(c)).catch(() => false);
             this.set({ notes: [...(this.st.notes ?? []), `The shots are left out: a camera could not be made: ${e.message}`] });
           }
+        }
+      }
+      // V as an actor: in a scene with a place of its own V is moved to V's mark, once the set and
+      // the cast are there. In a scene in front of V there is no mark: V is at the viewpoint already.
+      if (vp?.at) {
+        const to = placeOf(ctx.frame, vp.at);
+        try {
+          if (!this.deps.teleport) throw new Error("this EDGEdirector cannot move V");
+          await step(this.deps.teleport({ ...to.position, yaw: to.yaw }));
+        } catch (e) {
+          if (e === Abandoned) throw e;
+          this.set({ notes: [...(this.st.notes ?? []), `V was not moved to V's mark, and plays where V stands: ${e.message}`] });
         }
       }
       if (sheet.cast.length) {

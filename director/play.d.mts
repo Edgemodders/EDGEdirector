@@ -21,6 +21,7 @@ export interface PlayerState {
   length?: number;
   late?: { t: number; track: string; jump: string; ms: number; ok: boolean }[];
   notes?: string[];
+  holdsV?: boolean;
   moves?: { t: number; steps: number; avgMs: number; worstMs: number }[];
   error?: string;
 }
