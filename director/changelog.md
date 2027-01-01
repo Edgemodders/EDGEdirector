@@ -17,6 +17,10 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **Changed**
 
+- A press on a lane's clips in the strip goes to that moment, as a press on the seconds above it does.
+- A scene that is playing (sent from VS Code with its set) no longer shows the line that it cannot play, and **Start Again** works for it.
+- A set's paths are no longer listed as things the game does not have: a path is a line for the camera, not an object.
+- The state file is written again a moment later when another program had it open.
 - The window's **In the game** list now also has the notes of the play that is in the game, first and in yellow: what was left out or could not be done this time (the lines left out and why, a sound file that is missing, a weather that was not set). They were kept and not shown.
 - A scene with spoken lines opens here: each actor's line lane shows in the strip under the actor, with the lines' words. The lines do not play in the game yet, and the scene's notes say so. An older app refuses such a scene as one it cannot read.
 

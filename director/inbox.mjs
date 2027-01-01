@@ -13,11 +13,22 @@ export const playDir = () => path.join(process.env.LOCALAPPDATA || path.join(os.
 /** Writes a file whole: a reader never sees half of it. */
 export function put(dir, name, value) {
   const tmp = path.join(dir, `${name}.${process.pid}.tmp`);
+  const swap = () => fs.renameSync(tmp, path.join(dir, name));
   try {
     fs.writeFileSync(tmp, JSON.stringify(value));
-    fs.renameSync(tmp, path.join(dir, name));
+    swap();
   } catch (e) {
-    console.log(`EDGEdirector: could not write ${name}: ${e.message}`);
+    // A reader that has the file open for a moment refuses the swap on Windows (EPERM, EBUSY): once
+    // more a little later, with what was written. Only a second failure is said.
+    if (e.code !== "EPERM" && e.code !== "EBUSY" && e.code !== "EACCES") return void console.log(`EDGEdirector: could not write ${name}: ${e.message}`);
+    setTimeout(() => {
+      try {
+        if (fs.existsSync(tmp)) swap();
+      } catch (again) {
+        console.log(`EDGEdirector: could not write ${name}: ${again.message}`);
+        fs.rmSync(tmp, { force: true });
+      }
+    }, 150);
   }
 }
 

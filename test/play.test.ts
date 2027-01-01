@@ -59,10 +59,10 @@ test("the cast stands in front of V, or where the set has it", () => {
   assert.deepEqual([east.t1.position, east.t1.yaw], [{ x: 103, y: 201, z: 5 }, 90]);
   assert.throws(() => placements(sheet(), undefined, null), /load a save/);
   // On a set: metres east and north of the origin, at the height the set gives the person.
-  const stage = { origin: [10, 20, 3], from: { t1: "ana_spot" }, scene: { name: "Alley", objects: [{ id: "ana_spot", transform: { position: [9, 20, 3.5] } }, { id: "crate" }] } };
+  const stage = { origin: [10, 20, 3], from: { t1: "ana_spot" }, scene: { name: "Alley", objects: [{ id: "ana_spot", transform: { position: [9, 20, 3.5] } }, { id: "crate" }, { id: "rail", kind: "path" }] } };
   const on = placements(sheet({ anchor: { mode: "set" } as CueSheet["anchor"] }), stage, null);
   assert.deepEqual(on, { t1: { position: { x: 9, y: 20, z: 3.5 }, yaw: 180 }, t2: { position: { x: 11, y: 22, z: 3 }, yaw: 90 } });
-  // The game is given the set without the people the scene directs.
+  // The game is given the set without the people the scene directs, and without its paths, which are never things in the game.
   assert.deepEqual(sceneFor(stage, sheet()).objects.map((o) => o.id), ["crate"]);
   assert.equal(slug("Alley talk!"), "alley_talk");
   assert.match(refusal({ cues: 2 }) ?? "", /not a cue sheet/);

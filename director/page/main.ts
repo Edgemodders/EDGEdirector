@@ -77,7 +77,7 @@ function drawScene(s: Snapshot) {
     $("moves").hidden = !!who.placed;
     for (const b of document.querySelectorAll<HTMLElement>("#moves rn-button")) setOff(b, !!v.unsaved);
   }
-  $("why").hidden = !v.why;
+  $("why").hidden = !v.why || mine();
   $("why").textContent = v.why ?? "";
   // The ruler: a mark every second, or fewer for a long scene.
   const step = v.length > 60 ? 10 : v.length > 20 ? 5 : v.length > 8 ? 2 : 1;
@@ -200,7 +200,9 @@ function drawTransport(s: Snapshot) {
   setOff($("pause"), !here || !["playing", "paused"].includes(s.play.state));
   setOff($("play"), !s.view || !!s.view.why || here);
   setOff($("stop"), !Active.includes(s.play.state));
-  setOff($("restart"), !s.view || !!s.view.why || busy);
+  // A scene that plays now (sent from VS Code with its set, say) is not told that it cannot play: the line and Start Again go by what is in the game.
+  $("why").hidden = !s.view?.why || here;
+  setOff($("restart"), !s.view || (!!s.view.why && !here) || busy);
   const loop = $("loop");
   if (here && s.play.loop) loop.setAttribute("checked", "");
   else if (here) loop.removeAttribute("checked");
@@ -359,6 +361,14 @@ $("ruler").addEventListener("pointerup", (e) => {
   from = momentAt(e);
   // With the scene in the game, the cast goes to that moment; with none, the next Play starts there.
   if (mine() && ["playing", "ended", "paused"].includes(state!.play.state)) post({ type: "seek", t: from });
+  tick();
+});
+
+// A press on a lane's clips, under the ruler, goes to that moment too: the strip is one timeline.
+$("lanes").addEventListener("click", (e) => {
+  if (!state?.view || !(e.target instanceof Element) || !e.target.closest(".lane-clips")) return;
+  from = momentAt(e as PointerEvent);
+  if (mine() && ["playing", "ended", "paused"].includes(state.play.state)) post({ type: "seek", t: from });
   tick();
 });
 

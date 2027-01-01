@@ -76,7 +76,8 @@ export function placements(sheet, stage, v) {
 /** The set as the game is given it: without the people the cue sheet directs, who are spawned with their workspots. */
 export function sceneFor(stage, sheet) {
   const directed = new Set(sheet.cast.map((m) => stage.from?.[m.track]).filter(Boolean));
-  return { ...stage.scene, objects: (stage.scene?.objects ?? []).filter((ob) => !directed.has(ob.id)) };
+  // A path is a line for the editor and the camera, never a thing in the game: left out too, so the game is not asked for it.
+  return { ...stage.scene, objects: (stage.scene?.objects ?? []).filter((ob) => !directed.has(ob.id) && ob.kind !== "path") };
 }
 
 /** What is wrong with a request, in words; undefined when it can be played. */

@@ -730,6 +730,10 @@ EDGEdirector 0.0.90 with the game app 0.14.0, built 2026-12-30 (keys from the vi
 | 17 | **Look:** with Through the Camera off, is the camera's way through a moving shot clear: where it starts, where it goes, and which way it looks at each key? | The owner's yes or no, from the script's picture |
 | 18 | (0.0.91) With Through the Camera on, play a moving shot whose lens changes, and read the preview's line | The lens in "Camera: Shot 1 ...°, moving" follows the lens on its way |
 | 19 | (0.0.91) With Through the Camera off and a key high above the actors, press **Frame** | The camera shapes and the way are inside the picture |
+| 20 | (The game app 0.14.3, with 0.0.98) In the stand-in's window, with a scene open and nothing playing, press on a clip's bar in the strip; then press **Play**. While it plays, press on a clip's bar again | The playhead goes to the pressed moment, and Play starts there. While it plays the stand-in prints the cast's jumps for that moment, as after a press on the seconds above the strip |
+| 21 | (0.14.3) Play in Game, from the editor, a scene on a set that the stand-in cannot find by itself (a set in a project folder it does not know). Read the stand-in's window while it plays | No red line says the scene cannot play, and **Start Again** is not greyed. After Stop the line is back |
+| 22 | (0.14.3) Play a scene on a set that has a path | The stand-in's `load` line does not name the path, and the window's notes have no line about a path not being in the game |
+| 23 | (0.14.3) While a scene plays, hold `state.json` in the play folder open from another program for a moment, several times | No "could not write state.json" line, or at most after a second failure; the file is current a moment later |
 
 | Round | When | Who | Result |
 |---|---|---|---|
