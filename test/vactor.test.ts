@@ -49,7 +49,7 @@ function fakeWorld(answers: { use?: { started: boolean; why?: string } } = {}) {
   };
   return { world, calls, ofV: () => calls.filter((c) => c[1] === "player").map((c) => [c[0], c[0] === "use" ? (c[2] as { entry: string }).entry : c[2]]) };
 }
-const make = (world: unknown, more: Record<string, unknown> = {}) => new Player({ world, player: async () => V, body: async () => "wa", warmMs: 5, leadMs: 5, ...more });
+const make = (world: unknown, more: Record<string, unknown> = {}) => new Player({ world, player: async () => V, body: async () => "wa", warmMs: 5, leadMs: 5, vLeadMs: 0, ...more });
 const ended = async (player: Player) => {
   for (let i = 0; i < 150 && player.state().state !== "ended"; i++) await soon(20);
   await soon(30);
@@ -115,6 +115,37 @@ test("Stop gives V back at once, and a play from the middle takes V into the cli
   await soon(40);
   assert.deepEqual(ofV(), []);
   await player.stop();
+});
+
+test("V is taken a little before V's first clip, and the jumps after it keep their time", async () => {
+  // V's clips at 0.3 s and 0.5 s, taken 0.2 s early: the take comes about 0.1 s in, the jump at 0.5 s.
+  const { world, calls } = fakeWorld();
+  const times: [string, number][] = [];
+  const start = Date.now();
+  const w = world as unknown as Record<string, (...a: unknown[]) => unknown>;
+  for (const name of ["useWorkspot", "jumpWorkspot"]) {
+    const was = w[name];
+    w[name] = (...a: unknown[]) => {
+      if (a[0] === "player") times.push([name, Date.now() - start]);
+      return was(...a);
+    };
+  }
+  const player = make(world, { vLeadMs: 200 });
+  const late = sheet({
+    length: 0.7,
+    timeline: [{ t: 0, track: "t1", jump: "c1" }, { t: 0.3, track: "t2", jump: "v1" }, { t: 0.5, track: "t2", jump: "v2" }],
+    ends: [{ t: 0.4, track: "t2" }, { t: 0.65, track: "t2" }],
+  });
+  await player.play({ id: "p1", sheet: late });
+  const began = Date.now() - start;
+  await ended(player);
+  assert.deepEqual(times.map((t) => t[0]), ["useWorkspot", "jumpWorkspot"]);
+  const [take, jump] = times.map((t) => t[1] - began);
+  // Generous bounds, for a busy PC: the take well before 0.3 s, the jump not before 0.5 s, and 0.3 s or more apart.
+  assert.ok(take < 250, `the take came ${take} ms in`);
+  assert.ok(jump >= 480, `the jump came ${jump} ms in`);
+  assert.ok(jump - take >= 300, `the two were ${jump - take} ms apart`);
+  assert.equal(calls.filter((c) => c[0] === "free").length, 1);
 });
 
 test("the other body, or a V the game does not give: V's track is left out and the rest plays", async () => {

@@ -205,7 +205,7 @@ export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; note
         notes.push({
           kind: "player",
           track: lane.id,
-          text: `In the game the real V plays this: V is held from V's first clip to the end of V's last (no walking, no weapon; the player can look round), and is seen through V's own eyes unless a shot is on.${placed ? " At Play V is moved to V's mark." : " V stands at the viewpoint."} It plays only when the V in the game has this body.`,
+          text: `In the game the real V plays this: V is held from about a second before V's first clip to the end of V's last (no walking, no weapon; the player can look round), and is seen through V's own eyes unless a shot is on.${placed ? " At Play V is moved to V's mark." : " V stands at the viewpoint."} It plays only when the V in the game has this body.`,
         });
       } else cast.push(member);
       // A clip's end holds when no played clip starts there: before a gap, and at the last clip.

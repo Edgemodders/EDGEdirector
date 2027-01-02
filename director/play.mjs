@@ -109,6 +109,7 @@ const Abandoned = Symbol("abandoned");
  *   deps.body     optional: async () => "wa" or "ma", the body of the V in the game (V as an actor);
  *                 without it V's track is left out. V plays through `world.useWorkspot("player", ...)`
  *   deps.teleport optional: async ({ x, y, z, yaw }) moves V, to V's mark in a scene with a place
+ *   deps.vLeadMs  how long before V's first clip V is taken, since taking V costs the game about a second (900)
  *   deps.warmMs   how long the cast is given after its first play, for the T pose to pass (1500)
  *   deps.leadMs   from the last step to the scene's start (300)
  */
@@ -474,11 +475,18 @@ export class Player {
         return false;
       };
       if (jumps.some(passed) && from < end) {
+        // (No lead here: the moment is inside V's clips already.)
         if (!(resumed && ctx.vHeld)) void this.vq(ctx, () => this.takeV(ctx, run, entryAt(sheet, vp, from)).catch(failed));
       } else void this.vq(ctx, () => this.freeV(ctx));
+      // Taking V costs the game about a second before V's clip moves (Test O: 0.8 to 1 s), where a
+      // jump lands at once. So the jump that takes V is sent that much early (`deps.vLeadMs`), as far
+      // as the time before it allows: V's first clip then starts on its time, and V is held from
+      // about a second before it.
+      const inside = jumps.some(passed) && from < end;
+      const takes = inside ? undefined : jumps.find((c) => !passed(c));
       for (const cue of jumps) {
         if (passed(cue)) continue;
-        const due = t0 + (cue.t - from) * 1000;
+        const due = t0 + (cue.t - from) * 1000 - (cue === takes ? (this.deps.vLeadMs ?? 900) : 0);
         ctx.timers.push(
           setTimeout(
             () =>
