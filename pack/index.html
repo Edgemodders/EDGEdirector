@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scenes</title>
+<script src="rednode://ui/rednode-ui.js"></script>
+<script type="importmap">{ "imports": { "rednode": "rednode://sdk/index.js" } }</script>
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; background: transparent; overflow: hidden; }
+  rn-window { position: absolute; inset: 0; }
+  #app { display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--rn-fg, #eee); font: 13px var(--rn-font, system-ui, sans-serif); }
+  [hidden] { display: none !important; }
+  .dim, #status, .how { font-family: var(--rn-mono, monospace); font-size: 11px; color: var(--rn-dim, #999); }
+  #status { padding: 0 0 8px; color: var(--rn-fg, #eee); }
+  #status.bad { color: var(--rn-danger, #ff5e5e); }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid transparent; border-bottom-color: var(--rn-line, #333); }
+  .row.on { border-color: var(--rn-accent, #f2e600); }
+  .row .what { flex: 1; min-width: 0; }
+  .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .note { padding: 4px 8px; font-size: 12px; color: var(--rn-accent, #f2e600); }
+  #foot { padding-top: 6px; }
+</style>
+</head>
+<body>
+<rn-window id="win" title="Scenes" draggable closable>
+  <div id="app">
+    <div id="status" role="status">Starting...</div>
+    <div class="scroll" id="list"></div>
+    <div id="notes"></div>
+    <div id="foot" class="dim"></div>
+  </div>
+</rn-window>
+<script type="module" src="app.js"></script>
+</body>
+</html>

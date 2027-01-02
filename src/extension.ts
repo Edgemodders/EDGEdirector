@@ -6,7 +6,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { defaultCacheDir } from "./core/config";
-import { deskDir, deskSequence, fileName, listDesk, newScene, newSequence, renameScene, type DeskScene } from "./desk";
+import { deskDir, deskSceneOf, deskSequence, fileName, listDesk, newScene, newSequence, renameScene, type DeskScene } from "./desk";
 import { DeskView, type DeskItem } from "./deskView";
 import { marked } from "./viewFilter";
 import { pickActor } from "./actorPicker";
@@ -19,7 +19,7 @@ import { pickLine, pickVoice } from "./linePicker";
 import { linesCurrent, linesFor, linesState, writeLines } from "./lineFiles";
 import { clipsDir, clipsFor, clipsState, madeAtHand, madeIds, writeClips } from "./clipFiles";
 import { callOf } from "./core/lipsyncLines";
-import { addAnimClip, addSeqClip, EditError, findClip, findTrack, newDoc, refreshSeqs, linkState, replaceWithSeq, runOf, seqOf, setActor, unfit, type Actor, type SceneDoc, type SeqRef } from "./doc";
+import { addAnimClip, addSeqClip, EditError, findClip, findTrack, newDoc, parseDoc, refreshSeqs, linkState, replaceWithSeq, runOf, seqOf, setActor, unfit, type Actor, type SceneDoc, type SeqRef } from "./doc";
 import { rigName } from "./core/entity";
 import { isSeqFile, newSeq } from "./seq";
 import { makeApi, type EDGEdirectorApi } from "./api";
@@ -30,6 +30,10 @@ import { cuesOf, playable } from "./cues";
 import { ChannelError, RednodeNeeded } from "./channel";
 import { appsDir, askState, DirectorDownload, DirectorVersion, install, installState, lineOf, PlayerId, playerVersion, playId, ready, sendPlay, sendStop, soundsFor, stageFor, writeRoots, writeUnsaved, type PlayState } from "./play";
 import { Game } from "./game";
+import { formatPack, parsePack, type PackScene } from "./pack";
+import { listPacks, newPackFile, type DeskPack } from "./packDesk";
+import { PackEditorProvider, PackViewType, shownName, type PackHost } from "./packEditor";
+import { packedDir, writePack } from "./packFiles";
 import { castLabel } from "./core/cast";
 import { findMade, libraryRoot } from "./core/made";
 import { addSetPeople, chooseSet, freshPeople, linkTo, parseSet, removeSet, setOf, stageOf, syncSet, type SetPerson } from "./set";
@@ -1429,6 +1433,151 @@ ${(e as Error).message}` },
   );
 
   // What the other EDGE tools may call (docs/api.md).
+  // Packing scenes into a mod (docs/pack.md): the pack's page, and the commands that make and open a pack.
+  const sceneFileOf = (scene: PackScene): string | undefined => {
+    const onDesk = scene.desk ? listDesk().find((s) => s.kind !== "sequence" && s.id === scene.desk) : undefined;
+    return onDesk?.file ?? (fs.existsSync(scene.file) ? scene.file : undefined);
+  };
+  const packHost: PackHost = {
+    facts(scene) {
+      const file = sceneFileOf(scene);
+      if (!file) return { name: shownName(scene), found: false, placed: false };
+      try {
+        const doc = parseDoc(fs.readFileSync(file, "utf8"));
+        return { name: doc.name, found: true, placed: doc.anchor.mode === "world" || doc.anchor.mode === "set" };
+      } catch {
+        return { name: shownName(scene), found: false, placed: false };
+      }
+    },
+    async pick(pack) {
+      const taken = new Set(pack.scenes.map((s) => (sceneFileOf(s) ?? s.file).toLowerCase()));
+      const scenesOnDesk = listDesk().filter((s) => s.kind !== "sequence" && !taken.has(s.file.toLowerCase()));
+      type Row = vscode.QuickPickItem & { scene?: DeskScene; browse?: true };
+      const rows: Row[] = [...scenesOnDesk.map((scene): Row => ({ label: scene.name, description: "on the Desk", scene })), { label: "Browse for a scene file...", browse: true }];
+      const picked = await vscode.window.showQuickPick(rows, { title: `Add a scene to ${pack.name}`, placeHolder: "A scene to pack into the mod" });
+      if (!picked) return undefined;
+      if (picked.scene) return { file: picked.scene.file, desk: picked.scene.id, start: { kind: "window" } };
+      const file = (await vscode.window.showOpenDialog({ title: "A scene to pack into the mod", canSelectMany: false, openLabel: "Add the Scene", filters: { "EDGEdirector scenes": ["edgedir"] } }))?.[0];
+      if (!file) return undefined;
+      if (taken.has(file.fsPath.toLowerCase())) return void warn("that scene is in the mod already."), undefined;
+      return { file: file.fsPath, start: { kind: "window" } };
+    },
+    async pack(file, pack, overwrite) {
+      // A scene open with unsaved changes is packed as it is on disk: said before, not after.
+      const unsaved = pack.scenes.map((s) => sceneFileOf(s)).filter((f): f is string => !!f && vscode.workspace.textDocuments.some((d) => d.isDirty && d.uri.scheme === "file" && d.uri.fsPath.toLowerCase() === f.toLowerCase()));
+      if (unsaved.length) throw new Error(`Save ${unsaved.length === 1 ? `"${path.basename(unsaved[0], path.extname(unsaved[0]))}"` : `${unsaved.length} scenes`} first: a mod is packed from the saved scenes`);
+      const { project, library } = game.made(true);
+      const api = await quest();
+      const bridge = await game.bridge();
+      const report = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `EDGEdirector: packing ${pack.name}` }, () =>
+        writePack(file, pack, {
+          runtimeDir: path.join(context.extensionPath, "dist", "pack-runtime"),
+          edgedirector: String(context.extension.packageJSON.version),
+          resolve: sceneFileOf,
+          read: (f) => parseDoc(fs.readFileSync(f, "utf8")),
+          find: (id) => findMade(id, project, library),
+          setText: (doc) => {
+            const link = setOf(doc);
+            const { library: lib, project: proj } = roots();
+            const setFile = link ? fileOf(link, lib, proj?.dir) : undefined;
+            return setFile && fs.existsSync(setFile) ? fs.readFileSync(setFile, "utf8") : undefined;
+          },
+          ...(api
+            ? {
+                writer: async (request) => {
+                  const r = await (api as unknown as { writeSpeakingFiles(request: unknown): Promise<{ files?: string[]; errors?: string[]; warnings?: string[] }> }).writeSpeakingFiles(request);
+                  return { files: r.files ?? [], errors: r.errors ?? [], warnings: r.warnings ?? [] };
+                },
+              }
+            : {}),
+          packer: (dir, outDir, name) => bridge.pack(dir, outDir, name),
+          overwrite,
+        }),
+      );
+      game.note(report.state === "packed" ? `Pack: ${pack.name} ${pack.version} is packed: ${report.zip} (${report.files} files)` : `Pack: ${pack.name} was not packed: ${report.errors.join("; ")}`);
+      return report;
+    },
+    reveal: (zip) => void vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(zip)),
+    async deck(zip) {
+      // EDGEdeck has no call that takes a file yet: its own Add a Mod is opened, with the zip's path on the clipboard.
+      const commands = await vscode.commands.getCommands(true);
+      if (!commands.includes("edgedeck.addMod")) return void warn("EDGEdeck is not installed in this editor. The zip installs with any mod manager, or by extracting it into the game's folder.");
+      await vscode.env.clipboard.writeText(zip);
+      void vscode.window.showInformationMessage("EDGEdirector: the zip's path is on the clipboard. Paste it into EDGEdeck's Add a Mod. Nothing is deployed until you deploy in EDGEdeck.");
+      await vscode.commands.executeCommand("edgedeck.addMod");
+    },
+  };
+  const openPack = (uri: vscode.Uri) => vscode.commands.executeCommand("vscode.openWith", uri, PackViewType);
+  const askPackName = (first = "") =>
+    vscode.window.showInputBox({
+      title: "Pack into a Mod",
+      prompt: "A name for the mod, as a player will read it. Its scenes are packed into one zip a player installs.",
+      value: first,
+      validateInput: (v) => {
+        try {
+          fileName(v);
+          return undefined;
+        } catch (e) {
+          return (e as Error).message;
+        }
+      },
+    });
+  context.subscriptions.push(
+    vscode.window.registerCustomEditorProvider(PackViewType, new PackEditorProvider(context, packHost), { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.commands.registerCommand("edgedirector.openPack", (uri?: vscode.Uri) => (uri ? openPack(uri) : undefined)),
+    // Pack into a Mod: from a scene's row on the Desk, from the open scene, or with no scene at all.
+    vscode.commands.registerCommand("edgedirector.packMod", async (item: unknown) => {
+      try {
+        const row = sceneOf(item);
+        const front = row ? undefined : scenes.current();
+        const scene: PackScene | undefined =
+          row && row.kind !== "sequence"
+            ? { file: row.file, desk: row.id, start: { kind: "window" } }
+            : front && front.document.uri.scheme === "file" && !isSeqFile(front.document.uri.path)
+              ? { file: front.document.uri.fsPath, ...(deskSceneOf(front.document.uri.fsPath) ? { desk: deskSceneOf(front.document.uri.fsPath)!.id } : {}), start: { kind: "window" } }
+              : undefined;
+        const packs = listPacks();
+        type Row = vscode.QuickPickItem & { pack?: DeskPack };
+        let target: DeskPack | undefined;
+        if (packs.length) {
+          const rows: Row[] = [{ label: "A new mod...", description: scene ? "with this scene" : "" }, ...packs.map((pack): Row => ({ label: pack.name, description: scene ? "add this scene to it" : "open it", pack }))];
+          const picked = await vscode.window.showQuickPick(rows, { title: "Pack into a Mod", placeHolder: scene ? "Which mod takes this scene?" : "Which mod?" });
+          if (!picked) return;
+          target = picked.pack;
+        }
+        if (!target) {
+          const name = await askPackName(scene ? path.basename(scene.file, path.extname(scene.file)) : "");
+          if (name === undefined) return;
+          target = newPackFile(name, scene ? [scene] : []);
+        } else if (scene) {
+          const pack = parsePack(fs.readFileSync(target.file, "utf8"));
+          const same = (s: PackScene) => (s.desk && s.desk === scene.desk) || s.file.toLowerCase() === scene.file.toLowerCase();
+          if (!pack.scenes.some(same)) fs.writeFileSync(target.file, formatPack({ ...pack, scenes: [...pack.scenes, scene] }));
+        }
+        desk.refresh();
+        await openPack(vscode.Uri.file(target.file));
+      } catch (e) {
+        fail("Pack into a Mod", e);
+      }
+    }),
+    vscode.commands.registerCommand("edgedirector.deletePack", async (item: unknown) => {
+      const pack = item && (item as DeskItem).kind === "pack" ? (item as { pack: DeskPack }).pack : undefined;
+      if (!pack) return;
+      const go = await vscode.window.showWarningMessage(`Delete the mod "${pack.name}" from the Desk?`, { modal: true, detail: "Its list of scenes goes to the Recycle Bin. The scenes themselves stay, and so do the zips already packed." }, "Delete");
+      if (go !== "Delete") return;
+      try {
+        await vscode.workspace.fs.delete(vscode.Uri.file(pack.file), { useTrash: true });
+      } catch (e) {
+        fail("Delete Mod", e);
+      }
+      desk.refresh();
+    }),
+    vscode.commands.registerCommand("edgedirector.revealPack", (item: unknown) => {
+      const pack = item && (item as DeskItem).kind === "pack" ? (item as { pack: DeskPack }).pack : undefined;
+      if (pack) return vscode.commands.executeCommand("revealFileInOS", vscode.Uri.file(fs.existsSync(packedDir(pack.file)) ? packedDir(pack.file) : pack.file));
+    }),
+  );
+
   return makeApi(String(context.extension.packageJSON.version), game);
 }
 

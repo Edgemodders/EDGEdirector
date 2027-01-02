@@ -133,9 +133,10 @@ const num = (n: number) => String(Number(n.toFixed(3)));
  * characters as its actor, is not muted, and has a clip the game can play. Each such clip is one
  * looping workspot entry and one jump at its start; what ends a clip is the next clip's jump.
  * `made` is the made animations whose game files are at hand; one that is not among them is left
- * out, and said.
+ * out, and said. `lines` is how many lines the scene may speak (the game app's slots unless given:
+ * a packed mod has no such limit).
  */
-export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; notes: GameNote[] } {
+export function cuesOf(doc: SceneDoc, made?: MadeClips, lines?: number): { sheet: CueSheet; notes: GameNote[] } {
   const cast: CastMember[] = [];
   let player: CueSheet["player"];
   const timeline: Cue[] = [];
@@ -232,7 +233,7 @@ export function cuesOf(doc: SceneDoc, made?: MadeClips): { sheet: CueSheet; note
   // Lines: each spoken line in its slot, for a speaker who is in the cast, who then carries a tag
   // the line's scene finds them by (LN3). The game app plays none of them yet (LN4).
   for (const n of lineNotes(doc)) notes.push({ kind: "line", track: n.track, ...(n.clip ? { clip: n.clip } : {}), text: n.text });
-  const spoken = spokenLines(doc);
+  const spoken = spokenLines(doc, lines);
   for (const n of spoken.left) notes.push({ kind: "line", track: n.lane, clip: n.clip, text: n.text });
   const said: LineCue[] = [];
   for (const l of spoken.lines) {

@@ -4,12 +4,20 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { deskSceneOf, listDesk, type DeskScene } from "./desk";
+import { listPacks, type DeskPack } from "./packDesk";
 import { emptiedRow, OpenRows, ViewFilter } from "./viewFilter";
 
 const RecentKey = "edgedirector.recentScenes";
 const RecentMax = 20;
 
-export type DeskItem = { kind: "scene"; scene: DeskScene } | { kind: "seqGroup" } | { kind: "recentGroup" } | { kind: "recent"; file: string } | { kind: "note"; text: string };
+export type DeskItem =
+  | { kind: "scene"; scene: DeskScene }
+  | { kind: "seqGroup" }
+  | { kind: "packGroup" }
+  | { kind: "pack"; pack: DeskPack }
+  | { kind: "recentGroup" }
+  | { kind: "recent"; file: string }
+  | { kind: "note"; text: string };
 
 export class DeskView implements vscode.TreeDataProvider<DeskItem> {
   private readonly changed = new vscode.EventEmitter<void>();
@@ -18,7 +26,7 @@ export class DeskView implements vscode.TreeDataProvider<DeskItem> {
   readonly filter = new ViewFilter("edgedirector.deskFiltered", "the Desk", () => this.changed.fire());
   /** Whether Sequences and Recent are open, kept through a filter. */
   readonly rows = new OpenRows<DeskItem>(
-    (item) => (item.kind === "seqGroup" || item.kind === "recentGroup" ? item.kind : undefined),
+    (item) => (item.kind === "seqGroup" || item.kind === "recentGroup" || item.kind === "packGroup" ? item.kind : undefined),
     () => this.filter.on,
   );
 
@@ -61,15 +69,20 @@ export class DeskView implements vscode.TreeDataProvider<DeskItem> {
     const every = listDesk();
     const all = every.filter((s) => this.filter.test(s.name));
     if (item?.kind === "seqGroup") return all.filter((s) => s.kind === "sequence").map((scene) => ({ kind: "scene", scene }));
+    // Mods: the packs (docs/pack.md), each a list of scenes packed into one zip a player installs.
+    const everyPack = listPacks();
+    const packs = everyPack.filter((p) => this.filter.test(p.name));
+    if (item?.kind === "packGroup") return packs.map((pack) => ({ kind: "pack", pack }));
     if (item) return [];
-    const total = every.length + everyRecent.length;
-    const shown = all.length + recent.length;
+    const total = every.length + everyRecent.length + everyPack.length;
+    const shown = all.length + recent.length + packs.length;
     const what: [string, string] = ["scene", "scenes and sequences"];
     this.filter.report(shown, total, what);
     const none = this.filter.emptied(shown, total, what);
     if (none) return [{ kind: "note", text: none }];
     const scenes: DeskItem[] = all.filter((s) => s.kind !== "sequence").map((scene) => ({ kind: "scene", scene }));
     if (all.some((s) => s.kind === "sequence")) scenes.push({ kind: "seqGroup" });
+    if (packs.length) scenes.push({ kind: "packGroup" });
     return recent.length ? [...scenes, { kind: "recentGroup" }] : scenes;
   }
 
@@ -85,6 +98,22 @@ export class DeskView implements vscode.TreeDataProvider<DeskItem> {
       const t = new vscode.TreeItem("Sequences", this.rows.stateOf(item, true));
       t.id = `sequences${this.filter.on ? "|filtered" : ""}`;
       t.tooltip = "Runs of clips and transitions for one rig. Add to Track puts one on the selected actor track as a block";
+      return t;
+    }
+    if (item.kind === "packGroup") {
+      const t = new vscode.TreeItem("Mods", this.rows.stateOf(item, true));
+      t.id = `packs${this.filter.on ? "|filtered" : ""}`;
+      t.tooltip = "Scenes packed into a mod: one zip a player installs, which plays them with no EDGEdirector on their PC";
+      return t;
+    }
+    if (item.kind === "pack") {
+      const t = new vscode.TreeItem(item.pack.name);
+      t.iconPath = new vscode.ThemeIcon("package");
+      t.description = when(item.pack.modified);
+      t.tooltip = item.pack.file;
+      t.contextValue = "deskPack";
+      t.resourceUri = vscode.Uri.file(item.pack.file);
+      t.command = { command: "edgedirector.openPack", title: "Open", arguments: [vscode.Uri.file(item.pack.file)] };
       return t;
     }
     const file = item.kind === "scene" ? item.scene.file : item.file;

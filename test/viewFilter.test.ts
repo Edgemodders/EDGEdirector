@@ -174,7 +174,9 @@ test("every browsing view has Filter... and Clear the Filter, and the Animations
   const ignore = fs.readFileSync(".vscodeignore", "utf8").split(/\r?\n/);
   assert.ok(ignore.includes("dist/**"), ".vscodeignore must leave all of dist/ out");
   assert.ok(ignore.includes(".claude/**"), ".vscodeignore must leave a session's own settings out");
-  assert.deepEqual(ignore.filter((l) => l.startsWith("!dist/")).sort(), ["!dist/editor.js", "!dist/extension.js"]);
+  // The two bundles, and the six files of a packed mod's runtime (docs/pack.md): nothing else of dist/.
+  const runtime = ["LICENSE.txt", "app.js", "index.html", "mod.mjs", "runtime.json", "service.mjs"].map((f) => `!dist/pack-runtime/${f}`);
+  assert.deepEqual(ignore.filter((l) => l.startsWith("!dist/")).sort(), ["!dist/editor.js", "!dist/extension.js", ...runtime].sort());
   // No third verb: nothing is called Find.
   for (const c of commands.values()) assert.ok(!/\bfind\b/i.test(c.title), c.title);
 });

@@ -53,9 +53,10 @@ export interface Unspoken {
 /**
  * A scene's lines that can be written as game scenes, in time order, each in its slot, and the ones
  * that cannot with why. A line needs a speaker with a character, the game scene it comes from and
- * its voice (both kept when it is picked), and a slot.
+ * its voice (both kept when it is picked), and a slot. `max` is how many lines a scene may speak:
+ * the slots of the game app's phase, or any number in a packed mod, whose lines have scenes of their own.
  */
-export function spokenLines(doc: SceneDoc): { lines: Spoken[]; left: Unspoken[] } {
+export function spokenLines(doc: SceneDoc, max = Slots): { lines: Spoken[]; left: Unspoken[] } {
   const found: (Omit<Spoken, "slot"> & { c: Clip })[] = [];
   const left: Unspoken[] = [];
   for (const lane of doc.tracks) {
@@ -76,8 +77,8 @@ export function spokenLines(doc: SceneDoc): { lines: Spoken[]; left: Unspoken[] 
   found.sort((a, b) => a.t - b.t || clipEnd(a.c) - clipEnd(b.c));
   const lines: Spoken[] = [];
   found.forEach(({ c, ...l }, i) => {
-    if (i < Slots) lines.push({ ...l, slot: i + 1 });
-    else left.push({ lane: l.lane, clip: l.clip, text: `Left out of the game: a scene speaks ${Slots} lines at most, and "${lineLabel(c) ?? "this line"}" is line ${i + 1}.` });
+    if (i < max) lines.push({ ...l, slot: i + 1 });
+    else left.push({ lane: l.lane, clip: l.clip, text: `Left out of the game: a scene speaks ${max} lines at most, and "${lineLabel(c) ?? "this line"}" is line ${i + 1}.` });
   });
   return { lines, left };
 }

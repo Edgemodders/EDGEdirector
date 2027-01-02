@@ -24,12 +24,14 @@ New: Audio tracks: sound files with a waveform, and the game's own sounds, heard
 New: Spoken lines: an actor says one of the game's lines with lips, voice and subtitle while acting
 New: V as an actor: your own V plays clips made for V's skeleton, held for their length and given back after
 New: A camera track: shots, cuts, glides and shots that move, seen in the preview and played in the game
+New: Pack into a Mod: your scenes become one zip a player installs, with no EDGEdirector on their PC
 Needs: REDnode 0.81.0 or later with REDbridge and Codeware, and the game app's zip, for playing in the game
 Needs: Spoken lines need EDGEquest's release after 0.1.1, ArchiveXL and REDnode 0.105.3 or later
 -->
 
 **New**
 
+- **Pack into a Mod...** (on a scene's row on the Desk, and in the Command Palette): your scenes become one zip a player installs with a mod manager. The mod plays them itself, with its own small window (Play and Stop for each scene); a scene with a place can start by itself when V comes near; another mod can ask for a scene through the mod's service. It carries its own made clips, sound files, sets and spoken lines, under names that start with the mod's id, so two such mods sit side by side. A player needs REDnode with REDbridge and Codeware (and ArchiveXL for spoken lines), and no EDGEdirector. The Desk lists your mods under **Mods**; a mod's page keeps its scenes and how each starts, so packing again is one press. Not run in the game yet.
 - V as an actor, in the game: V's track plays on your own V. V's track now takes animations made for V's own skeleton (the game's own on it, and clips made for V in REDcode); an NPC's animation on V's track is marked as not fitting, since the game cannot play one on V. In the game V is held from about a second before V's first clip (so the clip starts on its time) to the end of V's last, with no walking and no weapon, and is free before and after; Stop gives V back. V is seen through V's own eyes unless a camera shot is on, and a shot shows V without a head. Needs the game app 0.15.0 and REDnode 0.81.0 or later. Known: after Stop the game takes about two seconds to give V back, and in a gap between two of V's clips V plays the first one again.
 
 - The camera track: each clip is a shot, with where the camera stands, where it looks (by its own angles, or at an actor), its lens, and a glide. The lens is the angle over the picture's height, as the game's camera takes it. **Shot from View** makes one from the preview's view as it stands. **Through the Camera** shows the scene as the shots cut and glide, and with a shot's clip selected, moving the view changes that shot; with it off, each shot is a small camera shape in the preview. In the game the view cuts or glides to each shot and comes back to V between shots; it needs the game app 0.13.0. In the game, by script on 2026-12-30: cuts, a glide and the view's return work.

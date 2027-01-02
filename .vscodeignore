@@ -20,7 +20,15 @@ dist-test/**
 dist/**
 !dist/extension.js
 !dist/editor.js
+# A packed mod's runtime (docs/pack.md): six files, copied into every mod the modder packs.
+!dist/pack-runtime/mod.mjs
+!dist/pack-runtime/app.js
+!dist/pack-runtime/index.html
+!dist/pack-runtime/service.mjs
+!dist/pack-runtime/LICENSE.txt
+!dist/pack-runtime/runtime.json
 director/**
+pack/**
 spikes/**
 node_modules/**
 esbuild.mjs

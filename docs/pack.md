@@ -4,7 +4,7 @@ title: Packing a scene into a mod
 
 # Packing a scene into a <span class="y">mod</span>
 
-**Status: a plan for the owner's review, written on 2027-01-02. Not agreed, nothing built.** The owner said that day that packing a scene into a mod is needed for the first release, and that it should be planned and built. Eight questions, PK1 to PK8, are at [the end](#questions-for-the-owner). This is the pack half of the design's D7; its other halves (scenes in the Library and in a project, baked tracks) are [not in this plan](#what-is-not-in-this-plan).
+**Status: agreed by the owner on 2027-01-02 ("yes", typed in EDGEdirector's session to "Do you agree to the packing plan, PK1 to PK8 as recommended?"). PK1 to PK3 were built the same day, EDGEdirector 0.0.107: unit tested, and a sample mod played against a stand-in; not run in the editor or in the game ([What is built](#what-is-built)).** The owner said that day that packing a scene into a mod is needed for the first release, and that it should be planned and built. The eight questions, PK1 to PK8, are at [the end](#questions-for-the-owner). This is the pack half of the design's D7; its other halves (scenes in the Library and in a project, baked tracks) are [not in this plan](#what-is-not-in-this-plan).
 
 Today a scene plays in the game only on the PC it was made on: EDGEdirector's app in the game reads the modder's own Desk. This plan makes a mod out of scenes: one file a player installs, which plays them with no VS Code, no Desk and no EDGEdirector on that PC.
 
@@ -47,7 +47,7 @@ The game's own animations, characters, sounds and lines are named, never copied:
 
 ### The runtime
 
-A second small REDnode package is built beside the game app, from the same code: `play.mjs`, the cameras, the sounds. It reads the scenes in its own folder, not a Desk. It is built with the extension and shipped inside it (about 100 KB), and Pack copies it into each mod. So a packed mod is whole: the player needs REDnode, and not EDGEdirector's game app.
+A second small REDnode package is built beside the game app, from the same code: `play.mjs`, the cameras, the sounds. It reads the scenes in its own folder, not a Desk. It is built with the extension and shipped inside it (about 100 KB), and Pack copies it into each mod. So a packed mod is whole: the player needs REDnode (with REDbridge and Codeware, see [What is built](#what-is-built)), and not EDGEdirector's game app.
 
 A packed mod keeps the runtime it was packed with. A mod packed again with a newer EDGEdirector gets the newer one.
 
@@ -126,6 +126,28 @@ PK1 to PK4 can be built and run by script with the game closed.
 | Other voice languages | Lines are English only everywhere | Its own plan |
 | A window in the player's own words, a picture, a Nexus page text | The README covers the first release | Later |
 | Two mods asking for V at once | Rare, and it needs a shared rule in REDnode | When seen |
+
+## What is built
+
+EDGEdirector 0.0.107 (2027-01-02). The game app is unchanged (0.15.5): a packed mod has its own runtime. Tests: [Packing a scene into a mod](testing.html#packing-a-scene-into-a-mod) (18 steps for a script, one a Look) and the owner's [Test P](testing.html#test-p-a-packed-mod-in-the-game) (14 steps, in the game).
+
+| Part | What | Where |
+|---|---|---|
+| PK1 The names | `packNames(id)`: the archives, a made clip's path, each line's scene and fact, the phase, a speaker's tag, all starting with the mod's id. `packScene` gives a scene's cue sheet under those names. A scene's lines have no limit of 32 in a mod (`spokenLines(doc, max)`, `cuesOf(doc, made, lines)`). The modder's own play keeps its names | `src/pack.ts`, `src/lineScenes.ts`, `src/cues.ts` |
+| PK2 The runtime | `pack/`: `runtime.ts` (the mod's scenes, Play and Stop, the near start, a loaded save; no `rednode` in it), `mod.ts`, the window (`index.html`, `page.ts`), `service.mjs` (`hello`, `scenes`, `play`, `stop`, `state`). It uses the game app's own player (`director/play.mjs`) unchanged. Built into `dist/pack-runtime` (about 30 KB) and shipped in the extension. `node dist/pack-standin.mjs <a packed mod's folder>` runs a packed mod against a printed world and takes `play`, `stop`, `v x y z`, `load`, `state` on its input | `pack/`, `esbuild.mjs`, `.vscodeignore` |
+| PK3 The pack | `<name>.edgemod` (`edgemod: 1`: name, id, version, author, scenes with a start each), kept in `packs` on the Desk, listed under **Mods**. Its page is a custom editor: the mod's facts, the scenes with their starts, **Add a Scene...**, **Pack**, **Pack Over It**, **Reveal the Zip**, **Add to My EDGEdeck Library...**, and what the pack said of each scene. `writePack` writes the folder and the zip (its own zip writer), beside the pack's file in `packed` | `src/pack.ts`, `src/packFiles.ts`, `src/zip.ts`, `src/packDesk.ts`, `src/packEditor.ts`, `src/deskView.ts`, `src/extension.ts` |
+
+Different from the plan, found while building:
+
+| Thing | What it is |
+|---|---|
+| **The player needs REDbridge too** | An actor's workspot is written on the player's PC by REDnode, through REDbridge, and swapped in: so a packed mod asks for REDnode, REDbridge and Codeware (and ArchiveXL with lines), and for REDnode's `bridge` and `archives` permissions. The README and the manifest say so. Writing the workspots at pack time, so that a player needs neither, is a later step: it needs REDnode's workspot writer on the modder's side |
+| Add to My EDGEdeck Library | EDGEdeck has no call that takes a zip yet, so the button puts the zip's path on the clipboard and opens EDGEdeck's own **Add a Mod**. Asked of EDGEdeck: a call that takes a file |
+| The near start's end | A scene the near start began is removed once it has ended and V has gone beyond twice the distance; from the window it stays until Stop, as in the game app |
+| A scene with nothing to play | Refused at Pack, with the reason, as a scene in front of V with the near start is |
+| A made clip with no game file, a missing sound file, lines without EDGEquest | Left out of the mod, and said on the page under the scene; the pack is still made |
+
+**Unverified until the editor's round:** EDGEquest's real writer with the mod's own paths, a phase of any length and its `.archive.xl`; REDbridge's real packer on the mod's folders; the page and the commands in the editor. **Unverified until Test P:** everything in the game: REDnode loading the package, the first play's time, two mods' lines side by side, a made clip playing from the mod's own path.
 
 ## Requests this plan leads to
 

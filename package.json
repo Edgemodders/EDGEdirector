@@ -2,7 +2,7 @@
   "name": "edgedirector",
   "displayName": "EDGEdirector: Cyberpunk 2077 Animation Director",
   "description": "A director's tool for the video game Cyberpunk 2077: design and stitch animations and acting sequences for the game's characters, and play them in the running game. A game modding tool.",
-  "version": "0.0.106",
+  "version": "0.0.107",
   "publisher": "edgemodders",
   "preview": true,
   "pricing": "Free",
@@ -150,6 +150,16 @@
           }
         ],
         "priority": "default"
+      },
+      {
+        "viewType": "edgedirector.pack",
+        "displayName": "EDGEdirector Mod Pack",
+        "selector": [
+          {
+            "filenamePattern": "*.edgemod"
+          }
+        ],
+        "priority": "default"
       }
     ],
     "languages": [
@@ -173,6 +183,27 @@
         "title": "New Sequence",
         "category": "EDGEdirector",
         "icon": "$(list-ordered)"
+      },
+      {
+        "command": "edgedirector.packMod",
+        "title": "Pack into a Mod...",
+        "category": "EDGEdirector",
+        "icon": "$(package)"
+      },
+      {
+        "command": "edgedirector.openPack",
+        "title": "Open the Mod's Pack",
+        "category": "EDGEdirector"
+      },
+      {
+        "command": "edgedirector.deletePack",
+        "title": "Delete",
+        "category": "EDGEdirector"
+      },
+      {
+        "command": "edgedirector.revealPack",
+        "title": "Reveal in File Explorer",
+        "category": "EDGEdirector"
       },
       {
         "command": "edgedirector.writeLines",
@@ -629,6 +660,21 @@
           "group": "0@1"
         },
         {
+          "command": "edgedirector.packMod",
+          "when": "view == edgedirector.desk && viewItem == deskScene",
+          "group": "0@2"
+        },
+        {
+          "command": "edgedirector.revealPack",
+          "when": "view == edgedirector.desk && viewItem == deskPack",
+          "group": "1@2"
+        },
+        {
+          "command": "edgedirector.deletePack",
+          "when": "view == edgedirector.desk && viewItem == deskPack",
+          "group": "2@1"
+        },
+        {
           "command": "edgedirector.renameScene",
           "when": "view == edgedirector.desk && viewItem =~ /^desk(Scene|Sequence)$/",
           "group": "1@1"
@@ -692,6 +738,18 @@
       "commandPalette": [
         {
           "command": "edgedirector.openScene",
+          "when": "false"
+        },
+        {
+          "command": "edgedirector.openPack",
+          "when": "false"
+        },
+        {
+          "command": "edgedirector.deletePack",
+          "when": "false"
+        },
+        {
+          "command": "edgedirector.revealPack",
           "when": "false"
         },
         {

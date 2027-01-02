@@ -74,13 +74,29 @@ const directorFiles = () => {
 };
 // The Director against a made-up world, with its page for a browser (director/standin.ts). Not in the package.
 const directorStandin = { ...directorMod, entryPoints: ["director/standin.ts"], outfile: "dist/director-standin.mjs", external: [] };
-const all = [extension, page, directorMod, directorPage, directorStandin];
+// A packed mod's runtime (pack/, docs/pack.md): EDGEdirector's player with the scenes of its own
+// folder, and its small window. Built into dist/pack-runtime, shipped inside the extension, and
+// copied into every packed mod unchanged. __VERSION__ is the EDGEdirector it was made with.
+const extensionVersion = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+const packMod = { ...directorMod, entryPoints: ["pack/mod.ts"], outfile: "dist/pack-runtime/mod.mjs", define: { __VERSION__: JSON.stringify(extensionVersion) }, minify: true };
+const packPage = { ...directorPage, entryPoints: ["pack/page.ts"], outfile: "dist/pack-runtime/app.js", minify: true };
+const packFiles = () => {
+  fs.mkdirSync("dist/pack-runtime", { recursive: true });
+  for (const f of ["index.html", "service.mjs"]) fs.copyFileSync(`pack/${f}`, `dist/pack-runtime/${f}`);
+  fs.copyFileSync("LICENSE", "dist/pack-runtime/LICENSE.txt");
+  fs.writeFileSync("dist/pack-runtime/runtime.json", JSON.stringify({ edgedirector: extensionVersion }) + "\n");
+};
+// A packed mod against a made-up world (pack/standin.ts). Not in any package.
+const packStandin = { ...directorMod, entryPoints: ["pack/standin.ts"], outfile: "dist/pack-standin.mjs", external: [], define: { __VERSION__: JSON.stringify(extensionVersion) } };
+const all = [extension, page, directorMod, directorPage, directorStandin, packMod, packPage, packStandin];
 
 if (tests) await esbuild.build(testBuild);
 else if (watch) {
   directorFiles();
+  packFiles();
   await Promise.all(all.map(async (o) => (await esbuild.context(o)).watch()));
 } else {
   await Promise.all(all.map((o) => esbuild.build(o)));
   directorFiles();
+  packFiles();
 }
