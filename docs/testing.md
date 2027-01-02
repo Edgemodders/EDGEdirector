@@ -722,6 +722,7 @@ EDGEdirector 0.0.100 with the game app 0.15.0, built 2027-01-01 (VA1 to VA4 of [
 | 14 | Start the stand-in with `--fail use-player` and play the scene of step 7 | The NPC plays on. The notes say "V did not start playing: the stand-in was told to fail use-player", once |
 | 15 | (0.0.101) Step 10 again: `--body ma`, the scene with the NPC | The tab's line reads "Playing in the game. V's track is left out: its clips are made for V's feminine body, and the V in the game has the masculine one.", in red: one thing left out is said itself, not counted |
 | 16 | (0.0.101) Select a clip whose name is long and has no space, in a narrow inspector | Its **In the game** text breaks onto the next line and is not cut at the panel's edge |
+| 17 | (0.0.106, the stand-in at 0.15.5) Step 7's scene again against the stand-in: V's clips at 2 s and 7 s | `use-player` comes at about 1.1 s, not 2 s (V is taken 0.9 s early), and its options have `"restrictions":["GameplayRestriction.NoMovement"]` beside the entry, the workspot and `"tier":3`; `jump "player"` at 7.0 s as before; `free "player"` at 10 s; at Stop, `free "player" {"now":true}`. V's **In the game** line says "held from about a second before V's first clip" |
 
 | Round | When | Who | Result |
 |---|---|---|---|
