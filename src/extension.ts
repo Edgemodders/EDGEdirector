@@ -1463,6 +1463,8 @@ ${(e as Error).message}` },
       return { file: file.fsPath, start: { kind: "window" } };
     },
     async pack(file, pack, overwrite) {
+      // A mod deleted from the Desk keeps its tab until it is closed: nothing is packed from it.
+      if (!fs.existsSync(file)) throw new Error("This mod is no longer on the Desk: close its tab");
       // A scene open with unsaved changes is packed as it is on disk: said before, not after.
       const unsaved = pack.scenes.map((s) => sceneFileOf(s)).filter((f): f is string => !!f && vscode.workspace.textDocuments.some((d) => d.isDirty && d.uri.scheme === "file" && d.uri.fsPath.toLowerCase() === f.toLowerCase()));
       if (unsaved.length) throw new Error(`Save ${unsaved.length === 1 ? `"${path.basename(unsaved[0], path.extname(unsaved[0]))}"` : `${unsaved.length} scenes`} first: a mod is packed from the saved scenes`);
