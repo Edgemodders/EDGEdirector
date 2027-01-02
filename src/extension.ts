@@ -1568,7 +1568,19 @@ ${(e as Error).message}` },
       try {
         await vscode.workspace.fs.delete(vscode.Uri.file(pack.file), { useTrash: true });
       } catch (e) {
-        fail("Delete Mod", e);
+        // A drive with no Recycle Bin (a network or subst drive): ask again before deleting for good, as for a scene.
+        const gone = await vscode.window.showWarningMessage(
+          `"${pack.name}" could not be moved to the Recycle Bin. Delete it for good?`,
+          { modal: true, detail: `This cannot be undone. Some drives, such as network drives, have no Recycle Bin. The scenes and the zips already packed stay.\n\n${(e as Error).message}` },
+          "Delete for Good",
+        );
+        if (gone === "Delete for Good") {
+          try {
+            await vscode.workspace.fs.delete(vscode.Uri.file(pack.file), { useTrash: false });
+          } catch (e2) {
+            fail("Delete Mod", e2);
+          }
+        }
       }
       desk.refresh();
     }),

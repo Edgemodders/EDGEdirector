@@ -193,7 +193,7 @@ test("Pack says what is left out, and refuses what cannot be a mod", async () =>
     // No EDGEquest: the lines are left out and said; no made clip at hand: it is left out by the cue sheet.
     const r = await writePack(f.packFile, f.pack, { ...f.deps, writer: undefined, find: () => undefined });
     assert.equal(r.state, "packed");
-    assert.match(r.scenes[0].left[0], /spoken line is left out of the mod: writing them needs EDGEquest/);
+    assert.match(r.scenes[0].left[0], /^The scene's spoken line is left out of the mod: writing it needs EDGEquest/);
     assert.ok(r.scenes[0].notes.some((n) => /is a made animation, and its game file is not with the scene/.test(n)));
     assert.deepEqual(f.list(r.folder!).filter((x) => x.startsWith("archive/")), []);
     const packed = JSON.parse(fs.readFileSync(path.join(r.folder!, "red4ext", "plugins", "REDnode", "apps", "alley_tales", "scenes", "alley_talk.json"), "utf8")) as PackedScene;

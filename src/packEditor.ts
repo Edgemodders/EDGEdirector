@@ -70,7 +70,11 @@ export class PackEditorProvider implements vscode.CustomTextEditorProvider {
       await vscode.workspace.applyEdit(edit);
     };
     const changed = vscode.workspace.onDidChangeTextDocument((e) => e.document.uri.toString() === document.uri.toString() && send());
-    const saved = vscode.workspace.onDidSaveTextDocument((d) => d.uri.toString() === document.uri.toString() && send());
+    // Any file saved may be one of the mod's scenes: a refusal that asked for a save is then out of date, and goes.
+    const saved = vscode.workspace.onDidSaveTextDocument(() => {
+      if (report?.state === "refused") report = undefined;
+      send();
+    });
     panel.onDidDispose(() => {
       changed.dispose();
       saved.dispose();
@@ -131,7 +135,10 @@ export class PackEditorProvider implements vscode.CustomTextEditorProvider {
   input:focus, select:focus { outline: 1px solid var(--cyan); }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) 190px 70px auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row .file { font: 11px var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A long path is cut at its start, so the file's own name stays in sight. */
+  .row .file { font: 11px var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+  .metres { display: flex; align-items: center; gap: 4px; }
+  .metres span { font: 11px var(--mono); color: var(--dim); }
   .bad { color: var(--red); }
   .ok { color: var(--cyan); }
   .note { margin: 2px 0; font-size: 12px; overflow-wrap: anywhere; }
@@ -198,20 +205,20 @@ function draw(s) {
     const facts = s.scenes[i] || { name: scene.file, found: false, placed: false };
     const row = el("div", "row");
     const what = el("div");
-    what.append(el("div", facts.found ? "name" : "name bad", facts.found ? facts.name : facts.name + " (not found)"), el("div", "file", scene.file));
+    what.append(el("div", facts.found ? "name" : "name bad", facts.found ? facts.name : facts.name + " (not found)"), el("div", "file", "\\u200e" + scene.file));
     const start = el("select");
     start.title = "How the scene starts in the mod. Every scene is also in the mod's window, with Play and Stop";
     const byWindow = el("option", "", "From the mod's window"); byWindow.value = "window";
     const near = el("option", "", facts.placed ? "When V is near" : "When V is near (needs a place)"); near.value = "near"; near.disabled = !facts.placed && scene.start.kind !== "near";
     start.append(byWindow, near);
     start.value = scene.start.kind;
-    const radius = el("input"); radius.type = "number"; radius.min = "1"; radius.max = "200"; radius.step = "1"; radius.title = "Metres from the scene's place"; radius.value = scene.start.kind === "near" ? scene.start.radius : ${NearRadius}; radius.hidden = scene.start.kind !== "near";
+    const radius = el("input"); radius.type = "number"; radius.min = "1"; radius.max = "200"; radius.step = "1"; radius.title = "Metres from the scene's place"; radius.value = scene.start.kind === "near" ? scene.start.radius : ${NearRadius}; const metres = el("div", "metres"); metres.hidden = scene.start.kind !== "near"; metres.append(radius, el("span", "", "m"));
     const change = () => send({ ...p, scenes: p.scenes.map((x, j) => j !== i ? x : { ...x, start: start.value === "near" ? { kind: "near", radius: Math.min(200, Math.max(1, Number(radius.value) || ${NearRadius})) } : { kind: "window" } }) });
     start.addEventListener("change", change);
     radius.addEventListener("change", change);
     const remove = el("button", "hit", "Remove");
     remove.addEventListener("click", () => send({ ...p, scenes: p.scenes.filter((_, j) => j !== i) }));
-    row.append(what, start, radius, remove);
+    row.append(what, start, metres, remove);
     return row;
   }) : [el("div", "dim", "No scene yet. Add one from the Desk.")]));
   const r = s.report;

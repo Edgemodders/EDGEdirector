@@ -175,7 +175,7 @@ export async function writePack(packFile: string, pack: Pack, deps: PackDeps): P
       // The lines: written below for the whole mod; without EDGEquest's writer they are left out.
       const hasLines = parts.scenes.length > 0;
       if (hasLines && !deps.writer) {
-        left.push(`The scene's ${parts.scenes.length} spoken ${parts.scenes.length === 1 ? "line is" : "lines are"} left out of the mod: writing them needs EDGEquest with its speaking scene writer.`);
+        left.push(parts.scenes.length === 1 ? "The scene's spoken line is left out of the mod: writing it needs EDGEquest with its speaking scene writer." : `The scene's ${parts.scenes.length} spoken lines are left out of the mod: writing them needs EDGEquest with its speaking scene writer.`);
         delete parts.sheet.lines;
         for (const m of parts.sheet.cast) delete m.tag;
       } else if (hasLines) {
