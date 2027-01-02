@@ -88,7 +88,8 @@ test("V is taken at V's first clip, jumps to the next, and is given back at the 
   await ended(player);
   assert.deepEqual(ofV(), [["use", "v1"], ["jump", "v2"], ["free", undefined]]);
   const use = calls.find((c) => c[0] === "use" && c[1] === "player")!;
-  assert.deepEqual(use[2], { workspot: "ws\\alley_talk_t2.workspot", entry: "v1", tier: 3 });
+  // With the tier, V's walking is blocked from the call on, by the game's own restriction.
+  assert.deepEqual(use[2], { workspot: "ws\\alley_talk_t2.workspot", entry: "v1", tier: 3, restrictions: ["GameplayRestriction.NoMovement"] });
   const end = player.state();
   assert.equal(end.holdsV, false);
   assert.deepEqual(end.late!.filter((c) => c.track === "t2").map((c) => [c.jump, c.ok]), [["v1", true], ["v2", true]]);
@@ -115,6 +116,27 @@ test("Stop gives V back at once, and a play from the middle takes V into the cli
   await soon(40);
   assert.deepEqual(ofV(), []);
   await player.stop();
+});
+
+test("a refused restriction does not cost V the clip: V is taken again without it", async () => {
+  const { world, calls } = fakeWorld();
+  const w = world as unknown as Record<string, (...a: unknown[]) => unknown>;
+  const was = w.useWorkspot;
+  w.useWorkspot = (...a: unknown[]) => {
+    const o = a[1] as { restrictions?: string[] };
+    if (a[0] === "player" && o.restrictions) {
+      calls.push(["use", "player", o]);
+      return Promise.resolve({ started: false, why: "its restrictions were refused" });
+    }
+    return was(...a);
+  };
+  const player = make(world);
+  await player.play({ id: "p1", sheet: sheet() });
+  await ended(player);
+  const uses = calls.filter((c) => c[0] === "use" && c[1] === "player").map((c) => Object.keys(c[2] as object).includes("restrictions"));
+  assert.deepEqual(uses, [true, false]);
+  assert.deepEqual(player.state().notes, []);
+  assert.deepEqual(player.state().late!.filter((c) => c.track === "t2").map((c) => c.ok), [true, true]);
 });
 
 test("V is taken a little before V's first clip, and the jumps after it keep their time", async () => {

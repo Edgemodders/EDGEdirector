@@ -92,6 +92,8 @@ export function refusal(sheet) {
 }
 
 const Abandoned = Symbol("abandoned");
+/** V as an actor: the game's restriction that stops V walking (a TweakDB record; it is there in game 2.51, read on 2027-01-01). */
+const NoMovement = "GameplayRestriction.NoMovement";
 
 /**
  * Plays cue sheets, one at a time.
@@ -188,11 +190,19 @@ export class Player {
     if (ctx.vHeld) return !!(await world.jumpWorkspot("player", entry));
     // Marked before the call, so a Stop that comes meanwhile gives V back after it.
     ctx.vHeld = true;
-    let r;
-    try {
-      r = await world.useWorkspot("player", { workspot: ctx.vp.path, entry, tier: ctx.vp.tier ?? 3 });
-    } catch (e) {
-      r = { started: false, why: e.message };
+    // The scene tier holds V only once the workspot has V, about a second after the call: in that
+    // second V could still walk, and was pulled back when the clip started (Test O, O16). So V's
+    // movement is also blocked with the game's own restriction, which REDnode puts on V at the call
+    // and lifts however V is given back (REDnode 0.98.0; an older one passes it over). If the
+    // restriction is refused, V is taken without it.
+    const ask = (more) =>
+      Promise.resolve()
+        .then(() => world.useWorkspot("player", { workspot: ctx.vp.path, entry, tier: ctx.vp.tier ?? 3, ...more }))
+        .catch((e) => ({ started: false, why: e.message }));
+    let r = await ask({ restrictions: [NoMovement] });
+    if (!r?.started && /restriction/i.test(String(r?.why ?? ""))) {
+      await world.stopWorkspot("player").catch(() => false);
+      r = await ask({});
     }
     if (!r?.started) {
       await world.stopWorkspot("player").catch(() => false);

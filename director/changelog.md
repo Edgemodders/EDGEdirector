@@ -19,7 +19,7 @@ Kept as EDGEdirector's own changelog is: a line under **Unreleased** with each c
 
 **Changed**
 
-- V is taken about a second before V's first clip, since the game needs that long before V's clip moves: the clip now starts on its time, and V is held that much sooner. Not run in the game yet.
+- V is taken about a second before V's first clip, since the game needs that long before V's clip moves: the clip now starts on its time (seen in the game), and V is held that much sooner: V's walking is blocked from the moment V is taken, with the game's own restriction, so a player who walks in that second is no longer pulled back when the clip starts (not run in the game yet).
 - Loading a save ends the scene that was in the game, as Stop does: its people went with the old world, and the window and VS Code no longer say a scene is still there. Not run in the game yet.
 - **Pause** is not shown for now: the game cannot yet hold a person in the middle of a clip and let them go on from there, so Pause left the actors moving. It comes back when that works.
 - A press on a lane's clips in the strip goes to that moment, as a press on the seconds above it does.
